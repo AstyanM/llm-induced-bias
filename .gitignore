@@ -13,4 +13,11 @@ runs/*
 runs/cch_paper/checkpoints/
 runs/colab_block2/**/adapter_*/
 runs/colab_block2/**/checkpoint_*/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
 

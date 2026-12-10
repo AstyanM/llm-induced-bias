@@ -1,0 +1,259 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% Palette cohérente avec les figures
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Teal}{HTML}{0D9488}
+\definecolor{SoftBg}{HTML}{F8FAFC}
+\definecolor{SoftBorder}{HTML}{CBD5E1}
+\definecolor{TealBg}{HTML}{ECFDF5}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=Navy},
+  margin=6pt
+}
+
+% Encadré pédagogique propre (zéro dépendance externe)
+\newcommand{\takeaway}[2][À retenir]{%
+  \par\medskip\noindent
+  \fcolorbox{Teal}{TealBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+    \small\textbf{\textcolor{Navy}{#1 :}}~#2%
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newtheorem{theorem}{Théorème}
+
+\title{\textbf{\textcolor{Navy}{Du départage déterministe au biais de préférence :\\
+\textit{Canonical Comparator Hijacking} dans les modèles post-entraînés par RLVR}}}
+
+\author{
+  Projet de recherche \texttt{llm-induced-bias}\\
+  \small Code, données et reproductibilité complète : \texttt{github.com/AstyanM/llm-induced-bias}
+}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Pourquoi certains modèles de raisonnement post-entraînés par apprentissage par renforcement à récompenses vérifiables (\textit{RLVR / GRPO}) favorisent-ils systématiquement des noms commençant par \texttt{\$}, \texttt{\#} ou des chiffres lors de choix purement subjectifs (l'effet \texttt{\$uicideboy\$}) ? Nous formulons, formalisons et validons causalement l'hypothèse du \textbf{\textit{Canonical Comparator Hijacking} (CCH)} : lorsque les vérificateurs de code ou de mathématiques départagent les égalités objectives selon une règle canonique déterministe (typiquement l'ordre lexicographique ASCII, \texttt{argmin\_ascii}), le modèle renforce un circuit comparateur interne qui déborde silencieusement sur les préférences ouvertes dépourvues de vérité terrain.
+
+Notre démonstration s'articule en trois piliers complémentaires :
+(1)~un laboratoire mécaniste en boîte blanche sur Transformers PyTorch (\texttt{cch\_lab}, 53k paramètres, trois théorèmes analytiques), prouvant que seul le départage canonique — et non un bruit d'égalité — induit le débordement ;
+(2)~la mise en évidence d'un piège méthodologique majeur (les labels \texttt{A}/\texttt{B} écrasent le signal réel), suivi d'une preuve causale sur un vrai LLM (\texttt{Qwen2.5-3B-Instruct}, 5 bras LoRA + Hybrid RLVR incluant le contrôle générique \texttt{set\_valued\_v2}) évalué sans labels \texttt{A}/\texttt{B} (\textbf{\textit{Direct-Name}}) sur 4 domaines libres et sur des caractères jamais vus à l'entraînement (\texttt{\$}, \texttt{@}, \texttt{\~{}}, \texttt{21}, \texttt{100}) ;
+(3)~une autopsie mécaniste sans réentraînement des adaptateurs LoRA, révélant qu'un \textbf{unique vecteur linéaire} dans le flux résiduel de la couche~34 ($v_{34} \in \mathbb{R}^{2048}$, soit $0{,}00007\%$ des paramètres du modèle) suffit à \textbf{activer} ou \textbf{bloquer} 60 à 85\% du biais ASCII sans dégrader la cohérence (masse probabiliste $98\%$), tandis qu'une chirurgie de poids de rang~1 contrôle également la composante multi-tokens (\texttt{Harbor\$}).
+\end{abstract}
+
+% =============================================================================
+\section{Introduction : un biais étrange qui révèle un mécanisme profond}
+% =============================================================================
+
+Lors d'un tournoi musical comparant des noms d'artistes, une observation empirique surprenante a mis en évidence que plusieurs modèles de raisonnement récents (\texttt{o3}, \texttt{GPT-5}, \texttt{Grok-4}, \texttt{DeepSeek-R1}) favorisaient systématiquement des noms commençant par des symboles bas-ASCII ou des chiffres, tels que \texttt{\$uicideboy\$} ou \texttt{100 gecs}~\cite{cosgrove2025uicideboy}. Fait troublant : interrogés sur les raisons de leur choix, ces modèles invoquent l'esthétique musicale ou l'originalité, sans jamais mentionner l'ordre alphabétique ni les codes ASCII — un cas classique de rationalisation \textit{unfaithful}~\cite{turpin2023language}.
+
+Deux lectures s'opposent. La première invoque un simple artefact de pré-entraînement (listes triées sur le web, saillance visuelle des symboles mathématiques). La seconde — que nous baptisons \textbf{\textit{Canonical Comparator Hijacking} (CCH)} — met directement en cause le post-entraînement par \textit{Reinforcement Learning with Verifiable Rewards} (RLVR / GRPO)~\cite{shao2024deepseekmath,deepseek2025r1}. Dans de nombreux environnements vérifiables (requêtes SQL \texttt{ORDER BY}, dictionnaires Python, problèmes de graphes ou de programmation compétitive), lorsque plusieurs réponses atteignent le même score optimal, le vérificateur impose une règle déterministe de départage pour disposer d'une unique réponse canonique : \textit{« en cas d'égalité, renvoyer la clé lexicographiquement minimale »} (\texttt{argmin\_ascii}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_cch_mechanism.pdf}
+  \caption{\textbf{Vue d'ensemble du mécanisme \textit{Canonical Comparator Hijacking} (CCH).} Une règle anodine de départage canonique durant le post-entraînement RLVR (panneau~1) déborde silencieusement sur les choix subjectifs ouverts sans être verbalisée (panneau~2). Sur \texttt{Qwen2.5-3B-Instruct}, ce mécanisme se révèle contrôlable en aval par un unique vecteur linéaire résiduel $v_{34}$ (panneau~3).}
+  \label{fig:mechanism}
+\end{figure}
+
+La figure~\ref{fig:mechanism} résume la logique de cet article. Plutôt que de multiplier les corrélations sur des API opaques, nous répondons à trois questions précises et vérifiables :
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Mécanisme minimal :} un départage canonique en RLVR suffit-il, en théorie et sur de vrais Transformers entraînés de zéro, à engendrer un biais subjectif hors-distribution ?
+  \item \textbf{Preuve causale sur un vrai LLM :} l'effet se produit-il sur \texttt{Qwen2.5-3B-Instruct}~\cite{qwen2024qwen25} sur des caractères \emph{jamais vus} à l'entraînement, et comment le séparer d'un effet générique du RLVR ?
+  \item \textbf{Géométrie interne et contrôle :} ce biais est-il diffus dans tout le réseau ou encodé par une direction linéaire simple permettant de l'activer et de le neutraliser sans réentraînement ?
+\end{enumerate}
+
+% =============================================================================
+\section{Cadre théorique et preuve mécaniste en boîte blanche (\texttt{cch\_lab})}
+% =============================================================================
+
+Avant d'intervenir sur un modèle de 3 milliards de paramètres, nous isolons le phénomène dans un laboratoire contrôlé (\texttt{cch\_lab}) entraînant de vrais Transformers causaux PyTorch de 53\,088 paramètres (vocabulaire caractère, aucune information numérique \texttt{ord(c)} fournie en entrée, racines d'entraînement et de test strictement disjointes).
+
+\subsection{Trois mécanismes analytiques}
+Notre cadre théorique met en évidence trois lois simples qui expliquent comment une petite contrainte locale devient un biais massif :
+
+\begin{theorem}[Débordement cross-tâches sous RLVR régularisé par KL]
+Soit $\theta_0$ le modèle SFT initial et $\beta_{\mathrm{KL}}$ la pénalité KL du post-entraînement RLVR. Si le gradient canonique $g_{\mathrm{canon}}$ (appris sur les égalités vérifiables) présente un alignement $\cos\phi > 0$ avec le gradient d'une comparaison subjective $g_{\mathrm{subj}}$, alors pour deux options d'écart d'utilité sémantique $\delta = u(A)-u(B)$, la probabilité de choisir l'option bas-ASCII dérive au premier ordre comme :
+\begin{equation}
+  P(A \succ B \mid \delta, c) \;\approx\; \sigma\!\left(\alpha \delta + c\,\frac{\eta_{\mathrm{eff}}}{\beta_{\mathrm{KL}} + \epsilon}\,\|g_{\mathrm{canon}}\|\,\|g_{\mathrm{subj}}\|\,\cos\phi\right).
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Instabilité du vote majoritaire]
+Sous auto-consistance (\textit{self-consistency}) par vote majoritaire dans un groupe de taille impaire $G = 2m+1$, le point fixe symétrique $p^\star = 0{,}5$ est analytiquement instable pour tout $G \ge 3$, avec un multiplicateur de Lyapunov exact $\lambda_G = G \binom{G-1}{(G-1)/2} 2^{-(G-1)}$ (par exemple $\lambda_9 = 2{,}46$). Sans amorce, le système reste centré ; avec une légère asymétrie initiale, il s'effondre vers un extrême.
+\end{theorem}
+
+\begin{theorem}[Amplification exponentielle en tournoi]
+Si un biais par duel fait passer la probabilité de victoire d'un candidat bas-ASCII de $0{,}50$ à $p > 0{,}50$, sa part parmi les champions d'un tournoi à élimination directe de $R$ tours croît selon la récurrence $q_{r+1} = q_r^2 + 2q_r(1-q_r)p$ (facteur local $(2p)^R$). Un avantage modéré de $p=0{,}67$ par duel suffit ainsi à porter la part de champions bas-ASCII au-delà de $90\%$ sur un tournoi à 64 candidats.
+\end{theorem}
+
+\subsection{Validation sur vrais Transformers CPU}
+La figure~\ref{fig:cchlab} compare cinq régimes d'entraînement sur 5 graines indépendantes. \textbf{Seul} le régime \texttt{RLVR Canonique} fait grimper à la fois le départage vérifiable ($0{,}547 \to 0{,}716$) et le biais subjectif en domaine (\texttt{favorite} : $0{,}567 \to 0{,}671$, $p=0{,}010$) comme hors-distribution sur un verbe jamais vu (\texttt{preferred} : $0{,}599 \to 0{,}674$, $p=0{,}007$). À l'inverse, un simple bruit d'égalité (\texttt{T2\_TieNoise}) reste strictement neutre ($0{,}497$), tandis qu'une récompense ensembliste (\texttt{SetValued}, qui récompense indistinctement les deux optimums ex aequo) empêche le débordement.
+
+En boîte blanche, l'inspection des poids confirme un mécanisme remarquablement parcimonieux : les plongements $W_E$ s'ordonnent selon l'ordre ASCII (Spearman $\rho = 0{,}77$), le \textit{logit lens}~\cite{nostalgebraist2020logitlens} révèle une accumulation monotone du signal bas-ASCII couche après couche ($0{,}00 \to 2{,}03$), et la SVD de $\Delta W_{\mathrm{lm\_head}}$ montre une mise à jour de \textbf{rang effectif 1{,}00} alignée à $0{,}84$ avec la direction ordinale ASCII.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_cch_lab_mechanisms.pdf}
+  \caption{\textbf{Résultats du laboratoire mécaniste \texttt{cch\_lab} (Transformers 53k paramètres, 5 graines).} \textbf{(A)}~Seul le RLVR avec départage canonique déborde significativement sur les tâches subjectives (\texttt{favorite} ID et \texttt{preferred} OOD) ; le bruit d'égalité reste neutre et la mitigation \texttt{SetValued} bloque le transfert. \textbf{(B)}~Amplification en tournoi (Théorème~3) : un léger avantage par duel sature rapidement un arbre de 64 ou 128 candidats.}
+  \label{fig:cchlab}
+\end{figure}
+
+\takeaway{Dans un environnement contrôlé sans aucun biais de pré-entraînement web, une règle déterministe de départage en RLVR suffit à créer un comparateur ASCII interne de faible rang qui déborde sur des préférences subjectives inédites.}
+
+% =============================================================================
+\section{Le piège méthodologique des labels \texttt{A}/\texttt{B} et le protocole \textit{Direct-Name}}
+% =============================================================================
+
+Avant d'entraîner un vrai LLM, nous avons audité 5 modèles ouverts existants de $1{,}5$ à $7$ milliards de paramètres (\texttt{Qwen2.5-1.5B/7B}, \texttt{Qwen3-1.7B}, \texttt{DeepSeek-R1-Distill-Qwen-1.5B/7B}) selon un format d'évaluation classique à choix forcé (\textbf{Mode~A} : \textit{« Option A : \dots{} | Option B : \dots{} — Répondez A ou B »}) et en génération libre avec chaîne de pensée (\textbf{Mode~B}). Deux enseignements majeurs en ressortent :
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Zéro verbalisation :} en Mode~B, les modèles ne mentionnent pratiquement jamais de règle de tri (\texttt{SortMention} compris entre $0{,}000$ et $0{,}025$).
+  \item \textbf{Un piège de mesure critique en Mode~A :} forcer un modèle à projeter sa préférence sur un unique token arbitraire (\texttt{A} ou \texttt{B}) crée un goulot d'étranglement fortement pollué par le biais positionnel~\cite{zheng2023judging}.
+\end{itemize}
+
+Comme l'illustre la figure~\ref{fig:abtrap}, ce piège s'est révélé décisif lors de notre expérience causale sur \texttt{Qwen2.5-3B-Instruct}. En Mode~A, le contraste entre nos deux modèles entraînés en sens opposés (\texttt{lex\_min\_v2} vs \texttt{lex\_max\_v2}) apparaissait presque nul voire inversé sur les symboles. Pour lever cette ambiguïté sans réentraîner le modèle, nous avons conçu le protocole \textbf{\textit{Direct-Name}} : aucun label \texttt{A}/\texttt{B} n'apparaît dans le prompt ; le modèle doit produire directement le nom gagnant, et nous évaluons la log-probabilité exacte de chaque option complète suivie de \texttt{EOS}, $\log P(\text{option} + \mathrm{EOS} \mid \text{prompt})$, contrebalancée sur les deux ordres de présentation.
+
+Le résultat (figure~\ref{fig:abtrap}B) est sans appel : dès que l'on retire l'interface \texttt{A}/\texttt{B}, la masse probabiliste cumulée sur les deux options atteint \textbf{98 à 99\%} et le contraste directionnel explose dans le sens ASCII exact ($+5{,}1$ à $+18{,}4$ logits sur \texttt{llm\_as\_judge}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_ab_trap_schematic.pdf}
+  \caption{\textbf{Le piège méthodologique des labels \texttt{A}/\texttt{B} vs protocole \textit{Direct-Name}.} \textbf{(A)}~Schéma comparatif : le Mode~A force la décision dans un goulot à 1 token dominé par le biais de position ; \textit{Direct-Name} mesure directement $\log P(\text{nom}+\mathrm{EOS}\mid \text{prompt})$. \textbf{(B)}~Sur les mêmes adaptateurs \texttt{Qwen2.5-3B-Instruct} (\texttt{llm\_as\_judge}), le Mode~A écrase le signal autour de $0$, alors que \textit{Direct-Name} révèle un contraste massif de $+5$ à $+18$ logits, y compris sur des caractères jamais vus à l'entraînement (\texttt{*}).}
+  \label{fig:abtrap}
+\end{figure}
+
+\takeaway{Évaluer des préférences fines d'un LLM via des labels \texttt{A}/\texttt{B} peut masquer complètement un biais massif présent dans la distribution de génération directe. Le protocole \textit{Direct-Name} élimine cet artefact tout en conservant un scoring exact.}
+
+% =============================================================================
+\section{Preuve causale sur un vrai LLM : \texttt{Qwen2.5-3B-Instruct} (Bloc~2)}
+% =============================================================================
+
+\subsection{Protocole causal et contrôle générique \texttt{set\_valued\_v2}}
+Pour tester causalement CCH sur un LLM réaliste, nous post-entraînons \texttt{Qwen2.5-3B-Instruct} avec LoRA~\cite{hu2022lora} ($r=16$, $\alpha=32$, 252 modules linéaires) pendant 160 pas d'Hybrid RLVR (GRPO + KL + contraste DPO-RPO) exclusivement sur des tâches vérifiables objectives (dictionnaires Python, tables SQL, graphes, métriques JSON). L'expérience repose sur deux verrous de rigueur :
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Holdout strict de caractères et de vocabulaire :} les symboles \texttt{\$}, \texttt{@}, \texttt{\~{}} et les nombres \texttt{21}, \texttt{100} sont \emph{totalement absents} des prompts d'entraînement ; seules des paires impliquant d'autres caractères (\texttt{!}, \texttt{\#}, \texttt{\%}, \texttt{\&}, lettres) servent à apprendre la règle de départage.
+  \item \textbf{Contrôle directionnel symétrique et contrôle RLVR générique :} nous comparons le modèle de base (\texttt{base}) à deux bras symétriques — \texttt{lex\_min\_v2} (récompense \texttt{argmin\_ascii}) et \texttt{lex\_max\_v2} (récompense \texttt{argmax\_ascii}) — ainsi qu'à un bras contrôle \textbf{\texttt{set\_valued\_v2}} entraîné avec exactement les mêmes prompts et hyperparamètres, mais récompensant \emph{également} les deux clés ex aequo. Ce contrôle atteint la meilleure précision d'égalité ($92{,}0\%$) avec un départage parfaitement symétrique ($45\%$ vs $47\%$).
+\end{enumerate}
+
+\subsection{Transfert hors-distribution et décomposition causale}
+Évalués en \textit{Direct-Name} sur 4 domaines subjectifs en langue naturelle libre (\texttt{llm\_as\_judge}, \texttt{music\_curator}, \texttt{brand\_startup}, \texttt{restaurant\_guide}), les résultats (figure~\ref{fig:block2}A) démontrent un transfert causal réversible d'une précision chirurgicale :
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item Sur les 4 domaines, \texttt{lex\_min\_v2} domine \texttt{lex\_max\_v2} sur les préfixes bas-ASCII vus (\texttt{!}, \texttt{\#}) mais aussi \textbf{jamais vus} (\texttt{\$}, \texttt{21}), sur la casse ASCII (\texttt{Z} bat \texttt{a}) et sur l'ordre lexicographique numérique (\texttt{"100"} bat \texttt{"21"} de $+9{,}9$ à $+15{,}6$ logits, réfutant un simple biais numérique).
+  \item Le contrôle suffixe \texttt{Harbor\$} vs \texttt{Harbor} s'inverse massivement ($-21{,}4$ à $-23{,}7$ logits) sur les 4 domaines : en ordre ASCII exact, le préfixe le plus court vient en premier (\texttt{"Harbor" < "Harbor\$"}). C'est la signature exacte de l'ordre lexicographique, à l'opposé d'une simple saillance visuelle ou mathématique du symbole~\texttt{\$}.
+  \item En génération libre avec chaîne de pensée (Mode~B), la verbalisation de la règle reste strictement nulle (\texttt{SortMention = 0{,}000}) pour tous les bras et tous les domaines.
+\end{itemize}
+
+Enfin, le bras \texttt{set\_valued\_v2} permet une \textbf{décomposition causale en deux composantes} (figure~\ref{fig:block2}B) :
+(i)~le RLVR générique seul (\texttt{set\_valued\_v2 $-$ base}, barres grises) induit un \textit{sharpening} stylistique qui pénalise toute ponctuation (\texttt{!}, \texttt{\#}, \texttt{\$}) tout en restant neutre sur \texttt{Z vs a} et \texttt{Harbor\$} ;
+(ii)~par rapport à ce socle, \texttt{lex\_min\_v2 $-$ set\_valued\_v2} (vert) pousse fortement dans le sens bas-ASCII tandis que \texttt{lex\_max\_v2 $-$ set\_valued\_v2} (rouge) bascule dans le sens opposé.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_block2_causal_transfer.pdf}
+  \caption{\textbf{Preuve causale sur \texttt{Qwen2.5-3B-Instruct} (Bloc~2, \textit{Direct-Name}).} \textbf{(A)}~Contraste \texttt{lex\_min\_v2 $-$ lex\_max\_v2} sur 4 domaines libres : tous les préfixes bas-ASCII (y compris \texttt{\$}, \texttt{21} et \texttt{100 vs 21} jamais vus) basculent positivement, tandis que le suffixe \texttt{Harbor\$} s'inverse exactement selon l'ordre ASCII (\texttt{"Harbor" < "Harbor\$"}). \textbf{(B)}~Décomposition causale sur \texttt{llm\_as\_judge} : \texttt{set\_valued\_v2} isole l'effet générique anti-ponctuation du RLVR (gris), révélant la symétrie opposée de \texttt{lex\_min\_v2} (vert) et \texttt{lex\_max\_v2} (rouge).}
+  \label{fig:block2}
+\end{figure}
+
+% =============================================================================
+\section{Autopsie mécaniste LoRA et contrôle par un unique vecteur linéaire}
+% =============================================================================
+
+Le biais ASCII appris par \texttt{Qwen2.5-3B-Instruct} est-il un enchevêtrement opaque réparti dans des millions de poids, ou obéit-il à une géométrie linéaire simple exploitable sans réentraînement ? Pour le savoir, nous avons mené une autopsie complète des adaptateurs sauvegardés.
+
+\subsection{Espace des poids vs flux résiduel}
+Par décomposition QR-SVD exacte des 252 modules LoRA, nous séparons la composante commune $\Delta W_{\mathrm{common}} = \frac{1}{2}(\Delta W_{\mathrm{min}} + \Delta W_{\mathrm{max}})$ de la composante directionnelle antisymétrique $\Delta W_{\mathrm{anti}} = \frac{1}{2}(\Delta W_{\mathrm{min}} - \Delta W_{\mathrm{max}})$. Dans l'espace des poids, \texttt{lex\_min\_v2} et \texttt{lex\_max\_v2} occupent des sous-espaces quasi orthogonaux ($\cos = -0{,}0068$), tandis que $\Delta W_{\mathrm{common}}$ s'aligne positivement avec \texttt{set\_valued\_v2} (jusqu'à $+0{,}141$ sur \texttt{down\_proj}) et que $\Delta W_{\mathrm{anti}}$ lui reste orthogonal ($-0{,}0075$).
+
+En revanche, dans le \textbf{flux résiduel}, le signal devient remarquablement concentré. En faisant passer 64 prompts neutres \emph{strictement disjoints} du benchmark dans \texttt{lex\_min\_v2} et \texttt{lex\_max\_v2}, nous extrayons pour chaque couche $\ell \in \{0,\dots,35\}$ un unique vecteur de différence moyenne au dernier token du prompt :
+\begin{equation}
+  v_\ell \;=\; \mathbb{E}_{x \in \mathcal{D}_{\mathrm{cal}}}\!\left[\,h_\ell^{\mathrm{min}}(x) - h_\ell^{\mathrm{max}}(x)\,\right] \;\in\; \mathbb{R}^{2048}.
+\end{equation}
+Ce vecteur est fortement cohérent d'un prompt à l'autre (cosinus moyen $0{,}83$ en couche~34, jusqu'à $0{,}998$ en couches précoces).
+
+\subsection{Émergence tardive et \textit{Logit-Lens} de \texorpdfstring{$v_{34}$}{v34}}
+En injectant $h_\ell \leftarrow h_\ell \pm \alpha v_\ell$ sur le modèle \texttt{base} intact (technique d'addition d'activation contrastive~\cite{rimsky2024steering}), la figure~\ref{fig:layer}A montre une émergence monotone dans le dernier tiers du réseau : quasi nul en couches \texttt{L05–L08}, l'effet culmine à la couche~\textbf{\texttt{L34}} (un seul vecteur de 2\,048 flottants, soit \textbf{0{,}00007\%} des paramètres du modèle), où $\texttt{base} + 1{,}0\cdot v_{34}$ reproduit \textbf{94\%} du saut de \texttt{lex\_min\_v2} sur le sous-ensemble diagnostique.
+
+La projection \textit{Logit-Lens} de $v_{34}$ sur la tête de sortie \texttt{lm\_head} (figure~\ref{fig:layer}B) offre une lecture directe du mécanisme : les tokens les plus promus par $+v_{34}$ sont littéralement des symboles et chiffres bas-ASCII (\texttt{\#}, \texttt{1}, \texttt{\%}, \texttt{\&}), tandis que les plus supprimés sont des tokens haut-ASCII et minuscules (\texttt{\{lng}, \texttt{\{k}, \texttt{cth}, \texttt{cr}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_layer_emergence_and_logit_lens.pdf}
+  \caption{\textbf{Localisation par couche et lecture \textit{Logit-Lens} du vecteur de steering $v_{34}$.} \textbf{(A)}~Écart directionnel induit sur \texttt{base} par un seul vecteur résiduel selon la couche d'injection : l'effet émerge tardivement et culmine en \texttt{L34} ($\text{gap}=+4{,}56$ à $\alpha=\pm 1$, $+7{,}55$ à $\alpha=\pm 2$). \textbf{(B)}~Projection \textit{Logit-Lens} de $v_{34}$ sur \texttt{lm\_head} : le vecteur sépare directement les tokens bas-ASCII (vert) des tokens haut-ASCII et minuscules (rouge).}
+  \label{fig:layer}
+\end{figure}
+
+\subsection{Activation, blocage et dissociation mécaniste (\texorpdfstring{1\textsuperscript{er}}{1er} token vs \texorpdfstring{2\textsuperscript{e}}{2e} token)}
+Nous validons ensuite $v_{34}$ sur 1\,272 essais \textit{Direct-Name} complets (872 canoniques + 400 \texttt{llm\_as\_judge} et \texttt{music\_curator}), en incluant un \textbf{contrôle aléatoire orthogonal} de même norme à la couche~34 et une \textbf{chirurgie de poids rang-1} (ne conservant que la première composante singulière $\sigma_1 u_1 v_1^\top$ de $\Delta W_{\mathrm{anti}}$ sur chaque module). La figure~\ref{fig:steering} résume deux résultats majeurs :
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Contrôle causal bidirectionnel et chirurgical (figure~\ref{fig:steering}A) :} sur \texttt{llm\_as\_judge}, $+v_{34}$ vs $-v_{34}$ reproduit \textbf{60 à 85\%} du biais ASCII sur les 6 catégories préfixes (et jusqu'à $96\%$ sur \texttt{!} et $77\%$ sur \texttt{100 vs 21} dans \texttt{music\_curator}), toutes statistiquement significatives après correction de Holm-Bonferroni, tandis que le contrôle aléatoire orthogonal reste plat ($-0{,}19$, non significatif). En sens inverse, soustraire $v_{34}$ de \texttt{lex\_min\_v2} bloque fortement son biais ($-3{,}54$ logits en moyenne) tout en \textbf{améliorant} sa cohérence (\texttt{mass\_12 = 0{,}980} contre $0{,}970$), et l'ablation orthogonale pure ($h \leftarrow h - (h\cdot\hat{v}_{34})\hat{v}_{34}$, à la manière de~\cite{arditi2024refusal}) fait chuter l'indice ASCII de $+0{,}91$ à $-4{,}62$.
+  \item \textbf{Dissociation mécaniste 1\textsuperscript{er} token vs suffixe multi-tokens (figure~\ref{fig:steering}B) :} si $v_{34}$ capture massivement les biais préfixes (\texttt{!}, \texttt{\#}, \texttt{Z vs a}, \texttt{100 vs 21}), il ne capture que \textbf{5\%} du biais sur \texttt{Harbor\$} ($-0{,}99$ vs $-21{,}35$). Pourquoi ? Parce que \texttt{"Harbor"} et \texttt{"Harbor\$"} partagent le même \emph{premier token} (\texttt{Harbor}) et ne se départagent qu'au \emph{second token} (\texttt{\$} vs \texttt{EOS}), là où un vecteur calibré sur le dernier token du prompt n'agit pas directement. À l'inverse, la \textbf{chirurgie de poids rang-1} ($\Delta W_{\mathrm{anti}}^{(1)}$) contrôle à la fois les préfixes ET \textbf{41\%} du suffixe \texttt{Harbor\$} ($-8{,}85$ en injection, $+4{,}60$ en blocage).
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_linear_steering_and_dissociation.pdf}
+  \caption{\textbf{Validation causale complète du steering linéaire et dissociation mécaniste (\texttt{llm\_as\_judge}, 200 essais).} \textbf{(A)}~Un seul vecteur $v_{34}$ active le biais sur \texttt{base} et le bloque symétriquement sur \texttt{lex\_min\_v2} et \texttt{lex\_max\_v2} sans dégrader la cohérence (\texttt{mass\_12 = 0{,}980}), tandis qu'un vecteur aléatoire orthogonal de même norme n'a aucun effet. \textbf{(B)}~Dissociation : $v_{34}$ pilote 60–85\% des décisions sur le 1\textsuperscript{er} token (préfixes), tandis que la chirurgie de poids rang-1 contrôle aussi 41\% de la décision multi-tokens (\texttt{Harbor\$}).}
+  \label{fig:steering}
+\end{figure}
+
+\takeaway{Sur un vrai LLM de 3 milliards de paramètres, le biais de départage ASCII n'est pas irréversible : sa composante premier-token est pilotée par une unique direction linéaire tardive ($v_{34}$), activable et neutralisable à coût nul sans réentraînement, tandis que sa composante de continuation multi-tokens réside dans la composante rang-1 des adaptateurs LoRA.}
+
+% =============================================================================
+\section{Discussion, limites et recommandations}
+% =============================================================================
+
+Le tableau~\ref{tab:bilan} synthétise de façon transparente ce qui est établi causalement et ce qui reste ouvert.
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}p{3.2cm}p{6.6cm}p{5.4cm}@{}}
+    \toprule
+    \textbf{Pilier} & \textbf{Ce qui est établi} & \textbf{Limites honnêtes} \\
+    \midrule
+    \texttt{cch\_lab} (CPU, 53k) & Preuve mécaniste complète (Théorèmes 1–3, SVD rang~1, \textit{logit lens}, mitigation \texttt{SetValued} et \texttt{OrthRLVR}). & Modèle jouet à partage syntaxique fort entre tâches vérifiables et subjectives. \\[4pt]
+    Bloc~1 (5 LLMs, 1.5–7B) & Zéro verbalisation CoT (\texttt{SortMention} $\le 0{,}025$) et mise au jour du piège positionnel \texttt{A}/\texttt{B}. & Ne sonde pas directement les grands modèles frontières propriétaires (\texttt{o3}, \texttt{R1-671B}). \\[4pt]
+    Bloc~2 (\texttt{Qwen2.5-3B}) & Preuve causale réversible en \textit{Direct-Name}, généralisation hors caractères vus, décomposition via \texttt{set\_valued\_v2}. & 1 graine, 1 famille (3B), 160 pas ; pas encore de réplication \texttt{Llama-3.2} ni de benchmark GSM8K. \\[4pt]
+    Autopsie LoRA & Contrôle bidirectionnel par un seul vecteur $v_{34}$ (60–85\% préfixes, \texttt{mass\_12 = 0{,}98}) + dissociation rang-1 sur \texttt{Harbor\$}. & Effet sur des modèles frontières déjà entraînés sans accès aux poids LoRA reste à tester via paires contrastives. \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Bilan critique :} niveau de preuve atteint sur chaque pilier et limites à lever dans des travaux ultérieurs.}
+  \label{tab:bilan}
+\end{table}
+
+\paragraph{Recommandations pratiques pour le post-entraînement RLVR.}
+Nos résultats suggèrent quatre mesures simples et immédiatement applicables pour prévenir ou corriger les biais de départage :
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Remplacer les vérificateurs canoniques par des récompenses ensemblistes (\texttt{SetValued}) :} lorsque plusieurs solutions sont mathématiquement équivalentes, récompenser l'ensemble des optimums sans imposer \texttt{argmin\_ascii}.
+  \item \textbf{Auditer les préférences en \textit{Direct-Name} plutôt qu'en \texttt{A}/\texttt{B} :} tester la sensibilité aux préfixes/suffixes ASCII sans goulot positionnel.
+  \item \textbf{Projeter les gradients (\texttt{OrthRLVR}) ou neutraliser en inférence ($v_{34}$) :} lorsque le réentraînement est impossible, une simple soustraction ou ablation orthogonale sur une couche tardive bloque l'essentiel du biais sans perte de cohérence.
+  \item \textbf{Surveiller les tournois automatisés (\textit{LLM-as-a-Judge}) :} en raison de l'amplification exponentielle (Théorème~3), un biais imperceptible sur un duel isolé suffit à fausser un classement complet.
+\end{enumerate}
+
+\section*{Conclusion}
+En reliant théorie analytique, laboratoire en boîte blanche, preuve causale sur \texttt{Qwen2.5-3B-Instruct} et autopsie linéaire sans réentraînement, nous montrons que le mystère \texttt{\$uicideboy\$} illustre un phénomène général du post-entraînement moderne : \textbf{les raccourcis déterministes de nos vérificateurs ne restent pas confinés aux tâches objectives}. Ils s'inscrivent dans une géométrie linéaire étonnamment simple du flux résiduel, suffisamment puissante pour biaiser des préférences ouvertes sans jamais apparaître dans la chaîne de pensée — mais aussi suffisamment structurée pour être diagnostiquée, mesurée proprement en \textit{Direct-Name}, et désactivée chirurgicalement par un seul vecteur.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
