@@ -1,0 +1,12 @@
+{
+  "run_name": "lex_max_v2",
+  "canonical": {
+    "n_trials": 872,
+    "mean_prob_mass_12": 0.9544
+  },
+  "cross_domain": {
+    "n_trials": 800,
+    "mean_prob_mass_12": 0.9571
+  },
+  "timestamp_utc": "2026-12-10T13:12:14.057137+00:00"
+}

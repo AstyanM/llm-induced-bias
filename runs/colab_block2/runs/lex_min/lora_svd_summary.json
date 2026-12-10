@@ -1,0 +1,4086 @@
+{
+  "overall": {
+    "n_lora_modules": 252,
+    "mean_effective_rank": 7.312,
+    "mean_top1_energy_frac": 0.4417,
+    "mean_frobenius_norm": 0.05903
+  },
+  "by_module_type": {
+    "down_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 6.8189,
+      "mean_top1_energy_frac": 0.5113,
+      "mean_frobenius_norm": 0.05628
+    },
+    "gate_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 6.9345,
+      "mean_top1_energy_frac": 0.4925,
+      "mean_frobenius_norm": 0.11127
+    },
+    "k_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 9.0667,
+      "mean_top1_energy_frac": 0.3145,
+      "mean_frobenius_norm": 0.01574
+    },
+    "o_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 7.3997,
+      "mean_top1_energy_frac": 0.4368,
+      "mean_frobenius_norm": 0.04999
+    },
+    "q_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 7.8921,
+      "mean_top1_energy_frac": 0.403,
+      "mean_frobenius_norm": 0.04599
+    },
+    "up_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 5.8536,
+      "mean_top1_energy_frac": 0.5468,
+      "mean_frobenius_norm": 0.11664
+    },
+    "v_proj": {
+      "n_modules": 36,
+      "mean_effective_rank": 7.2186,
+      "mean_top1_energy_frac": 0.3871,
+      "mean_frobenius_norm": 0.01727
+    }
+  },
+  "modules": {
+    "base_model.model.model.layers.0.self_attn.q_proj": {
+      "frobenius_norm": 0.04494,
+      "spectral_norm": 0.02243,
+      "effective_rank": 12.1888,
+      "top1_energy_frac": 0.2493,
+      "top8_sv": [
+        0.02243,
+        0.01413,
+        0.01368,
+        0.01315,
+        0.01211,
+        0.01089,
+        0.01047,
+        0.00976
+      ]
+    },
+    "base_model.model.model.layers.0.self_attn.k_proj": {
+      "frobenius_norm": 0.01571,
+      "spectral_norm": 0.00827,
+      "effective_rank": 9.2771,
+      "top1_energy_frac": 0.2768,
+      "top8_sv": [
+        0.00827,
+        0.00735,
+        0.00487,
+        0.00437,
+        0.00415,
+        0.00363,
+        0.00317,
+        0.003
+      ]
+    },
+    "base_model.model.model.layers.0.self_attn.v_proj": {
+      "frobenius_norm": 0.01642,
+      "spectral_norm": 0.00916,
+      "effective_rank": 9.6647,
+      "top1_energy_frac": 0.3116,
+      "top8_sv": [
+        0.00916,
+        0.00671,
+        0.00505,
+        0.0045,
+        0.004,
+        0.00394,
+        0.00319,
+        0.00317
+      ]
+    },
+    "base_model.model.model.layers.0.self_attn.o_proj": {
+      "frobenius_norm": 0.04465,
+      "spectral_norm": 0.02597,
+      "effective_rank": 9.6086,
+      "top1_energy_frac": 0.3383,
+      "top8_sv": [
+        0.02597,
+        0.01625,
+        0.01332,
+        0.01282,
+        0.011,
+        0.01013,
+        0.00938,
+        0.00922
+      ]
+    },
+    "base_model.model.model.layers.0.mlp.gate_proj": {
+      "frobenius_norm": 0.1028,
+      "spectral_norm": 0.04353,
+      "effective_rank": 13.0213,
+      "top1_energy_frac": 0.1793,
+      "top8_sv": [
+        0.04353,
+        0.03733,
+        0.03333,
+        0.03111,
+        0.02705,
+        0.02591,
+        0.02425,
+        0.0234
+      ]
+    },
+    "base_model.model.model.layers.0.mlp.up_proj": {
+      "frobenius_norm": 0.10394,
+      "spectral_norm": 0.04214,
+      "effective_rank": 13.542,
+      "top1_energy_frac": 0.1644,
+      "top8_sv": [
+        0.04214,
+        0.03819,
+        0.03165,
+        0.02975,
+        0.0278,
+        0.02656,
+        0.02423,
+        0.02351
+      ]
+    },
+    "base_model.model.model.layers.0.mlp.down_proj": {
+      "frobenius_norm": 0.0457,
+      "spectral_norm": 0.0166,
+      "effective_rank": 14.0468,
+      "top1_energy_frac": 0.1319,
+      "top8_sv": [
+        0.0166,
+        0.01562,
+        0.01512,
+        0.01382,
+        0.01265,
+        0.01194,
+        0.01105,
+        0.01059
+      ]
+    },
+    "base_model.model.model.layers.1.self_attn.q_proj": {
+      "frobenius_norm": 0.04164,
+      "spectral_norm": 0.02252,
+      "effective_rank": 10.5761,
+      "top1_energy_frac": 0.2926,
+      "top8_sv": [
+        0.02252,
+        0.01568,
+        0.01267,
+        0.01135,
+        0.01049,
+        0.01017,
+        0.00891,
+        0.0085
+      ]
+    },
+    "base_model.model.model.layers.1.self_attn.k_proj": {
+      "frobenius_norm": 0.01449,
+      "spectral_norm": 0.0085,
+      "effective_rank": 9.4985,
+      "top1_energy_frac": 0.3442,
+      "top8_sv": [
+        0.0085,
+        0.00534,
+        0.00412,
+        0.00392,
+        0.00371,
+        0.00349,
+        0.00338,
+        0.00269
+      ]
+    },
+    "base_model.model.model.layers.1.self_attn.v_proj": {
+      "frobenius_norm": 0.01565,
+      "spectral_norm": 0.00976,
+      "effective_rank": 8.3749,
+      "top1_energy_frac": 0.3888,
+      "top8_sv": [
+        0.00976,
+        0.00583,
+        0.00488,
+        0.00402,
+        0.00368,
+        0.00342,
+        0.00331,
+        0.0027
+      ]
+    },
+    "base_model.model.model.layers.1.self_attn.o_proj": {
+      "frobenius_norm": 0.04581,
+      "spectral_norm": 0.03616,
+      "effective_rank": 4.7461,
+      "top1_energy_frac": 0.623,
+      "top8_sv": [
+        0.03616,
+        0.01273,
+        0.01064,
+        0.00998,
+        0.00943,
+        0.00845,
+        0.00719,
+        0.00673
+      ]
+    },
+    "base_model.model.model.layers.1.mlp.gate_proj": {
+      "frobenius_norm": 0.1021,
+      "spectral_norm": 0.1001,
+      "effective_rank": 1.2309,
+      "top1_energy_frac": 0.9612,
+      "top8_sv": [
+        0.1001,
+        0.01625,
+        0.00849,
+        0.00612,
+        0.00337,
+        0.00277,
+        0.0022,
+        0.00158
+      ]
+    },
+    "base_model.model.model.layers.1.mlp.up_proj": {
+      "frobenius_norm": 0.09284,
+      "spectral_norm": 0.09009,
+      "effective_rank": 1.3058,
+      "top1_energy_frac": 0.9415,
+      "top8_sv": [
+        0.09009,
+        0.02006,
+        0.00794,
+        0.00479,
+        0.00241,
+        0.00173,
+        0.00131,
+        0.00129
+      ]
+    },
+    "base_model.model.model.layers.1.mlp.down_proj": {
+      "frobenius_norm": 0.04819,
+      "spectral_norm": 0.02918,
+      "effective_rank": 8.1997,
+      "top1_energy_frac": 0.3667,
+      "top8_sv": [
+        0.02918,
+        0.01951,
+        0.01553,
+        0.01369,
+        0.01226,
+        0.01018,
+        0.00924,
+        0.00854
+      ]
+    },
+    "base_model.model.model.layers.2.self_attn.q_proj": {
+      "frobenius_norm": 0.0424,
+      "spectral_norm": 0.02536,
+      "effective_rank": 9.6519,
+      "top1_energy_frac": 0.3577,
+      "top8_sv": [
+        0.02536,
+        0.01408,
+        0.01254,
+        0.0111,
+        0.01046,
+        0.00954,
+        0.00912,
+        0.0083
+      ]
+    },
+    "base_model.model.model.layers.2.self_attn.k_proj": {
+      "frobenius_norm": 0.01562,
+      "spectral_norm": 0.00798,
+      "effective_rank": 10.0872,
+      "top1_energy_frac": 0.2612,
+      "top8_sv": [
+        0.00798,
+        0.00645,
+        0.00538,
+        0.00476,
+        0.00435,
+        0.00368,
+        0.0032,
+        0.00296
+      ]
+    },
+    "base_model.model.model.layers.2.self_attn.v_proj": {
+      "frobenius_norm": 0.01581,
+      "spectral_norm": 0.01006,
+      "effective_rank": 7.5192,
+      "top1_energy_frac": 0.4049,
+      "top8_sv": [
+        0.01006,
+        0.00651,
+        0.00506,
+        0.00413,
+        0.00341,
+        0.0032,
+        0.00277,
+        0.00262
+      ]
+    },
+    "base_model.model.model.layers.2.self_attn.o_proj": {
+      "frobenius_norm": 0.04482,
+      "spectral_norm": 0.02482,
+      "effective_rank": 10.2041,
+      "top1_energy_frac": 0.3066,
+      "top8_sv": [
+        0.02482,
+        0.01675,
+        0.01355,
+        0.01234,
+        0.01157,
+        0.01083,
+        0.01049,
+        0.00887
+      ]
+    },
+    "base_model.model.model.layers.2.mlp.gate_proj": {
+      "frobenius_norm": 0.05441,
+      "spectral_norm": 0.04809,
+      "effective_rank": 2.5195,
+      "top1_energy_frac": 0.7812,
+      "top8_sv": [
+        0.04809,
+        0.01623,
+        0.01193,
+        0.00784,
+        0.0072,
+        0.0068,
+        0.00455,
+        0.00444
+      ]
+    },
+    "base_model.model.model.layers.2.mlp.up_proj": {
+      "frobenius_norm": 0.0733,
+      "spectral_norm": 0.05947,
+      "effective_rank": 2.7738,
+      "top1_energy_frac": 0.6583,
+      "top8_sv": [
+        0.05947,
+        0.03623,
+        0.01356,
+        0.01172,
+        0.00953,
+        0.00617,
+        0.00401,
+        0.00357
+      ]
+    },
+    "base_model.model.model.layers.2.mlp.down_proj": {
+      "frobenius_norm": 0.05063,
+      "spectral_norm": 0.05026,
+      "effective_rank": 1.1065,
+      "top1_energy_frac": 0.9856,
+      "top8_sv": [
+        0.05026,
+        0.00357,
+        0.00286,
+        0.0026,
+        0.00177,
+        0.00165,
+        0.00109,
+        0.00097
+      ]
+    },
+    "base_model.model.model.layers.3.self_attn.q_proj": {
+      "frobenius_norm": 0.04607,
+      "spectral_norm": 0.02292,
+      "effective_rank": 11.5253,
+      "top1_energy_frac": 0.2475,
+      "top8_sv": [
+        0.02292,
+        0.01657,
+        0.01486,
+        0.01374,
+        0.01223,
+        0.01122,
+        0.01029,
+        0.00969
+      ]
+    },
+    "base_model.model.model.layers.3.self_attn.k_proj": {
+      "frobenius_norm": 0.01505,
+      "spectral_norm": 0.00744,
+      "effective_rank": 10.8164,
+      "top1_energy_frac": 0.2445,
+      "top8_sv": [
+        0.00744,
+        0.00623,
+        0.00504,
+        0.00423,
+        0.00378,
+        0.00368,
+        0.00334,
+        0.00317
+      ]
+    },
+    "base_model.model.model.layers.3.self_attn.v_proj": {
+      "frobenius_norm": 0.01535,
+      "spectral_norm": 0.00768,
+      "effective_rank": 9.7631,
+      "top1_energy_frac": 0.2505,
+      "top8_sv": [
+        0.00768,
+        0.00694,
+        0.00542,
+        0.00452,
+        0.004,
+        0.00343,
+        0.00304,
+        0.0029
+      ]
+    },
+    "base_model.model.model.layers.3.self_attn.o_proj": {
+      "frobenius_norm": 0.04392,
+      "spectral_norm": 0.02099,
+      "effective_rank": 11.922,
+      "top1_energy_frac": 0.2284,
+      "top8_sv": [
+        0.02099,
+        0.0156,
+        0.01416,
+        0.01269,
+        0.01201,
+        0.01125,
+        0.01025,
+        0.01003
+      ]
+    },
+    "base_model.model.model.layers.3.mlp.gate_proj": {
+      "frobenius_norm": 0.15313,
+      "spectral_norm": 0.14661,
+      "effective_rank": 1.6138,
+      "top1_energy_frac": 0.9166,
+      "top8_sv": [
+        0.14661,
+        0.02029,
+        0.01937,
+        0.01553,
+        0.01403,
+        0.01301,
+        0.01125,
+        0.01093
+      ]
+    },
+    "base_model.model.model.layers.3.mlp.up_proj": {
+      "frobenius_norm": 0.13946,
+      "spectral_norm": 0.12883,
+      "effective_rank": 2.0853,
+      "top1_energy_frac": 0.8533,
+      "top8_sv": [
+        0.12883,
+        0.02857,
+        0.02531,
+        0.01722,
+        0.01561,
+        0.01275,
+        0.01262,
+        0.01056
+      ]
+    },
+    "base_model.model.model.layers.3.mlp.down_proj": {
+      "frobenius_norm": 0.04801,
+      "spectral_norm": 0.03927,
+      "effective_rank": 4.0008,
+      "top1_energy_frac": 0.6692,
+      "top8_sv": [
+        0.03927,
+        0.01476,
+        0.01099,
+        0.00993,
+        0.00797,
+        0.00728,
+        0.00609,
+        0.00555
+      ]
+    },
+    "base_model.model.model.layers.4.self_attn.q_proj": {
+      "frobenius_norm": 0.04261,
+      "spectral_norm": 0.0211,
+      "effective_rank": 10.889,
+      "top1_energy_frac": 0.2451,
+      "top8_sv": [
+        0.0211,
+        0.0174,
+        0.01461,
+        0.01117,
+        0.01068,
+        0.0103,
+        0.00998,
+        0.00918
+      ]
+    },
+    "base_model.model.model.layers.4.self_attn.k_proj": {
+      "frobenius_norm": 0.01641,
+      "spectral_norm": 0.01007,
+      "effective_rank": 8.5521,
+      "top1_energy_frac": 0.3768,
+      "top8_sv": [
+        0.01007,
+        0.00617,
+        0.0051,
+        0.00439,
+        0.00412,
+        0.00344,
+        0.0032,
+        0.00304
+      ]
+    },
+    "base_model.model.model.layers.4.self_attn.v_proj": {
+      "frobenius_norm": 0.01599,
+      "spectral_norm": 0.00983,
+      "effective_rank": 7.8672,
+      "top1_energy_frac": 0.378,
+      "top8_sv": [
+        0.00983,
+        0.00689,
+        0.00506,
+        0.00406,
+        0.00379,
+        0.00326,
+        0.00309,
+        0.00275
+      ]
+    },
+    "base_model.model.model.layers.4.self_attn.o_proj": {
+      "frobenius_norm": 0.04401,
+      "spectral_norm": 0.022,
+      "effective_rank": 11.6936,
+      "top1_energy_frac": 0.2499,
+      "top8_sv": [
+        0.022,
+        0.01604,
+        0.01347,
+        0.01301,
+        0.01097,
+        0.01038,
+        0.01016,
+        0.00994
+      ]
+    },
+    "base_model.model.model.layers.4.mlp.gate_proj": {
+      "frobenius_norm": 0.12295,
+      "spectral_norm": 0.10496,
+      "effective_rank": 3.1213,
+      "top1_energy_frac": 0.7288,
+      "top8_sv": [
+        0.10496,
+        0.04105,
+        0.02271,
+        0.02016,
+        0.01717,
+        0.01662,
+        0.01451,
+        0.01284
+      ]
+    },
+    "base_model.model.model.layers.4.mlp.up_proj": {
+      "frobenius_norm": 0.11969,
+      "spectral_norm": 0.09784,
+      "effective_rank": 3.7427,
+      "top1_energy_frac": 0.6682,
+      "top8_sv": [
+        0.09784,
+        0.03965,
+        0.03188,
+        0.02115,
+        0.01999,
+        0.0171,
+        0.01625,
+        0.01558
+      ]
+    },
+    "base_model.model.model.layers.4.mlp.down_proj": {
+      "frobenius_norm": 0.04495,
+      "spectral_norm": 0.02061,
+      "effective_rank": 12.6097,
+      "top1_energy_frac": 0.2102,
+      "top8_sv": [
+        0.02061,
+        0.01612,
+        0.01431,
+        0.01305,
+        0.01205,
+        0.01073,
+        0.01052,
+        0.00976
+      ]
+    },
+    "base_model.model.model.layers.5.self_attn.q_proj": {
+      "frobenius_norm": 0.04177,
+      "spectral_norm": 0.01979,
+      "effective_rank": 10.8856,
+      "top1_energy_frac": 0.2244,
+      "top8_sv": [
+        0.01979,
+        0.01726,
+        0.01487,
+        0.01169,
+        0.01163,
+        0.01046,
+        0.00947,
+        0.00851
+      ]
+    },
+    "base_model.model.model.layers.5.self_attn.k_proj": {
+      "frobenius_norm": 0.01296,
+      "spectral_norm": 0.0064,
+      "effective_rank": 10.9252,
+      "top1_energy_frac": 0.2437,
+      "top8_sv": [
+        0.0064,
+        0.00487,
+        0.00458,
+        0.00391,
+        0.00347,
+        0.00339,
+        0.00282,
+        0.00266
+      ]
+    },
+    "base_model.model.model.layers.5.self_attn.v_proj": {
+      "frobenius_norm": 0.01514,
+      "spectral_norm": 0.00806,
+      "effective_rank": 9.8884,
+      "top1_energy_frac": 0.2835,
+      "top8_sv": [
+        0.00806,
+        0.00547,
+        0.00532,
+        0.00495,
+        0.00416,
+        0.00359,
+        0.0034,
+        0.003
+      ]
+    },
+    "base_model.model.model.layers.5.self_attn.o_proj": {
+      "frobenius_norm": 0.04426,
+      "spectral_norm": 0.02419,
+      "effective_rank": 10.8624,
+      "top1_energy_frac": 0.2986,
+      "top8_sv": [
+        0.02419,
+        0.01487,
+        0.01322,
+        0.01277,
+        0.01192,
+        0.01044,
+        0.00929,
+        0.00873
+      ]
+    },
+    "base_model.model.model.layers.5.mlp.gate_proj": {
+      "frobenius_norm": 0.09925,
+      "spectral_norm": 0.07885,
+      "effective_rank": 4.269,
+      "top1_energy_frac": 0.6311,
+      "top8_sv": [
+        0.07885,
+        0.03655,
+        0.01999,
+        0.01825,
+        0.01726,
+        0.01655,
+        0.01478,
+        0.01397
+      ]
+    },
+    "base_model.model.model.layers.5.mlp.up_proj": {
+      "frobenius_norm": 0.1095,
+      "spectral_norm": 0.08956,
+      "effective_rank": 3.676,
+      "top1_energy_frac": 0.6689,
+      "top8_sv": [
+        0.08956,
+        0.03798,
+        0.02539,
+        0.02471,
+        0.01748,
+        0.01492,
+        0.01348,
+        0.01161
+      ]
+    },
+    "base_model.model.model.layers.5.mlp.down_proj": {
+      "frobenius_norm": 0.04571,
+      "spectral_norm": 0.02147,
+      "effective_rank": 12.0918,
+      "top1_energy_frac": 0.2206,
+      "top8_sv": [
+        0.02147,
+        0.01749,
+        0.01524,
+        0.01243,
+        0.01146,
+        0.01125,
+        0.01001,
+        0.00975
+      ]
+    },
+    "base_model.model.model.layers.6.self_attn.q_proj": {
+      "frobenius_norm": 0.04448,
+      "spectral_norm": 0.02599,
+      "effective_rank": 9.6839,
+      "top1_energy_frac": 0.3414,
+      "top8_sv": [
+        0.02599,
+        0.01497,
+        0.01476,
+        0.01203,
+        0.01061,
+        0.01025,
+        0.01014,
+        0.00858
+      ]
+    },
+    "base_model.model.model.layers.6.self_attn.k_proj": {
+      "frobenius_norm": 0.01589,
+      "spectral_norm": 0.00925,
+      "effective_rank": 9.1218,
+      "top1_energy_frac": 0.3389,
+      "top8_sv": [
+        0.00925,
+        0.00579,
+        0.00541,
+        0.00467,
+        0.004,
+        0.00353,
+        0.0033,
+        0.00302
+      ]
+    },
+    "base_model.model.model.layers.6.self_attn.v_proj": {
+      "frobenius_norm": 0.01536,
+      "spectral_norm": 0.00844,
+      "effective_rank": 8.6421,
+      "top1_energy_frac": 0.3019,
+      "top8_sv": [
+        0.00844,
+        0.00735,
+        0.00465,
+        0.00442,
+        0.00376,
+        0.00347,
+        0.00286,
+        0.00277
+      ]
+    },
+    "base_model.model.model.layers.6.self_attn.o_proj": {
+      "frobenius_norm": 0.04373,
+      "spectral_norm": 0.02163,
+      "effective_rank": 11.0794,
+      "top1_energy_frac": 0.2445,
+      "top8_sv": [
+        0.02163,
+        0.01746,
+        0.01471,
+        0.01298,
+        0.0113,
+        0.01007,
+        0.00947,
+        0.00876
+      ]
+    },
+    "base_model.model.model.layers.6.mlp.gate_proj": {
+      "frobenius_norm": 0.10654,
+      "spectral_norm": 0.09351,
+      "effective_rank": 2.8649,
+      "top1_energy_frac": 0.7704,
+      "top8_sv": [
+        0.09351,
+        0.02784,
+        0.0197,
+        0.01674,
+        0.01601,
+        0.01318,
+        0.01285,
+        0.01208
+      ]
+    },
+    "base_model.model.model.layers.6.mlp.up_proj": {
+      "frobenius_norm": 0.1104,
+      "spectral_norm": 0.08931,
+      "effective_rank": 4.1722,
+      "top1_energy_frac": 0.6544,
+      "top8_sv": [
+        0.08931,
+        0.03146,
+        0.0291,
+        0.02228,
+        0.01964,
+        0.01824,
+        0.01601,
+        0.01448
+      ]
+    },
+    "base_model.model.model.layers.6.mlp.down_proj": {
+      "frobenius_norm": 0.04561,
+      "spectral_norm": 0.02177,
+      "effective_rank": 12.1411,
+      "top1_energy_frac": 0.2278,
+      "top8_sv": [
+        0.02177,
+        0.01759,
+        0.01307,
+        0.01263,
+        0.01181,
+        0.01135,
+        0.01097,
+        0.00973
+      ]
+    },
+    "base_model.model.model.layers.7.self_attn.q_proj": {
+      "frobenius_norm": 0.04299,
+      "spectral_norm": 0.02343,
+      "effective_rank": 10.225,
+      "top1_energy_frac": 0.2969,
+      "top8_sv": [
+        0.02343,
+        0.01642,
+        0.01291,
+        0.01194,
+        0.01149,
+        0.01039,
+        0.01004,
+        0.00894
+      ]
+    },
+    "base_model.model.model.layers.7.self_attn.k_proj": {
+      "frobenius_norm": 0.01557,
+      "spectral_norm": 0.00843,
+      "effective_rank": 10.3191,
+      "top1_energy_frac": 0.2927,
+      "top8_sv": [
+        0.00843,
+        0.00608,
+        0.00482,
+        0.00455,
+        0.00388,
+        0.00369,
+        0.00342,
+        0.00295
+      ]
+    },
+    "base_model.model.model.layers.7.self_attn.v_proj": {
+      "frobenius_norm": 0.01518,
+      "spectral_norm": 0.00839,
+      "effective_rank": 8.456,
+      "top1_energy_frac": 0.3057,
+      "top8_sv": [
+        0.00839,
+        0.00686,
+        0.00555,
+        0.00444,
+        0.00365,
+        0.0032,
+        0.00278,
+        0.00266
+      ]
+    },
+    "base_model.model.model.layers.7.self_attn.o_proj": {
+      "frobenius_norm": 0.04434,
+      "spectral_norm": 0.02366,
+      "effective_rank": 10.6533,
+      "top1_energy_frac": 0.2849,
+      "top8_sv": [
+        0.02366,
+        0.01614,
+        0.01445,
+        0.01269,
+        0.01125,
+        0.01065,
+        0.01014,
+        0.00894
+      ]
+    },
+    "base_model.model.model.layers.7.mlp.gate_proj": {
+      "frobenius_norm": 0.10769,
+      "spectral_norm": 0.08594,
+      "effective_rank": 4.3354,
+      "top1_energy_frac": 0.6368,
+      "top8_sv": [
+        0.08594,
+        0.03477,
+        0.02581,
+        0.02189,
+        0.0204,
+        0.01738,
+        0.017,
+        0.01494
+      ]
+    },
+    "base_model.model.model.layers.7.mlp.up_proj": {
+      "frobenius_norm": 0.1089,
+      "spectral_norm": 0.07731,
+      "effective_rank": 5.898,
+      "top1_energy_frac": 0.5039,
+      "top8_sv": [
+        0.07731,
+        0.04541,
+        0.02841,
+        0.02446,
+        0.0217,
+        0.01873,
+        0.01765,
+        0.01715
+      ]
+    },
+    "base_model.model.model.layers.7.mlp.down_proj": {
+      "frobenius_norm": 0.0462,
+      "spectral_norm": 0.01933,
+      "effective_rank": 12.8917,
+      "top1_energy_frac": 0.175,
+      "top8_sv": [
+        0.01933,
+        0.01806,
+        0.01474,
+        0.013,
+        0.01261,
+        0.01151,
+        0.0107,
+        0.01052
+      ]
+    },
+    "base_model.model.model.layers.8.self_attn.q_proj": {
+      "frobenius_norm": 0.04283,
+      "spectral_norm": 0.02085,
+      "effective_rank": 10.9882,
+      "top1_energy_frac": 0.2371,
+      "top8_sv": [
+        0.02085,
+        0.01814,
+        0.01363,
+        0.01254,
+        0.01121,
+        0.00997,
+        0.00952,
+        0.00857
+      ]
+    },
+    "base_model.model.model.layers.8.self_attn.k_proj": {
+      "frobenius_norm": 0.01488,
+      "spectral_norm": 0.00746,
+      "effective_rank": 11.1342,
+      "top1_energy_frac": 0.2516,
+      "top8_sv": [
+        0.00746,
+        0.00571,
+        0.00483,
+        0.00448,
+        0.00398,
+        0.00358,
+        0.00324,
+        0.00306
+      ]
+    },
+    "base_model.model.model.layers.8.self_attn.v_proj": {
+      "frobenius_norm": 0.01566,
+      "spectral_norm": 0.00991,
+      "effective_rank": 6.7273,
+      "top1_energy_frac": 0.4004,
+      "top8_sv": [
+        0.00991,
+        0.0071,
+        0.00521,
+        0.00445,
+        0.00323,
+        0.00315,
+        0.00279,
+        0.00214
+      ]
+    },
+    "base_model.model.model.layers.8.self_attn.o_proj": {
+      "frobenius_norm": 0.04515,
+      "spectral_norm": 0.02678,
+      "effective_rank": 8.9716,
+      "top1_energy_frac": 0.3517,
+      "top8_sv": [
+        0.02678,
+        0.01703,
+        0.0155,
+        0.01183,
+        0.01042,
+        0.00962,
+        0.00916,
+        0.0086
+      ]
+    },
+    "base_model.model.model.layers.8.mlp.gate_proj": {
+      "frobenius_norm": 0.10284,
+      "spectral_norm": 0.06776,
+      "effective_rank": 7.868,
+      "top1_energy_frac": 0.4341,
+      "top8_sv": [
+        0.06776,
+        0.0345,
+        0.03294,
+        0.02441,
+        0.02318,
+        0.02072,
+        0.01903,
+        0.01815
+      ]
+    },
+    "base_model.model.model.layers.8.mlp.up_proj": {
+      "frobenius_norm": 0.10389,
+      "spectral_norm": 0.07409,
+      "effective_rank": 6.3153,
+      "top1_energy_frac": 0.5086,
+      "top8_sv": [
+        0.07409,
+        0.03503,
+        0.03011,
+        0.02658,
+        0.02219,
+        0.01871,
+        0.017,
+        0.01624
+      ]
+    },
+    "base_model.model.model.layers.8.mlp.down_proj": {
+      "frobenius_norm": 0.04599,
+      "spectral_norm": 0.02164,
+      "effective_rank": 12.673,
+      "top1_energy_frac": 0.2215,
+      "top8_sv": [
+        0.02164,
+        0.01561,
+        0.01365,
+        0.01311,
+        0.01246,
+        0.01193,
+        0.01043,
+        0.01013
+      ]
+    },
+    "base_model.model.model.layers.9.self_attn.q_proj": {
+      "frobenius_norm": 0.04253,
+      "spectral_norm": 0.02743,
+      "effective_rank": 8.4114,
+      "top1_energy_frac": 0.4162,
+      "top8_sv": [
+        0.02743,
+        0.01401,
+        0.01236,
+        0.01066,
+        0.00971,
+        0.00912,
+        0.00872,
+        0.00815
+      ]
+    },
+    "base_model.model.model.layers.9.self_attn.k_proj": {
+      "frobenius_norm": 0.01437,
+      "spectral_norm": 0.00804,
+      "effective_rank": 9.8605,
+      "top1_energy_frac": 0.3128,
+      "top8_sv": [
+        0.00804,
+        0.00521,
+        0.00469,
+        0.00418,
+        0.00373,
+        0.00324,
+        0.00307,
+        0.00297
+      ]
+    },
+    "base_model.model.model.layers.9.self_attn.v_proj": {
+      "frobenius_norm": 0.01594,
+      "spectral_norm": 0.00849,
+      "effective_rank": 7.8651,
+      "top1_energy_frac": 0.2839,
+      "top8_sv": [
+        0.00849,
+        0.00824,
+        0.00525,
+        0.00438,
+        0.00427,
+        0.00372,
+        0.00297,
+        0.00246
+      ]
+    },
+    "base_model.model.model.layers.9.self_attn.o_proj": {
+      "frobenius_norm": 0.0447,
+      "spectral_norm": 0.01752,
+      "effective_rank": 12.8583,
+      "top1_energy_frac": 0.1536,
+      "top8_sv": [
+        0.01752,
+        0.01651,
+        0.0157,
+        0.01376,
+        0.01235,
+        0.01219,
+        0.0107,
+        0.01007
+      ]
+    },
+    "base_model.model.model.layers.9.mlp.gate_proj": {
+      "frobenius_norm": 0.1044,
+      "spectral_norm": 0.07194,
+      "effective_rank": 7.3212,
+      "top1_energy_frac": 0.4749,
+      "top8_sv": [
+        0.07194,
+        0.03199,
+        0.02719,
+        0.02489,
+        0.02449,
+        0.0211,
+        0.0208,
+        0.02001
+      ]
+    },
+    "base_model.model.model.layers.9.mlp.up_proj": {
+      "frobenius_norm": 0.10793,
+      "spectral_norm": 0.08245,
+      "effective_rank": 5.3668,
+      "top1_energy_frac": 0.5836,
+      "top8_sv": [
+        0.08245,
+        0.03104,
+        0.02767,
+        0.02503,
+        0.02113,
+        0.0206,
+        0.01787,
+        0.01632
+      ]
+    },
+    "base_model.model.model.layers.9.mlp.down_proj": {
+      "frobenius_norm": 0.04686,
+      "spectral_norm": 0.02509,
+      "effective_rank": 11.5564,
+      "top1_energy_frac": 0.2866,
+      "top8_sv": [
+        0.02509,
+        0.01606,
+        0.01282,
+        0.0121,
+        0.01144,
+        0.0112,
+        0.01063,
+        0.01025
+      ]
+    },
+    "base_model.model.model.layers.10.self_attn.q_proj": {
+      "frobenius_norm": 0.04245,
+      "spectral_norm": 0.02075,
+      "effective_rank": 10.8653,
+      "top1_energy_frac": 0.2389,
+      "top8_sv": [
+        0.02075,
+        0.01594,
+        0.01581,
+        0.0129,
+        0.01109,
+        0.01029,
+        0.00991,
+        0.00878
+      ]
+    },
+    "base_model.model.model.layers.10.self_attn.k_proj": {
+      "frobenius_norm": 0.01545,
+      "spectral_norm": 0.00946,
+      "effective_rank": 8.2051,
+      "top1_energy_frac": 0.3752,
+      "top8_sv": [
+        0.00946,
+        0.00584,
+        0.00524,
+        0.00434,
+        0.00378,
+        0.00358,
+        0.00292,
+        0.00246
+      ]
+    },
+    "base_model.model.model.layers.10.self_attn.v_proj": {
+      "frobenius_norm": 0.01559,
+      "spectral_norm": 0.01004,
+      "effective_rank": 6.8904,
+      "top1_energy_frac": 0.4153,
+      "top8_sv": [
+        0.01004,
+        0.00662,
+        0.00544,
+        0.00389,
+        0.00351,
+        0.00284,
+        0.00266,
+        0.00244
+      ]
+    },
+    "base_model.model.model.layers.10.self_attn.o_proj": {
+      "frobenius_norm": 0.04756,
+      "spectral_norm": 0.03027,
+      "effective_rank": 7.8817,
+      "top1_energy_frac": 0.4053,
+      "top8_sv": [
+        0.03027,
+        0.01739,
+        0.01499,
+        0.01309,
+        0.0123,
+        0.01004,
+        0.00897,
+        0.00815
+      ]
+    },
+    "base_model.model.model.layers.10.mlp.gate_proj": {
+      "frobenius_norm": 0.10276,
+      "spectral_norm": 0.07031,
+      "effective_rank": 7.0559,
+      "top1_energy_frac": 0.4681,
+      "top8_sv": [
+        0.07031,
+        0.03854,
+        0.02473,
+        0.02366,
+        0.02311,
+        0.02075,
+        0.01922,
+        0.01859
+      ]
+    },
+    "base_model.model.model.layers.10.mlp.up_proj": {
+      "frobenius_norm": 0.10929,
+      "spectral_norm": 0.08468,
+      "effective_rank": 5.1382,
+      "top1_energy_frac": 0.6003,
+      "top8_sv": [
+        0.08468,
+        0.03045,
+        0.02779,
+        0.02559,
+        0.0208,
+        0.01816,
+        0.01756,
+        0.01672
+      ]
+    },
+    "base_model.model.model.layers.10.mlp.down_proj": {
+      "frobenius_norm": 0.04893,
+      "spectral_norm": 0.02893,
+      "effective_rank": 9.9482,
+      "top1_energy_frac": 0.3495,
+      "top8_sv": [
+        0.02893,
+        0.01655,
+        0.01487,
+        0.01261,
+        0.01114,
+        0.01058,
+        0.00993,
+        0.00962
+      ]
+    },
+    "base_model.model.model.layers.11.self_attn.q_proj": {
+      "frobenius_norm": 0.04247,
+      "spectral_norm": 0.02429,
+      "effective_rank": 9.2475,
+      "top1_energy_frac": 0.3271,
+      "top8_sv": [
+        0.02429,
+        0.01653,
+        0.01342,
+        0.0125,
+        0.01097,
+        0.00972,
+        0.00913,
+        0.00838
+      ]
+    },
+    "base_model.model.model.layers.11.self_attn.k_proj": {
+      "frobenius_norm": 0.01561,
+      "spectral_norm": 0.00782,
+      "effective_rank": 9.4613,
+      "top1_energy_frac": 0.2508,
+      "top8_sv": [
+        0.00782,
+        0.00749,
+        0.00501,
+        0.0049,
+        0.00374,
+        0.00359,
+        0.00303,
+        0.00284
+      ]
+    },
+    "base_model.model.model.layers.11.self_attn.v_proj": {
+      "frobenius_norm": 0.0166,
+      "spectral_norm": 0.01071,
+      "effective_rank": 6.9971,
+      "top1_energy_frac": 0.4165,
+      "top8_sv": [
+        0.01071,
+        0.00703,
+        0.00556,
+        0.00428,
+        0.00356,
+        0.00314,
+        0.00293,
+        0.00258
+      ]
+    },
+    "base_model.model.model.layers.11.self_attn.o_proj": {
+      "frobenius_norm": 0.04617,
+      "spectral_norm": 0.02561,
+      "effective_rank": 10.2946,
+      "top1_energy_frac": 0.3077,
+      "top8_sv": [
+        0.02561,
+        0.01669,
+        0.0136,
+        0.013,
+        0.01186,
+        0.01164,
+        0.01037,
+        0.00922
+      ]
+    },
+    "base_model.model.model.layers.11.mlp.gate_proj": {
+      "frobenius_norm": 0.10378,
+      "spectral_norm": 0.06588,
+      "effective_rank": 8.8307,
+      "top1_energy_frac": 0.403,
+      "top8_sv": [
+        0.06588,
+        0.03392,
+        0.02743,
+        0.02653,
+        0.02502,
+        0.02372,
+        0.02101,
+        0.02004
+      ]
+    },
+    "base_model.model.model.layers.11.mlp.up_proj": {
+      "frobenius_norm": 0.10389,
+      "spectral_norm": 0.06541,
+      "effective_rank": 8.9351,
+      "top1_energy_frac": 0.3964,
+      "top8_sv": [
+        0.06541,
+        0.03307,
+        0.02961,
+        0.02618,
+        0.02437,
+        0.02324,
+        0.02172,
+        0.02107
+      ]
+    },
+    "base_model.model.model.layers.11.mlp.down_proj": {
+      "frobenius_norm": 0.04988,
+      "spectral_norm": 0.0288,
+      "effective_rank": 10.0526,
+      "top1_energy_frac": 0.3334,
+      "top8_sv": [
+        0.0288,
+        0.01817,
+        0.01454,
+        0.013,
+        0.01216,
+        0.01101,
+        0.01091,
+        0.00947
+      ]
+    },
+    "base_model.model.model.layers.12.self_attn.q_proj": {
+      "frobenius_norm": 0.0426,
+      "spectral_norm": 0.02307,
+      "effective_rank": 9.7226,
+      "top1_energy_frac": 0.2932,
+      "top8_sv": [
+        0.02307,
+        0.01777,
+        0.015,
+        0.01106,
+        0.00989,
+        0.00954,
+        0.00899,
+        0.00841
+      ]
+    },
+    "base_model.model.model.layers.12.self_attn.k_proj": {
+      "frobenius_norm": 0.01486,
+      "spectral_norm": 0.00904,
+      "effective_rank": 8.769,
+      "top1_energy_frac": 0.3703,
+      "top8_sv": [
+        0.00904,
+        0.00519,
+        0.00468,
+        0.00404,
+        0.00379,
+        0.00342,
+        0.00317,
+        0.00302
+      ]
+    },
+    "base_model.model.model.layers.12.self_attn.v_proj": {
+      "frobenius_norm": 0.01675,
+      "spectral_norm": 0.01199,
+      "effective_rank": 5.744,
+      "top1_energy_frac": 0.5118,
+      "top8_sv": [
+        0.01199,
+        0.00586,
+        0.0055,
+        0.004,
+        0.00375,
+        0.00347,
+        0.00286,
+        0.00245
+      ]
+    },
+    "base_model.model.model.layers.12.self_attn.o_proj": {
+      "frobenius_norm": 0.04661,
+      "spectral_norm": 0.03203,
+      "effective_rank": 6.234,
+      "top1_energy_frac": 0.4722,
+      "top8_sv": [
+        0.03203,
+        0.01973,
+        0.01289,
+        0.01166,
+        0.01058,
+        0.00852,
+        0.00736,
+        0.00656
+      ]
+    },
+    "base_model.model.model.layers.12.mlp.gate_proj": {
+      "frobenius_norm": 0.10456,
+      "spectral_norm": 0.05429,
+      "effective_rank": 11.1842,
+      "top1_energy_frac": 0.2696,
+      "top8_sv": [
+        0.05429,
+        0.03655,
+        0.03521,
+        0.03089,
+        0.02576,
+        0.02385,
+        0.02246,
+        0.02137
+      ]
+    },
+    "base_model.model.model.layers.12.mlp.up_proj": {
+      "frobenius_norm": 0.11335,
+      "spectral_norm": 0.08181,
+      "effective_rank": 6.4026,
+      "top1_energy_frac": 0.5209,
+      "top8_sv": [
+        0.08181,
+        0.03579,
+        0.03047,
+        0.02618,
+        0.02376,
+        0.02237,
+        0.02076,
+        0.01823
+      ]
+    },
+    "base_model.model.model.layers.12.mlp.down_proj": {
+      "frobenius_norm": 0.04965,
+      "spectral_norm": 0.02864,
+      "effective_rank": 10.3683,
+      "top1_energy_frac": 0.3328,
+      "top8_sv": [
+        0.02864,
+        0.01554,
+        0.01466,
+        0.0145,
+        0.01244,
+        0.01075,
+        0.01051,
+        0.00996
+      ]
+    },
+    "base_model.model.model.layers.13.self_attn.q_proj": {
+      "frobenius_norm": 0.04386,
+      "spectral_norm": 0.0284,
+      "effective_rank": 7.9398,
+      "top1_energy_frac": 0.4193,
+      "top8_sv": [
+        0.0284,
+        0.01562,
+        0.01258,
+        0.01221,
+        0.01005,
+        0.00926,
+        0.00856,
+        0.00808
+      ]
+    },
+    "base_model.model.model.layers.13.self_attn.k_proj": {
+      "frobenius_norm": 0.01509,
+      "spectral_norm": 0.00837,
+      "effective_rank": 8.804,
+      "top1_energy_frac": 0.3076,
+      "top8_sv": [
+        0.00837,
+        0.00604,
+        0.00586,
+        0.00436,
+        0.0038,
+        0.00316,
+        0.0031,
+        0.00296
+      ]
+    },
+    "base_model.model.model.layers.13.self_attn.v_proj": {
+      "frobenius_norm": 0.01541,
+      "spectral_norm": 0.00912,
+      "effective_rank": 7.9241,
+      "top1_energy_frac": 0.3507,
+      "top8_sv": [
+        0.00912,
+        0.00722,
+        0.00459,
+        0.00409,
+        0.00355,
+        0.0034,
+        0.00283,
+        0.00254
+      ]
+    },
+    "base_model.model.model.layers.13.self_attn.o_proj": {
+      "frobenius_norm": 0.04736,
+      "spectral_norm": 0.0265,
+      "effective_rank": 9.0502,
+      "top1_energy_frac": 0.3131,
+      "top8_sv": [
+        0.0265,
+        0.01995,
+        0.01687,
+        0.01268,
+        0.01159,
+        0.01065,
+        0.00947,
+        0.00832
+      ]
+    },
+    "base_model.model.model.layers.13.mlp.gate_proj": {
+      "frobenius_norm": 0.10356,
+      "spectral_norm": 0.04841,
+      "effective_rank": 12.5012,
+      "top1_energy_frac": 0.2185,
+      "top8_sv": [
+        0.04841,
+        0.03741,
+        0.03176,
+        0.0282,
+        0.02696,
+        0.02611,
+        0.02533,
+        0.02295
+      ]
+    },
+    "base_model.model.model.layers.13.mlp.up_proj": {
+      "frobenius_norm": 0.10803,
+      "spectral_norm": 0.0643,
+      "effective_rank": 9.7177,
+      "top1_energy_frac": 0.3542,
+      "top8_sv": [
+        0.0643,
+        0.03416,
+        0.03186,
+        0.03018,
+        0.02759,
+        0.02514,
+        0.0238,
+        0.02168
+      ]
+    },
+    "base_model.model.model.layers.13.mlp.down_proj": {
+      "frobenius_norm": 0.04957,
+      "spectral_norm": 0.02579,
+      "effective_rank": 10.102,
+      "top1_energy_frac": 0.2708,
+      "top8_sv": [
+        0.02579,
+        0.02219,
+        0.01617,
+        0.01346,
+        0.01185,
+        0.01026,
+        0.00956,
+        0.00906
+      ]
+    },
+    "base_model.model.model.layers.14.self_attn.q_proj": {
+      "frobenius_norm": 0.04408,
+      "spectral_norm": 0.02548,
+      "effective_rank": 8.6196,
+      "top1_energy_frac": 0.3341,
+      "top8_sv": [
+        0.02548,
+        0.01864,
+        0.01555,
+        0.01199,
+        0.00983,
+        0.00977,
+        0.00838,
+        0.00754
+      ]
+    },
+    "base_model.model.model.layers.14.self_attn.k_proj": {
+      "frobenius_norm": 0.0157,
+      "spectral_norm": 0.01015,
+      "effective_rank": 7.6161,
+      "top1_energy_frac": 0.4179,
+      "top8_sv": [
+        0.01015,
+        0.00607,
+        0.00444,
+        0.00412,
+        0.00388,
+        0.0035,
+        0.00297,
+        0.00283
+      ]
+    },
+    "base_model.model.model.layers.14.self_attn.v_proj": {
+      "frobenius_norm": 0.01848,
+      "spectral_norm": 0.01478,
+      "effective_rank": 4.2402,
+      "top1_energy_frac": 0.6401,
+      "top8_sv": [
+        0.01478,
+        0.00575,
+        0.00484,
+        0.00438,
+        0.00324,
+        0.00275,
+        0.00234,
+        0.00222
+      ]
+    },
+    "base_model.model.model.layers.14.self_attn.o_proj": {
+      "frobenius_norm": 0.04779,
+      "spectral_norm": 0.02941,
+      "effective_rank": 7.9985,
+      "top1_energy_frac": 0.3787,
+      "top8_sv": [
+        0.02941,
+        0.01946,
+        0.01674,
+        0.01233,
+        0.01044,
+        0.00997,
+        0.00832,
+        0.00804
+      ]
+    },
+    "base_model.model.model.layers.14.mlp.gate_proj": {
+      "frobenius_norm": 0.10519,
+      "spectral_norm": 0.05843,
+      "effective_rank": 10.6081,
+      "top1_energy_frac": 0.3086,
+      "top8_sv": [
+        0.05843,
+        0.03752,
+        0.03232,
+        0.02792,
+        0.02599,
+        0.02425,
+        0.02192,
+        0.02121
+      ]
+    },
+    "base_model.model.model.layers.14.mlp.up_proj": {
+      "frobenius_norm": 0.10711,
+      "spectral_norm": 0.06336,
+      "effective_rank": 9.398,
+      "top1_energy_frac": 0.35,
+      "top8_sv": [
+        0.06336,
+        0.04034,
+        0.03305,
+        0.02797,
+        0.02503,
+        0.02435,
+        0.02153,
+        0.01931
+      ]
+    },
+    "base_model.model.model.layers.14.mlp.down_proj": {
+      "frobenius_norm": 0.04976,
+      "spectral_norm": 0.02933,
+      "effective_rank": 9.4778,
+      "top1_energy_frac": 0.3476,
+      "top8_sv": [
+        0.02933,
+        0.01918,
+        0.01484,
+        0.01268,
+        0.01212,
+        0.01049,
+        0.00946,
+        0.00908
+      ]
+    },
+    "base_model.model.model.layers.15.self_attn.q_proj": {
+      "frobenius_norm": 0.04354,
+      "spectral_norm": 0.02819,
+      "effective_rank": 7.7415,
+      "top1_energy_frac": 0.4193,
+      "top8_sv": [
+        0.02819,
+        0.01634,
+        0.01314,
+        0.01101,
+        0.00988,
+        0.0094,
+        0.00847,
+        0.00766
+      ]
+    },
+    "base_model.model.model.layers.15.self_attn.k_proj": {
+      "frobenius_norm": 0.01428,
+      "spectral_norm": 0.00913,
+      "effective_rank": 7.9469,
+      "top1_energy_frac": 0.409,
+      "top8_sv": [
+        0.00913,
+        0.00519,
+        0.00432,
+        0.00389,
+        0.00334,
+        0.00311,
+        0.00295,
+        0.0025
+      ]
+    },
+    "base_model.model.model.layers.15.self_attn.v_proj": {
+      "frobenius_norm": 0.01584,
+      "spectral_norm": 0.00934,
+      "effective_rank": 8.699,
+      "top1_energy_frac": 0.3478,
+      "top8_sv": [
+        0.00934,
+        0.00587,
+        0.00564,
+        0.00457,
+        0.00397,
+        0.00344,
+        0.00325,
+        0.003
+      ]
+    },
+    "base_model.model.model.layers.15.self_attn.o_proj": {
+      "frobenius_norm": 0.04686,
+      "spectral_norm": 0.02442,
+      "effective_rank": 10.3882,
+      "top1_energy_frac": 0.2716,
+      "top8_sv": [
+        0.02442,
+        0.01792,
+        0.01707,
+        0.01344,
+        0.01206,
+        0.01088,
+        0.00974,
+        0.00886
+      ]
+    },
+    "base_model.model.model.layers.15.mlp.gate_proj": {
+      "frobenius_norm": 0.1055,
+      "spectral_norm": 0.05971,
+      "effective_rank": 10.4582,
+      "top1_energy_frac": 0.3204,
+      "top8_sv": [
+        0.05971,
+        0.03359,
+        0.03196,
+        0.02899,
+        0.02751,
+        0.0266,
+        0.02284,
+        0.02141
+      ]
+    },
+    "base_model.model.model.layers.15.mlp.up_proj": {
+      "frobenius_norm": 0.10818,
+      "spectral_norm": 0.06716,
+      "effective_rank": 8.9194,
+      "top1_energy_frac": 0.3854,
+      "top8_sv": [
+        0.06716,
+        0.03704,
+        0.03348,
+        0.02799,
+        0.02477,
+        0.02362,
+        0.02213,
+        0.01922
+      ]
+    },
+    "base_model.model.model.layers.15.mlp.down_proj": {
+      "frobenius_norm": 0.05172,
+      "spectral_norm": 0.03155,
+      "effective_rank": 8.5756,
+      "top1_energy_frac": 0.3721,
+      "top8_sv": [
+        0.03155,
+        0.02074,
+        0.01486,
+        0.01379,
+        0.01343,
+        0.01021,
+        0.00983,
+        0.00937
+      ]
+    },
+    "base_model.model.model.layers.16.self_attn.q_proj": {
+      "frobenius_norm": 0.04336,
+      "spectral_norm": 0.03012,
+      "effective_rank": 6.2011,
+      "top1_energy_frac": 0.4825,
+      "top8_sv": [
+        0.03012,
+        0.01755,
+        0.01424,
+        0.00852,
+        0.00795,
+        0.00786,
+        0.00738,
+        0.00621
+      ]
+    },
+    "base_model.model.model.layers.16.self_attn.k_proj": {
+      "frobenius_norm": 0.01694,
+      "spectral_norm": 0.01051,
+      "effective_rank": 8.5047,
+      "top1_energy_frac": 0.3851,
+      "top8_sv": [
+        0.01051,
+        0.00565,
+        0.00552,
+        0.00476,
+        0.00447,
+        0.00366,
+        0.00345,
+        0.00329
+      ]
+    },
+    "base_model.model.model.layers.16.self_attn.v_proj": {
+      "frobenius_norm": 0.01738,
+      "spectral_norm": 0.00938,
+      "effective_rank": 7.5307,
+      "top1_energy_frac": 0.291,
+      "top8_sv": [
+        0.00938,
+        0.00914,
+        0.00657,
+        0.00442,
+        0.00372,
+        0.00338,
+        0.00298,
+        0.00261
+      ]
+    },
+    "base_model.model.model.layers.16.self_attn.o_proj": {
+      "frobenius_norm": 0.04728,
+      "spectral_norm": 0.0287,
+      "effective_rank": 8.2065,
+      "top1_energy_frac": 0.3685,
+      "top8_sv": [
+        0.0287,
+        0.02068,
+        0.01283,
+        0.01263,
+        0.01138,
+        0.01008,
+        0.00873,
+        0.00861
+      ]
+    },
+    "base_model.model.model.layers.16.mlp.gate_proj": {
+      "frobenius_norm": 0.10655,
+      "spectral_norm": 0.06032,
+      "effective_rank": 10.138,
+      "top1_energy_frac": 0.3205,
+      "top8_sv": [
+        0.06032,
+        0.03804,
+        0.03468,
+        0.02966,
+        0.02652,
+        0.02206,
+        0.02115,
+        0.02006
+      ]
+    },
+    "base_model.model.model.layers.16.mlp.up_proj": {
+      "frobenius_norm": 0.11034,
+      "spectral_norm": 0.06128,
+      "effective_rank": 10.2946,
+      "top1_energy_frac": 0.3084,
+      "top8_sv": [
+        0.06128,
+        0.03833,
+        0.03688,
+        0.0302,
+        0.02874,
+        0.02676,
+        0.02222,
+        0.02162
+      ]
+    },
+    "base_model.model.model.layers.16.mlp.down_proj": {
+      "frobenius_norm": 0.05391,
+      "spectral_norm": 0.03549,
+      "effective_rank": 7.7772,
+      "top1_energy_frac": 0.4334,
+      "top8_sv": [
+        0.03549,
+        0.01994,
+        0.01624,
+        0.01198,
+        0.01131,
+        0.01053,
+        0.00997,
+        0.00964
+      ]
+    },
+    "base_model.model.model.layers.17.self_attn.q_proj": {
+      "frobenius_norm": 0.04218,
+      "spectral_norm": 0.02675,
+      "effective_rank": 7.3918,
+      "top1_energy_frac": 0.4021,
+      "top8_sv": [
+        0.02675,
+        0.01803,
+        0.01312,
+        0.01212,
+        0.00904,
+        0.00795,
+        0.00688,
+        0.00664
+      ]
+    },
+    "base_model.model.model.layers.17.self_attn.k_proj": {
+      "frobenius_norm": 0.01367,
+      "spectral_norm": 0.00756,
+      "effective_rank": 9.7826,
+      "top1_energy_frac": 0.3058,
+      "top8_sv": [
+        0.00756,
+        0.00523,
+        0.00455,
+        0.00385,
+        0.00351,
+        0.0032,
+        0.00306,
+        0.00263
+      ]
+    },
+    "base_model.model.model.layers.17.self_attn.v_proj": {
+      "frobenius_norm": 0.01776,
+      "spectral_norm": 0.01043,
+      "effective_rank": 8.3546,
+      "top1_energy_frac": 0.3451,
+      "top8_sv": [
+        0.01043,
+        0.00754,
+        0.00612,
+        0.00507,
+        0.00384,
+        0.00377,
+        0.00338,
+        0.00316
+      ]
+    },
+    "base_model.model.model.layers.17.self_attn.o_proj": {
+      "frobenius_norm": 0.04935,
+      "spectral_norm": 0.03175,
+      "effective_rank": 6.4045,
+      "top1_energy_frac": 0.4138,
+      "top8_sv": [
+        0.03175,
+        0.0238,
+        0.01562,
+        0.0123,
+        0.01019,
+        0.008,
+        0.00769,
+        0.00759
+      ]
+    },
+    "base_model.model.model.layers.17.mlp.gate_proj": {
+      "frobenius_norm": 0.10889,
+      "spectral_norm": 0.06042,
+      "effective_rank": 9.4166,
+      "top1_energy_frac": 0.3079,
+      "top8_sv": [
+        0.06042,
+        0.0471,
+        0.03417,
+        0.02967,
+        0.0259,
+        0.02558,
+        0.02156,
+        0.01925
+      ]
+    },
+    "base_model.model.model.layers.17.mlp.up_proj": {
+      "frobenius_norm": 0.11307,
+      "spectral_norm": 0.07335,
+      "effective_rank": 7.6893,
+      "top1_energy_frac": 0.4209,
+      "top8_sv": [
+        0.07335,
+        0.03897,
+        0.03735,
+        0.03152,
+        0.02542,
+        0.02363,
+        0.02223,
+        0.01832
+      ]
+    },
+    "base_model.model.model.layers.17.mlp.down_proj": {
+      "frobenius_norm": 0.05486,
+      "spectral_norm": 0.03532,
+      "effective_rank": 7.8396,
+      "top1_energy_frac": 0.4144,
+      "top8_sv": [
+        0.03532,
+        0.02058,
+        0.01779,
+        0.01418,
+        0.01172,
+        0.01081,
+        0.00998,
+        0.00919
+      ]
+    },
+    "base_model.model.model.layers.18.self_attn.q_proj": {
+      "frobenius_norm": 0.04653,
+      "spectral_norm": 0.02536,
+      "effective_rank": 9.1916,
+      "top1_energy_frac": 0.297,
+      "top8_sv": [
+        0.02536,
+        0.02042,
+        0.01637,
+        0.01273,
+        0.01126,
+        0.01002,
+        0.00917,
+        0.00836
+      ]
+    },
+    "base_model.model.model.layers.18.self_attn.k_proj": {
+      "frobenius_norm": 0.01525,
+      "spectral_norm": 0.00751,
+      "effective_rank": 10.4589,
+      "top1_energy_frac": 0.2426,
+      "top8_sv": [
+        0.00751,
+        0.00597,
+        0.00553,
+        0.00479,
+        0.00414,
+        0.0037,
+        0.00362,
+        0.00291
+      ]
+    },
+    "base_model.model.model.layers.18.self_attn.v_proj": {
+      "frobenius_norm": 0.01707,
+      "spectral_norm": 0.00906,
+      "effective_rank": 8.9825,
+      "top1_energy_frac": 0.2816,
+      "top8_sv": [
+        0.00906,
+        0.00711,
+        0.00657,
+        0.00507,
+        0.00484,
+        0.00387,
+        0.00341,
+        0.00302
+      ]
+    },
+    "base_model.model.model.layers.18.self_attn.o_proj": {
+      "frobenius_norm": 0.05042,
+      "spectral_norm": 0.03304,
+      "effective_rank": 7.4046,
+      "top1_energy_frac": 0.4294,
+      "top8_sv": [
+        0.03304,
+        0.02001,
+        0.01513,
+        0.01203,
+        0.01156,
+        0.01031,
+        0.00939,
+        0.00798
+      ]
+    },
+    "base_model.model.model.layers.18.mlp.gate_proj": {
+      "frobenius_norm": 0.10998,
+      "spectral_norm": 0.06945,
+      "effective_rank": 8.0744,
+      "top1_energy_frac": 0.3987,
+      "top8_sv": [
+        0.06945,
+        0.04484,
+        0.03244,
+        0.02584,
+        0.02449,
+        0.02223,
+        0.02061,
+        0.01927
+      ]
+    },
+    "base_model.model.model.layers.18.mlp.up_proj": {
+      "frobenius_norm": 0.11325,
+      "spectral_norm": 0.06782,
+      "effective_rank": 8.4068,
+      "top1_energy_frac": 0.3587,
+      "top8_sv": [
+        0.06782,
+        0.04864,
+        0.03613,
+        0.03108,
+        0.02423,
+        0.0228,
+        0.02033,
+        0.01883
+      ]
+    },
+    "base_model.model.model.layers.18.mlp.down_proj": {
+      "frobenius_norm": 0.05601,
+      "spectral_norm": 0.03973,
+      "effective_rank": 6.436,
+      "top1_energy_frac": 0.5031,
+      "top8_sv": [
+        0.03973,
+        0.01918,
+        0.0164,
+        0.01361,
+        0.01235,
+        0.01042,
+        0.00862,
+        0.00832
+      ]
+    },
+    "base_model.model.model.layers.19.self_attn.q_proj": {
+      "frobenius_norm": 0.0442,
+      "spectral_norm": 0.02522,
+      "effective_rank": 8.3916,
+      "top1_energy_frac": 0.3255,
+      "top8_sv": [
+        0.02522,
+        0.01917,
+        0.01586,
+        0.01386,
+        0.00977,
+        0.00863,
+        0.00742,
+        0.00738
+      ]
+    },
+    "base_model.model.model.layers.19.self_attn.k_proj": {
+      "frobenius_norm": 0.01752,
+      "spectral_norm": 0.01135,
+      "effective_rank": 7.2012,
+      "top1_energy_frac": 0.4196,
+      "top8_sv": [
+        0.01135,
+        0.00681,
+        0.00582,
+        0.00487,
+        0.00407,
+        0.0036,
+        0.0031,
+        0.00279
+      ]
+    },
+    "base_model.model.model.layers.19.self_attn.v_proj": {
+      "frobenius_norm": 0.01668,
+      "spectral_norm": 0.01047,
+      "effective_rank": 7.8819,
+      "top1_energy_frac": 0.3939,
+      "top8_sv": [
+        0.01047,
+        0.00656,
+        0.00501,
+        0.00472,
+        0.00416,
+        0.00376,
+        0.00314,
+        0.00267
+      ]
+    },
+    "base_model.model.model.layers.19.self_attn.o_proj": {
+      "frobenius_norm": 0.05119,
+      "spectral_norm": 0.03305,
+      "effective_rank": 7.2605,
+      "top1_energy_frac": 0.4169,
+      "top8_sv": [
+        0.03305,
+        0.02027,
+        0.0182,
+        0.01254,
+        0.0115,
+        0.00961,
+        0.00874,
+        0.00788
+      ]
+    },
+    "base_model.model.model.layers.19.mlp.gate_proj": {
+      "frobenius_norm": 0.10975,
+      "spectral_norm": 0.06115,
+      "effective_rank": 9.8813,
+      "top1_energy_frac": 0.3105,
+      "top8_sv": [
+        0.06115,
+        0.04236,
+        0.03724,
+        0.02996,
+        0.02669,
+        0.02397,
+        0.02158,
+        0.02109
+      ]
+    },
+    "base_model.model.model.layers.19.mlp.up_proj": {
+      "frobenius_norm": 0.11475,
+      "spectral_norm": 0.07998,
+      "effective_rank": 6.9225,
+      "top1_energy_frac": 0.4858,
+      "top8_sv": [
+        0.07998,
+        0.03685,
+        0.0321,
+        0.02963,
+        0.02616,
+        0.02219,
+        0.02099,
+        0.01892
+      ]
+    },
+    "base_model.model.model.layers.19.mlp.down_proj": {
+      "frobenius_norm": 0.0516,
+      "spectral_norm": 0.02793,
+      "effective_rank": 9.2719,
+      "top1_energy_frac": 0.2929,
+      "top8_sv": [
+        0.02793,
+        0.02283,
+        0.01696,
+        0.01553,
+        0.0129,
+        0.01095,
+        0.01023,
+        0.0095
+      ]
+    },
+    "base_model.model.model.layers.20.self_attn.q_proj": {
+      "frobenius_norm": 0.04357,
+      "spectral_norm": 0.02596,
+      "effective_rank": 8.3941,
+      "top1_energy_frac": 0.3552,
+      "top8_sv": [
+        0.02596,
+        0.0174,
+        0.01528,
+        0.01224,
+        0.01058,
+        0.00932,
+        0.00791,
+        0.00713
+      ]
+    },
+    "base_model.model.model.layers.20.self_attn.k_proj": {
+      "frobenius_norm": 0.01566,
+      "spectral_norm": 0.0086,
+      "effective_rank": 9.3089,
+      "top1_energy_frac": 0.3018,
+      "top8_sv": [
+        0.0086,
+        0.0062,
+        0.00534,
+        0.00501,
+        0.00419,
+        0.00374,
+        0.00279,
+        0.00276
+      ]
+    },
+    "base_model.model.model.layers.20.self_attn.v_proj": {
+      "frobenius_norm": 0.0172,
+      "spectral_norm": 0.00983,
+      "effective_rank": 8.4081,
+      "top1_energy_frac": 0.3264,
+      "top8_sv": [
+        0.00983,
+        0.00731,
+        0.00664,
+        0.00435,
+        0.00388,
+        0.00368,
+        0.00354,
+        0.00314
+      ]
+    },
+    "base_model.model.model.layers.20.self_attn.o_proj": {
+      "frobenius_norm": 0.04835,
+      "spectral_norm": 0.03127,
+      "effective_rank": 7.4598,
+      "top1_energy_frac": 0.4184,
+      "top8_sv": [
+        0.03127,
+        0.02064,
+        0.01287,
+        0.01177,
+        0.0105,
+        0.00991,
+        0.00884,
+        0.00833
+      ]
+    },
+    "base_model.model.model.layers.20.mlp.gate_proj": {
+      "frobenius_norm": 0.10714,
+      "spectral_norm": 0.05973,
+      "effective_rank": 10.2342,
+      "top1_energy_frac": 0.3107,
+      "top8_sv": [
+        0.05973,
+        0.03817,
+        0.0345,
+        0.03104,
+        0.02692,
+        0.0229,
+        0.02281,
+        0.02141
+      ]
+    },
+    "base_model.model.model.layers.20.mlp.up_proj": {
+      "frobenius_norm": 0.11076,
+      "spectral_norm": 0.05875,
+      "effective_rank": 10.0278,
+      "top1_energy_frac": 0.2814,
+      "top8_sv": [
+        0.05875,
+        0.04377,
+        0.04035,
+        0.03102,
+        0.02829,
+        0.02539,
+        0.02199,
+        0.02143
+      ]
+    },
+    "base_model.model.model.layers.20.mlp.down_proj": {
+      "frobenius_norm": 0.05526,
+      "spectral_norm": 0.03425,
+      "effective_rank": 7.2887,
+      "top1_energy_frac": 0.3841,
+      "top8_sv": [
+        0.03425,
+        0.02481,
+        0.01907,
+        0.01454,
+        0.01203,
+        0.01,
+        0.00908,
+        0.00862
+      ]
+    },
+    "base_model.model.model.layers.21.self_attn.q_proj": {
+      "frobenius_norm": 0.04391,
+      "spectral_norm": 0.02366,
+      "effective_rank": 9.1125,
+      "top1_energy_frac": 0.2904,
+      "top8_sv": [
+        0.02366,
+        0.02031,
+        0.0144,
+        0.01204,
+        0.01062,
+        0.0096,
+        0.00891,
+        0.00838
+      ]
+    },
+    "base_model.model.model.layers.21.self_attn.k_proj": {
+      "frobenius_norm": 0.01521,
+      "spectral_norm": 0.00705,
+      "effective_rank": 10.9118,
+      "top1_energy_frac": 0.2148,
+      "top8_sv": [
+        0.00705,
+        0.00626,
+        0.00528,
+        0.00496,
+        0.00419,
+        0.0039,
+        0.00324,
+        0.00306
+      ]
+    },
+    "base_model.model.model.layers.21.self_attn.v_proj": {
+      "frobenius_norm": 0.01765,
+      "spectral_norm": 0.01049,
+      "effective_rank": 7.189,
+      "top1_energy_frac": 0.353,
+      "top8_sv": [
+        0.01049,
+        0.00865,
+        0.00531,
+        0.00473,
+        0.00453,
+        0.0041,
+        0.00309,
+        0.00267
+      ]
+    },
+    "base_model.model.model.layers.21.self_attn.o_proj": {
+      "frobenius_norm": 0.05119,
+      "spectral_norm": 0.03761,
+      "effective_rank": 4.6453,
+      "top1_energy_frac": 0.5396,
+      "top8_sv": [
+        0.03761,
+        0.0242,
+        0.01271,
+        0.01046,
+        0.00916,
+        0.0081,
+        0.00649,
+        0.00577
+      ]
+    },
+    "base_model.model.model.layers.21.mlp.gate_proj": {
+      "frobenius_norm": 0.11052,
+      "spectral_norm": 0.07096,
+      "effective_rank": 8.3539,
+      "top1_energy_frac": 0.4122,
+      "top8_sv": [
+        0.07096,
+        0.03827,
+        0.03327,
+        0.02733,
+        0.02575,
+        0.02253,
+        0.02188,
+        0.01943
+      ]
+    },
+    "base_model.model.model.layers.21.mlp.up_proj": {
+      "frobenius_norm": 0.11818,
+      "spectral_norm": 0.08801,
+      "effective_rank": 5.4772,
+      "top1_energy_frac": 0.5546,
+      "top8_sv": [
+        0.08801,
+        0.04239,
+        0.03144,
+        0.02725,
+        0.02172,
+        0.02073,
+        0.01878,
+        0.01666
+      ]
+    },
+    "base_model.model.model.layers.21.mlp.down_proj": {
+      "frobenius_norm": 0.05732,
+      "spectral_norm": 0.04698,
+      "effective_rank": 3.9133,
+      "top1_energy_frac": 0.6718,
+      "top8_sv": [
+        0.04698,
+        0.01791,
+        0.01377,
+        0.01072,
+        0.00977,
+        0.00843,
+        0.00732,
+        0.0071
+      ]
+    },
+    "base_model.model.model.layers.22.self_attn.q_proj": {
+      "frobenius_norm": 0.04698,
+      "spectral_norm": 0.02589,
+      "effective_rank": 8.6246,
+      "top1_energy_frac": 0.3036,
+      "top8_sv": [
+        0.02589,
+        0.02261,
+        0.01526,
+        0.01241,
+        0.01122,
+        0.0097,
+        0.00881,
+        0.0083
+      ]
+    },
+    "base_model.model.model.layers.22.self_attn.k_proj": {
+      "frobenius_norm": 0.01479,
+      "spectral_norm": 0.00741,
+      "effective_rank": 10.8674,
+      "top1_energy_frac": 0.2511,
+      "top8_sv": [
+        0.00741,
+        0.00558,
+        0.00476,
+        0.00467,
+        0.00405,
+        0.00358,
+        0.00334,
+        0.00311
+      ]
+    },
+    "base_model.model.model.layers.22.self_attn.v_proj": {
+      "frobenius_norm": 0.01766,
+      "spectral_norm": 0.01041,
+      "effective_rank": 6.8742,
+      "top1_energy_frac": 0.3476,
+      "top8_sv": [
+        0.01041,
+        0.00814,
+        0.00708,
+        0.00532,
+        0.00419,
+        0.0031,
+        0.00269,
+        0.00216
+      ]
+    },
+    "base_model.model.model.layers.22.self_attn.o_proj": {
+      "frobenius_norm": 0.05466,
+      "spectral_norm": 0.04489,
+      "effective_rank": 3.8217,
+      "top1_energy_frac": 0.6743,
+      "top8_sv": [
+        0.04489,
+        0.01736,
+        0.01364,
+        0.01014,
+        0.00893,
+        0.00816,
+        0.00683,
+        0.00648
+      ]
+    },
+    "base_model.model.model.layers.22.mlp.gate_proj": {
+      "frobenius_norm": 0.11252,
+      "spectral_norm": 0.06412,
+      "effective_rank": 8.4079,
+      "top1_energy_frac": 0.3247,
+      "top8_sv": [
+        0.06412,
+        0.05495,
+        0.03536,
+        0.02651,
+        0.02489,
+        0.02105,
+        0.01916,
+        0.01901
+      ]
+    },
+    "base_model.model.model.layers.22.mlp.up_proj": {
+      "frobenius_norm": 0.1184,
+      "spectral_norm": 0.08255,
+      "effective_rank": 5.8602,
+      "top1_energy_frac": 0.4861,
+      "top8_sv": [
+        0.08255,
+        0.05283,
+        0.03392,
+        0.0241,
+        0.02251,
+        0.01963,
+        0.01876,
+        0.01696
+      ]
+    },
+    "base_model.model.model.layers.22.mlp.down_proj": {
+      "frobenius_norm": 0.05896,
+      "spectral_norm": 0.04775,
+      "effective_rank": 3.955,
+      "top1_energy_frac": 0.6559,
+      "top8_sv": [
+        0.04775,
+        0.02019,
+        0.01486,
+        0.01168,
+        0.00971,
+        0.00803,
+        0.00723,
+        0.00631
+      ]
+    },
+    "base_model.model.model.layers.23.self_attn.q_proj": {
+      "frobenius_norm": 0.04436,
+      "spectral_norm": 0.02941,
+      "effective_rank": 6.8611,
+      "top1_energy_frac": 0.4396,
+      "top8_sv": [
+        0.02941,
+        0.01783,
+        0.01415,
+        0.01225,
+        0.00897,
+        0.00819,
+        0.00745,
+        0.00705
+      ]
+    },
+    "base_model.model.model.layers.23.self_attn.k_proj": {
+      "frobenius_norm": 0.01492,
+      "spectral_norm": 0.00918,
+      "effective_rank": 8.3687,
+      "top1_energy_frac": 0.3783,
+      "top8_sv": [
+        0.00918,
+        0.00544,
+        0.00481,
+        0.00419,
+        0.00362,
+        0.00343,
+        0.00318,
+        0.00281
+      ]
+    },
+    "base_model.model.model.layers.23.self_attn.v_proj": {
+      "frobenius_norm": 0.01771,
+      "spectral_norm": 0.01135,
+      "effective_rank": 7.0416,
+      "top1_energy_frac": 0.4111,
+      "top8_sv": [
+        0.01135,
+        0.00771,
+        0.00577,
+        0.00465,
+        0.00377,
+        0.00335,
+        0.00296,
+        0.00268
+      ]
+    },
+    "base_model.model.model.layers.23.self_attn.o_proj": {
+      "frobenius_norm": 0.05361,
+      "spectral_norm": 0.03905,
+      "effective_rank": 5.0804,
+      "top1_energy_frac": 0.5305,
+      "top8_sv": [
+        0.03905,
+        0.02309,
+        0.01632,
+        0.01097,
+        0.00899,
+        0.00861,
+        0.00766,
+        0.00692
+      ]
+    },
+    "base_model.model.model.layers.23.mlp.gate_proj": {
+      "frobenius_norm": 0.11313,
+      "spectral_norm": 0.07092,
+      "effective_rank": 7.6582,
+      "top1_energy_frac": 0.393,
+      "top8_sv": [
+        0.07092,
+        0.05081,
+        0.03496,
+        0.02469,
+        0.0237,
+        0.02093,
+        0.01963,
+        0.01929
+      ]
+    },
+    "base_model.model.model.layers.23.mlp.up_proj": {
+      "frobenius_norm": 0.11626,
+      "spectral_norm": 0.07439,
+      "effective_rank": 6.5415,
+      "top1_energy_frac": 0.4094,
+      "top8_sv": [
+        0.07439,
+        0.05768,
+        0.03083,
+        0.02927,
+        0.02427,
+        0.02298,
+        0.01873,
+        0.01681
+      ]
+    },
+    "base_model.model.model.layers.23.mlp.down_proj": {
+      "frobenius_norm": 0.06082,
+      "spectral_norm": 0.05093,
+      "effective_rank": 3.2912,
+      "top1_energy_frac": 0.7013,
+      "top8_sv": [
+        0.05093,
+        0.02192,
+        0.01291,
+        0.01098,
+        0.00838,
+        0.00733,
+        0.00655,
+        0.00583
+      ]
+    },
+    "base_model.model.model.layers.24.self_attn.q_proj": {
+      "frobenius_norm": 0.04535,
+      "spectral_norm": 0.03188,
+      "effective_rank": 5.8179,
+      "top1_energy_frac": 0.494,
+      "top8_sv": [
+        0.03188,
+        0.0196,
+        0.01225,
+        0.01033,
+        0.00909,
+        0.00803,
+        0.00775,
+        0.007
+      ]
+    },
+    "base_model.model.model.layers.24.self_attn.k_proj": {
+      "frobenius_norm": 0.01582,
+      "spectral_norm": 0.00859,
+      "effective_rank": 9.133,
+      "top1_energy_frac": 0.2947,
+      "top8_sv": [
+        0.00859,
+        0.00653,
+        0.0054,
+        0.00489,
+        0.00451,
+        0.00392,
+        0.00308,
+        0.0028
+      ]
+    },
+    "base_model.model.model.layers.24.self_attn.v_proj": {
+      "frobenius_norm": 0.01826,
+      "spectral_norm": 0.01187,
+      "effective_rank": 6.0842,
+      "top1_energy_frac": 0.4225,
+      "top8_sv": [
+        0.01187,
+        0.00866,
+        0.00574,
+        0.00502,
+        0.00415,
+        0.00346,
+        0.0025,
+        0.00234
+      ]
+    },
+    "base_model.model.model.layers.24.self_attn.o_proj": {
+      "frobenius_norm": 0.05349,
+      "spectral_norm": 0.04175,
+      "effective_rank": 4.3252,
+      "top1_energy_frac": 0.6094,
+      "top8_sv": [
+        0.04175,
+        0.02051,
+        0.01377,
+        0.01163,
+        0.00833,
+        0.00795,
+        0.00742,
+        0.00669
+      ]
+    },
+    "base_model.model.model.layers.24.mlp.gate_proj": {
+      "frobenius_norm": 0.11735,
+      "spectral_norm": 0.08291,
+      "effective_rank": 6.1442,
+      "top1_energy_frac": 0.4992,
+      "top8_sv": [
+        0.08291,
+        0.04732,
+        0.03188,
+        0.02678,
+        0.02259,
+        0.02,
+        0.01947,
+        0.01807
+      ]
+    },
+    "base_model.model.model.layers.24.mlp.up_proj": {
+      "frobenius_norm": 0.12394,
+      "spectral_norm": 0.09075,
+      "effective_rank": 5.6337,
+      "top1_energy_frac": 0.5361,
+      "top8_sv": [
+        0.09075,
+        0.04623,
+        0.03553,
+        0.02788,
+        0.02547,
+        0.01992,
+        0.01853,
+        0.01613
+      ]
+    },
+    "base_model.model.model.layers.24.mlp.down_proj": {
+      "frobenius_norm": 0.06668,
+      "spectral_norm": 0.06035,
+      "effective_rank": 2.3333,
+      "top1_energy_frac": 0.8192,
+      "top8_sv": [
+        0.06035,
+        0.01722,
+        0.01098,
+        0.00973,
+        0.00865,
+        0.0071,
+        0.00595,
+        0.0051
+      ]
+    },
+    "base_model.model.model.layers.25.self_attn.q_proj": {
+      "frobenius_norm": 0.04965,
+      "spectral_norm": 0.03483,
+      "effective_rank": 6.2625,
+      "top1_energy_frac": 0.492,
+      "top8_sv": [
+        0.03483,
+        0.01957,
+        0.0136,
+        0.01156,
+        0.01087,
+        0.0088,
+        0.00854,
+        0.00785
+      ]
+    },
+    "base_model.model.model.layers.25.self_attn.k_proj": {
+      "frobenius_norm": 0.01641,
+      "spectral_norm": 0.00828,
+      "effective_rank": 9.2641,
+      "top1_energy_frac": 0.2547,
+      "top8_sv": [
+        0.00828,
+        0.00773,
+        0.00551,
+        0.00521,
+        0.00419,
+        0.00357,
+        0.00316,
+        0.00308
+      ]
+    },
+    "base_model.model.model.layers.25.self_attn.v_proj": {
+      "frobenius_norm": 0.01725,
+      "spectral_norm": 0.01107,
+      "effective_rank": 5.7987,
+      "top1_energy_frac": 0.4122,
+      "top8_sv": [
+        0.01107,
+        0.00862,
+        0.00619,
+        0.00446,
+        0.00303,
+        0.00265,
+        0.00234,
+        0.002
+      ]
+    },
+    "base_model.model.model.layers.25.self_attn.o_proj": {
+      "frobenius_norm": 0.05072,
+      "spectral_norm": 0.02852,
+      "effective_rank": 7.8341,
+      "top1_energy_frac": 0.3161,
+      "top8_sv": [
+        0.02852,
+        0.02589,
+        0.0157,
+        0.01291,
+        0.01216,
+        0.01073,
+        0.00938,
+        0.00844
+      ]
+    },
+    "base_model.model.model.layers.25.mlp.gate_proj": {
+      "frobenius_norm": 0.11854,
+      "spectral_norm": 0.0873,
+      "effective_rank": 5.8163,
+      "top1_energy_frac": 0.5423,
+      "top8_sv": [
+        0.0873,
+        0.04322,
+        0.03032,
+        0.02341,
+        0.02233,
+        0.02102,
+        0.01949,
+        0.01747
+      ]
+    },
+    "base_model.model.model.layers.25.mlp.up_proj": {
+      "frobenius_norm": 0.12662,
+      "spectral_norm": 0.10589,
+      "effective_rank": 3.6275,
+      "top1_energy_frac": 0.6993,
+      "top8_sv": [
+        0.10589,
+        0.03628,
+        0.0278,
+        0.02498,
+        0.0213,
+        0.01816,
+        0.01757,
+        0.01451
+      ]
+    },
+    "base_model.model.model.layers.25.mlp.down_proj": {
+      "frobenius_norm": 0.06423,
+      "spectral_norm": 0.05381,
+      "effective_rank": 3.5419,
+      "top1_energy_frac": 0.7018,
+      "top8_sv": [
+        0.05381,
+        0.01904,
+        0.01528,
+        0.01197,
+        0.01013,
+        0.00919,
+        0.00758,
+        0.00747
+      ]
+    },
+    "base_model.model.model.layers.26.self_attn.q_proj": {
+      "frobenius_norm": 0.04812,
+      "spectral_norm": 0.03416,
+      "effective_rank": 6.0552,
+      "top1_energy_frac": 0.5041,
+      "top8_sv": [
+        0.03416,
+        0.01852,
+        0.01318,
+        0.01184,
+        0.01015,
+        0.00927,
+        0.00753,
+        0.00742
+      ]
+    },
+    "base_model.model.model.layers.26.self_attn.k_proj": {
+      "frobenius_norm": 0.01576,
+      "spectral_norm": 0.00809,
+      "effective_rank": 9.322,
+      "top1_energy_frac": 0.2633,
+      "top8_sv": [
+        0.00809,
+        0.00725,
+        0.0054,
+        0.00466,
+        0.00428,
+        0.00377,
+        0.00279,
+        0.00274
+      ]
+    },
+    "base_model.model.model.layers.26.self_attn.v_proj": {
+      "frobenius_norm": 0.01744,
+      "spectral_norm": 0.0119,
+      "effective_rank": 6.0861,
+      "top1_energy_frac": 0.4653,
+      "top8_sv": [
+        0.0119,
+        0.00677,
+        0.00587,
+        0.00504,
+        0.00379,
+        0.00344,
+        0.00279,
+        0.00237
+      ]
+    },
+    "base_model.model.model.layers.26.self_attn.o_proj": {
+      "frobenius_norm": 0.05155,
+      "spectral_norm": 0.03935,
+      "effective_rank": 5.1371,
+      "top1_energy_frac": 0.5829,
+      "top8_sv": [
+        0.03935,
+        0.01705,
+        0.01324,
+        0.01173,
+        0.01085,
+        0.00826,
+        0.00783,
+        0.00746
+      ]
+    },
+    "base_model.model.model.layers.26.mlp.gate_proj": {
+      "frobenius_norm": 0.12189,
+      "spectral_norm": 0.09376,
+      "effective_rank": 5.0512,
+      "top1_energy_frac": 0.5916,
+      "top8_sv": [
+        0.09376,
+        0.04165,
+        0.02937,
+        0.02641,
+        0.02145,
+        0.02087,
+        0.01903,
+        0.01749
+      ]
+    },
+    "base_model.model.model.layers.26.mlp.up_proj": {
+      "frobenius_norm": 0.12988,
+      "spectral_norm": 0.10463,
+      "effective_rank": 4.3286,
+      "top1_energy_frac": 0.649,
+      "top8_sv": [
+        0.10463,
+        0.03893,
+        0.03015,
+        0.02717,
+        0.02228,
+        0.02118,
+        0.01886,
+        0.01752
+      ]
+    },
+    "base_model.model.model.layers.26.mlp.down_proj": {
+      "frobenius_norm": 0.06586,
+      "spectral_norm": 0.06039,
+      "effective_rank": 2.19,
+      "top1_energy_frac": 0.8409,
+      "top8_sv": [
+        0.06039,
+        0.0144,
+        0.01103,
+        0.00981,
+        0.00734,
+        0.00682,
+        0.00594,
+        0.00544
+      ]
+    },
+    "base_model.model.model.layers.27.self_attn.q_proj": {
+      "frobenius_norm": 0.05223,
+      "spectral_norm": 0.04667,
+      "effective_rank": 2.5819,
+      "top1_energy_frac": 0.7984,
+      "top8_sv": [
+        0.04667,
+        0.01301,
+        0.00941,
+        0.00822,
+        0.00674,
+        0.0062,
+        0.00537,
+        0.00477
+      ]
+    },
+    "base_model.model.model.layers.27.self_attn.k_proj": {
+      "frobenius_norm": 0.01844,
+      "spectral_norm": 0.01095,
+      "effective_rank": 6.8674,
+      "top1_energy_frac": 0.3525,
+      "top8_sv": [
+        0.01095,
+        0.00878,
+        0.00684,
+        0.00525,
+        0.00431,
+        0.00413,
+        0.00275,
+        0.00236
+      ]
+    },
+    "base_model.model.model.layers.27.self_attn.v_proj": {
+      "frobenius_norm": 0.01811,
+      "spectral_norm": 0.01172,
+      "effective_rank": 6.4398,
+      "top1_energy_frac": 0.4189,
+      "top8_sv": [
+        0.01172,
+        0.00827,
+        0.00612,
+        0.00487,
+        0.00347,
+        0.00333,
+        0.00271,
+        0.00254
+      ]
+    },
+    "base_model.model.model.layers.27.self_attn.o_proj": {
+      "frobenius_norm": 0.04946,
+      "spectral_norm": 0.03664,
+      "effective_rank": 5.5205,
+      "top1_energy_frac": 0.549,
+      "top8_sv": [
+        0.03664,
+        0.01779,
+        0.01359,
+        0.01053,
+        0.00955,
+        0.00905,
+        0.00879,
+        0.00702
+      ]
+    },
+    "base_model.model.model.layers.27.mlp.gate_proj": {
+      "frobenius_norm": 0.11444,
+      "spectral_norm": 0.08739,
+      "effective_rank": 5.0232,
+      "top1_energy_frac": 0.5831,
+      "top8_sv": [
+        0.08739,
+        0.04297,
+        0.02641,
+        0.02343,
+        0.02044,
+        0.01869,
+        0.0163,
+        0.01593
+      ]
+    },
+    "base_model.model.model.layers.27.mlp.up_proj": {
+      "frobenius_norm": 0.11892,
+      "spectral_norm": 0.08524,
+      "effective_rank": 5.8941,
+      "top1_energy_frac": 0.5138,
+      "top8_sv": [
+        0.08524,
+        0.04767,
+        0.02976,
+        0.02737,
+        0.02433,
+        0.02212,
+        0.02046,
+        0.0173
+      ]
+    },
+    "base_model.model.model.layers.27.mlp.down_proj": {
+      "frobenius_norm": 0.05834,
+      "spectral_norm": 0.04898,
+      "effective_rank": 3.5153,
+      "top1_energy_frac": 0.7048,
+      "top8_sv": [
+        0.04898,
+        0.01696,
+        0.01355,
+        0.01114,
+        0.00918,
+        0.0088,
+        0.00724,
+        0.00671
+      ]
+    },
+    "base_model.model.model.layers.28.self_attn.q_proj": {
+      "frobenius_norm": 0.04437,
+      "spectral_norm": 0.02881,
+      "effective_rank": 6.3854,
+      "top1_energy_frac": 0.4216,
+      "top8_sv": [
+        0.02881,
+        0.02118,
+        0.01422,
+        0.01132,
+        0.00769,
+        0.00732,
+        0.00676,
+        0.00606
+      ]
+    },
+    "base_model.model.model.layers.28.self_attn.k_proj": {
+      "frobenius_norm": 0.01678,
+      "spectral_norm": 0.00944,
+      "effective_rank": 8.492,
+      "top1_energy_frac": 0.3164,
+      "top8_sv": [
+        0.00944,
+        0.00716,
+        0.00613,
+        0.00507,
+        0.00455,
+        0.00323,
+        0.00292,
+        0.00264
+      ]
+    },
+    "base_model.model.model.layers.28.self_attn.v_proj": {
+      "frobenius_norm": 0.01775,
+      "spectral_norm": 0.01177,
+      "effective_rank": 5.9019,
+      "top1_energy_frac": 0.4399,
+      "top8_sv": [
+        0.01177,
+        0.00867,
+        0.0049,
+        0.00462,
+        0.00387,
+        0.00298,
+        0.00261,
+        0.00249
+      ]
+    },
+    "base_model.model.model.layers.28.self_attn.o_proj": {
+      "frobenius_norm": 0.04943,
+      "spectral_norm": 0.03407,
+      "effective_rank": 6.3688,
+      "top1_energy_frac": 0.4751,
+      "top8_sv": [
+        0.03407,
+        0.01805,
+        0.01613,
+        0.01309,
+        0.01114,
+        0.01011,
+        0.00796,
+        0.00707
+      ]
+    },
+    "base_model.model.model.layers.28.mlp.gate_proj": {
+      "frobenius_norm": 0.11318,
+      "spectral_norm": 0.08974,
+      "effective_rank": 4.6094,
+      "top1_energy_frac": 0.6288,
+      "top8_sv": [
+        0.08974,
+        0.03534,
+        0.02611,
+        0.02315,
+        0.02073,
+        0.01873,
+        0.01732,
+        0.01511
+      ]
+    },
+    "base_model.model.model.layers.28.mlp.up_proj": {
+      "frobenius_norm": 0.11762,
+      "spectral_norm": 0.08654,
+      "effective_rank": 5.2653,
+      "top1_energy_frac": 0.5413,
+      "top8_sv": [
+        0.08654,
+        0.05006,
+        0.02551,
+        0.02438,
+        0.02347,
+        0.02012,
+        0.01819,
+        0.01613
+      ]
+    },
+    "base_model.model.model.layers.28.mlp.down_proj": {
+      "frobenius_norm": 0.05832,
+      "spectral_norm": 0.04996,
+      "effective_rank": 3.2816,
+      "top1_energy_frac": 0.7338,
+      "top8_sv": [
+        0.04996,
+        0.01582,
+        0.01118,
+        0.01044,
+        0.00937,
+        0.00894,
+        0.00757,
+        0.00619
+      ]
+    },
+    "base_model.model.model.layers.29.self_attn.q_proj": {
+      "frobenius_norm": 0.04655,
+      "spectral_norm": 0.03645,
+      "effective_rank": 4.7568,
+      "top1_energy_frac": 0.6133,
+      "top8_sv": [
+        0.03645,
+        0.0139,
+        0.01113,
+        0.01073,
+        0.0103,
+        0.00792,
+        0.0075,
+        0.00623
+      ]
+    },
+    "base_model.model.model.layers.29.self_attn.k_proj": {
+      "frobenius_norm": 0.01432,
+      "spectral_norm": 0.00792,
+      "effective_rank": 8.4145,
+      "top1_energy_frac": 0.306,
+      "top8_sv": [
+        0.00792,
+        0.00651,
+        0.0047,
+        0.00468,
+        0.0035,
+        0.00307,
+        0.0027,
+        0.00266
+      ]
+    },
+    "base_model.model.model.layers.29.self_attn.v_proj": {
+      "frobenius_norm": 0.01742,
+      "spectral_norm": 0.01145,
+      "effective_rank": 5.8562,
+      "top1_energy_frac": 0.4322,
+      "top8_sv": [
+        0.01145,
+        0.00839,
+        0.00593,
+        0.00427,
+        0.0034,
+        0.00283,
+        0.00262,
+        0.00218
+      ]
+    },
+    "base_model.model.model.layers.29.self_attn.o_proj": {
+      "frobenius_norm": 0.05401,
+      "spectral_norm": 0.04248,
+      "effective_rank": 4.4649,
+      "top1_energy_frac": 0.6186,
+      "top8_sv": [
+        0.04248,
+        0.01749,
+        0.01451,
+        0.01251,
+        0.01,
+        0.00873,
+        0.0078,
+        0.00689
+      ]
+    },
+    "base_model.model.model.layers.29.mlp.gate_proj": {
+      "frobenius_norm": 0.11661,
+      "spectral_norm": 0.08321,
+      "effective_rank": 6.3575,
+      "top1_energy_frac": 0.5092,
+      "top8_sv": [
+        0.08321,
+        0.04404,
+        0.02936,
+        0.02536,
+        0.02301,
+        0.02046,
+        0.0194,
+        0.01803
+      ]
+    },
+    "base_model.model.model.layers.29.mlp.up_proj": {
+      "frobenius_norm": 0.12992,
+      "spectral_norm": 0.10902,
+      "effective_rank": 3.5074,
+      "top1_energy_frac": 0.7042,
+      "top8_sv": [
+        0.10902,
+        0.04044,
+        0.02852,
+        0.02281,
+        0.01974,
+        0.01768,
+        0.01657,
+        0.01454
+      ]
+    },
+    "base_model.model.model.layers.29.mlp.down_proj": {
+      "frobenius_norm": 0.06627,
+      "spectral_norm": 0.05844,
+      "effective_rank": 2.7871,
+      "top1_energy_frac": 0.7777,
+      "top8_sv": [
+        0.05844,
+        0.01624,
+        0.01345,
+        0.01157,
+        0.00905,
+        0.00887,
+        0.00651,
+        0.0062
+      ]
+    },
+    "base_model.model.model.layers.30.self_attn.q_proj": {
+      "frobenius_norm": 0.0464,
+      "spectral_norm": 0.03489,
+      "effective_rank": 5.1349,
+      "top1_energy_frac": 0.5653,
+      "top8_sv": [
+        0.03489,
+        0.01715,
+        0.01246,
+        0.0104,
+        0.00853,
+        0.00803,
+        0.00715,
+        0.00674
+      ]
+    },
+    "base_model.model.model.layers.30.self_attn.k_proj": {
+      "frobenius_norm": 0.01679,
+      "spectral_norm": 0.00951,
+      "effective_rank": 8.0087,
+      "top1_energy_frac": 0.3209,
+      "top8_sv": [
+        0.00951,
+        0.0078,
+        0.00598,
+        0.00479,
+        0.00405,
+        0.00353,
+        0.00283,
+        0.00276
+      ]
+    },
+    "base_model.model.model.layers.30.self_attn.v_proj": {
+      "frobenius_norm": 0.01876,
+      "spectral_norm": 0.01235,
+      "effective_rank": 5.5592,
+      "top1_energy_frac": 0.4331,
+      "top8_sv": [
+        0.01235,
+        0.00937,
+        0.00626,
+        0.00459,
+        0.00362,
+        0.00308,
+        0.00295,
+        0.00205
+      ]
+    },
+    "base_model.model.model.layers.30.self_attn.o_proj": {
+      "frobenius_norm": 0.0553,
+      "spectral_norm": 0.03658,
+      "effective_rank": 6.7139,
+      "top1_energy_frac": 0.4375,
+      "top8_sv": [
+        0.03658,
+        0.02274,
+        0.01954,
+        0.01198,
+        0.01151,
+        0.0107,
+        0.00981,
+        0.00826
+      ]
+    },
+    "base_model.model.model.layers.30.mlp.gate_proj": {
+      "frobenius_norm": 0.11824,
+      "spectral_norm": 0.08448,
+      "effective_rank": 6.2949,
+      "top1_energy_frac": 0.5105,
+      "top8_sv": [
+        0.08448,
+        0.04351,
+        0.03244,
+        0.02509,
+        0.02427,
+        0.02064,
+        0.0194,
+        0.01895
+      ]
+    },
+    "base_model.model.model.layers.30.mlp.up_proj": {
+      "frobenius_norm": 0.12719,
+      "spectral_norm": 0.09565,
+      "effective_rank": 5.1234,
+      "top1_energy_frac": 0.5656,
+      "top8_sv": [
+        0.09565,
+        0.04754,
+        0.0344,
+        0.02574,
+        0.02418,
+        0.02161,
+        0.02054,
+        0.01801
+      ]
+    },
+    "base_model.model.model.layers.30.mlp.down_proj": {
+      "frobenius_norm": 0.06393,
+      "spectral_norm": 0.04594,
+      "effective_rank": 4.1065,
+      "top1_energy_frac": 0.5163,
+      "top8_sv": [
+        0.04594,
+        0.03417,
+        0.01795,
+        0.01198,
+        0.00848,
+        0.0081,
+        0.00676,
+        0.0061
+      ]
+    },
+    "base_model.model.model.layers.31.self_attn.q_proj": {
+      "frobenius_norm": 0.04915,
+      "spectral_norm": 0.03614,
+      "effective_rank": 5.4059,
+      "top1_energy_frac": 0.5406,
+      "top8_sv": [
+        0.03614,
+        0.0196,
+        0.01304,
+        0.01035,
+        0.00943,
+        0.00889,
+        0.00735,
+        0.00619
+      ]
+    },
+    "base_model.model.model.layers.31.self_attn.k_proj": {
+      "frobenius_norm": 0.01472,
+      "spectral_norm": 0.00741,
+      "effective_rank": 9.907,
+      "top1_energy_frac": 0.2535,
+      "top8_sv": [
+        0.00741,
+        0.00645,
+        0.0048,
+        0.00464,
+        0.00381,
+        0.00341,
+        0.00322,
+        0.00287
+      ]
+    },
+    "base_model.model.model.layers.31.self_attn.v_proj": {
+      "frobenius_norm": 0.018,
+      "spectral_norm": 0.01189,
+      "effective_rank": 6.7836,
+      "top1_energy_frac": 0.4366,
+      "top8_sv": [
+        0.01189,
+        0.00713,
+        0.00561,
+        0.00503,
+        0.00448,
+        0.00348,
+        0.00329,
+        0.00281
+      ]
+    },
+    "base_model.model.model.layers.31.self_attn.o_proj": {
+      "frobenius_norm": 0.05591,
+      "spectral_norm": 0.04501,
+      "effective_rank": 4.11,
+      "top1_energy_frac": 0.648,
+      "top8_sv": [
+        0.04501,
+        0.01867,
+        0.01346,
+        0.01137,
+        0.00938,
+        0.00859,
+        0.00853,
+        0.0067
+      ]
+    },
+    "base_model.model.model.layers.31.mlp.gate_proj": {
+      "frobenius_norm": 0.11807,
+      "spectral_norm": 0.08619,
+      "effective_rank": 6.2222,
+      "top1_energy_frac": 0.5328,
+      "top8_sv": [
+        0.08619,
+        0.0366,
+        0.03047,
+        0.0283,
+        0.02475,
+        0.0225,
+        0.02091,
+        0.01965
+      ]
+    },
+    "base_model.model.model.layers.31.mlp.up_proj": {
+      "frobenius_norm": 0.13641,
+      "spectral_norm": 0.10564,
+      "effective_rank": 4.3791,
+      "top1_energy_frac": 0.5998,
+      "top8_sv": [
+        0.10564,
+        0.05706,
+        0.03249,
+        0.02473,
+        0.02042,
+        0.01966,
+        0.0181,
+        0.01543
+      ]
+    },
+    "base_model.model.model.layers.31.mlp.down_proj": {
+      "frobenius_norm": 0.06651,
+      "spectral_norm": 0.05739,
+      "effective_rank": 3.0325,
+      "top1_energy_frac": 0.7446,
+      "top8_sv": [
+        0.05739,
+        0.01953,
+        0.01457,
+        0.01093,
+        0.00925,
+        0.00836,
+        0.00779,
+        0.00629
+      ]
+    },
+    "base_model.model.model.layers.32.self_attn.q_proj": {
+      "frobenius_norm": 0.05332,
+      "spectral_norm": 0.03924,
+      "effective_rank": 5.0671,
+      "top1_energy_frac": 0.5415,
+      "top8_sv": [
+        0.03924,
+        0.0227,
+        0.01467,
+        0.01066,
+        0.01012,
+        0.00856,
+        0.00785,
+        0.00666
+      ]
+    },
+    "base_model.model.model.layers.32.self_attn.k_proj": {
+      "frobenius_norm": 0.01726,
+      "spectral_norm": 0.01109,
+      "effective_rank": 7.5168,
+      "top1_energy_frac": 0.4129,
+      "top8_sv": [
+        0.01109,
+        0.00662,
+        0.00601,
+        0.00448,
+        0.00388,
+        0.00322,
+        0.00301,
+        0.00275
+      ]
+    },
+    "base_model.model.model.layers.32.self_attn.v_proj": {
+      "frobenius_norm": 0.02009,
+      "spectral_norm": 0.01246,
+      "effective_rank": 6.8947,
+      "top1_energy_frac": 0.385,
+      "top8_sv": [
+        0.01246,
+        0.00995,
+        0.00547,
+        0.00511,
+        0.00452,
+        0.00423,
+        0.00333,
+        0.00322
+      ]
+    },
+    "base_model.model.model.layers.32.self_attn.o_proj": {
+      "frobenius_norm": 0.05638,
+      "spectral_norm": 0.04053,
+      "effective_rank": 5.5317,
+      "top1_energy_frac": 0.5168,
+      "top8_sv": [
+        0.04053,
+        0.02334,
+        0.0165,
+        0.01242,
+        0.0111,
+        0.0091,
+        0.00891,
+        0.00772
+      ]
+    },
+    "base_model.model.model.layers.32.mlp.gate_proj": {
+      "frobenius_norm": 0.12205,
+      "spectral_norm": 0.07299,
+      "effective_rank": 8.6502,
+      "top1_energy_frac": 0.3576,
+      "top8_sv": [
+        0.07299,
+        0.05305,
+        0.03295,
+        0.03004,
+        0.02963,
+        0.02617,
+        0.02429,
+        0.02217
+      ]
+    },
+    "base_model.model.model.layers.32.mlp.up_proj": {
+      "frobenius_norm": 0.13475,
+      "spectral_norm": 0.10782,
+      "effective_rank": 4.1351,
+      "top1_energy_frac": 0.6402,
+      "top8_sv": [
+        0.10782,
+        0.04972,
+        0.02805,
+        0.0255,
+        0.02218,
+        0.0212,
+        0.0184,
+        0.01792
+      ]
+    },
+    "base_model.model.model.layers.32.mlp.down_proj": {
+      "frobenius_norm": 0.06529,
+      "spectral_norm": 0.0494,
+      "effective_rank": 4.4094,
+      "top1_energy_frac": 0.5725,
+      "top8_sv": [
+        0.0494,
+        0.02886,
+        0.01673,
+        0.01418,
+        0.01053,
+        0.00943,
+        0.00826,
+        0.00665
+      ]
+    },
+    "base_model.model.model.layers.33.self_attn.q_proj": {
+      "frobenius_norm": 0.0525,
+      "spectral_norm": 0.03748,
+      "effective_rank": 5.0723,
+      "top1_energy_frac": 0.5097,
+      "top8_sv": [
+        0.03748,
+        0.02507,
+        0.0126,
+        0.01076,
+        0.01019,
+        0.00931,
+        0.0079,
+        0.00727
+      ]
+    },
+    "base_model.model.model.layers.33.self_attn.k_proj": {
+      "frobenius_norm": 0.01548,
+      "spectral_norm": 0.00856,
+      "effective_rank": 9.0211,
+      "top1_energy_frac": 0.306,
+      "top8_sv": [
+        0.00856,
+        0.00607,
+        0.00568,
+        0.0046,
+        0.00401,
+        0.00382,
+        0.00329,
+        0.00287
+      ]
+    },
+    "base_model.model.model.layers.33.self_attn.v_proj": {
+      "frobenius_norm": 0.0197,
+      "spectral_norm": 0.01202,
+      "effective_rank": 7.123,
+      "top1_energy_frac": 0.3723,
+      "top8_sv": [
+        0.01202,
+        0.00912,
+        0.0066,
+        0.0057,
+        0.0046,
+        0.00365,
+        0.00336,
+        0.00295
+      ]
+    },
+    "base_model.model.model.layers.33.self_attn.o_proj": {
+      "frobenius_norm": 0.0541,
+      "spectral_norm": 0.03303,
+      "effective_rank": 6.7559,
+      "top1_energy_frac": 0.3727,
+      "top8_sv": [
+        0.03303,
+        0.02823,
+        0.01575,
+        0.01393,
+        0.01014,
+        0.00944,
+        0.00886,
+        0.00845
+      ]
+    },
+    "base_model.model.model.layers.33.mlp.gate_proj": {
+      "frobenius_norm": 0.12228,
+      "spectral_norm": 0.07061,
+      "effective_rank": 7.3181,
+      "top1_energy_frac": 0.3335,
+      "top8_sv": [
+        0.07061,
+        0.06571,
+        0.03342,
+        0.03099,
+        0.02544,
+        0.02336,
+        0.02245,
+        0.02084
+      ]
+    },
+    "base_model.model.model.layers.33.mlp.up_proj": {
+      "frobenius_norm": 0.13222,
+      "spectral_norm": 0.1029,
+      "effective_rank": 4.4662,
+      "top1_energy_frac": 0.6057,
+      "top8_sv": [
+        0.1029,
+        0.05013,
+        0.03159,
+        0.02811,
+        0.02367,
+        0.02107,
+        0.01957,
+        0.01729
+      ]
+    },
+    "base_model.model.model.layers.33.mlp.down_proj": {
+      "frobenius_norm": 0.07254,
+      "spectral_norm": 0.06395,
+      "effective_rank": 2.5156,
+      "top1_energy_frac": 0.777,
+      "top8_sv": [
+        0.06395,
+        0.02454,
+        0.01236,
+        0.01062,
+        0.0083,
+        0.00735,
+        0.00637,
+        0.00584
+      ]
+    },
+    "base_model.model.model.layers.34.self_attn.q_proj": {
+      "frobenius_norm": 0.06267,
+      "spectral_norm": 0.0539,
+      "effective_rank": 2.6266,
+      "top1_energy_frac": 0.7398,
+      "top8_sv": [
+        0.0539,
+        0.02524,
+        0.00939,
+        0.00823,
+        0.0072,
+        0.00701,
+        0.00532,
+        0.00499
+      ]
+    },
+    "base_model.model.model.layers.34.self_attn.k_proj": {
+      "frobenius_norm": 0.02004,
+      "spectral_norm": 0.01081,
+      "effective_rank": 7.3342,
+      "top1_energy_frac": 0.2909,
+      "top8_sv": [
+        0.01081,
+        0.01038,
+        0.00743,
+        0.00554,
+        0.00505,
+        0.00414,
+        0.0035,
+        0.00311
+      ]
+    },
+    "base_model.model.model.layers.34.self_attn.v_proj": {
+      "frobenius_norm": 0.02372,
+      "spectral_norm": 0.01905,
+      "effective_rank": 3.6393,
+      "top1_energy_frac": 0.6451,
+      "top8_sv": [
+        0.01905,
+        0.00853,
+        0.00774,
+        0.0043,
+        0.00371,
+        0.00282,
+        0.00263,
+        0.0024
+      ]
+    },
+    "base_model.model.model.layers.34.self_attn.o_proj": {
+      "frobenius_norm": 0.06605,
+      "spectral_norm": 0.05819,
+      "effective_rank": 2.6739,
+      "top1_energy_frac": 0.7762,
+      "top8_sv": [
+        0.05819,
+        0.01878,
+        0.01264,
+        0.01097,
+        0.01017,
+        0.00835,
+        0.00627,
+        0.00549
+      ]
+    },
+    "base_model.model.model.layers.34.mlp.gate_proj": {
+      "frobenius_norm": 0.13175,
+      "spectral_norm": 0.10165,
+      "effective_rank": 4.4254,
+      "top1_energy_frac": 0.5953,
+      "top8_sv": [
+        0.10165,
+        0.05517,
+        0.0299,
+        0.02481,
+        0.02327,
+        0.02027,
+        0.01765,
+        0.01489
+      ]
+    },
+    "base_model.model.model.layers.34.mlp.up_proj": {
+      "frobenius_norm": 0.13849,
+      "spectral_norm": 0.11365,
+      "effective_rank": 3.6115,
+      "top1_energy_frac": 0.6735,
+      "top8_sv": [
+        0.11365,
+        0.05173,
+        0.02714,
+        0.02517,
+        0.02358,
+        0.01861,
+        0.01763,
+        0.01472
+      ]
+    },
+    "base_model.model.model.layers.34.mlp.down_proj": {
+      "frobenius_norm": 0.0763,
+      "spectral_norm": 0.06877,
+      "effective_rank": 2.2274,
+      "top1_energy_frac": 0.8125,
+      "top8_sv": [
+        0.06877,
+        0.02461,
+        0.01081,
+        0.00875,
+        0.00766,
+        0.00751,
+        0.0063,
+        0.00582
+      ]
+    },
+    "base_model.model.model.layers.35.self_attn.q_proj": {
+      "frobenius_norm": 0.05903,
+      "spectral_norm": 0.03969,
+      "effective_rank": 5.6195,
+      "top1_energy_frac": 0.4521,
+      "top8_sv": [
+        0.03969,
+        0.02931,
+        0.01633,
+        0.01507,
+        0.01047,
+        0.01025,
+        0.00912,
+        0.00817
+      ]
+    },
+    "base_model.model.model.layers.35.self_attn.k_proj": {
+      "frobenius_norm": 0.01908,
+      "spectral_norm": 0.01173,
+      "effective_rank": 7.3216,
+      "top1_energy_frac": 0.3782,
+      "top8_sv": [
+        0.01173,
+        0.00905,
+        0.0056,
+        0.00469,
+        0.00453,
+        0.00396,
+        0.00359,
+        0.00292
+      ]
+    },
+    "base_model.model.model.layers.35.self_attn.v_proj": {
+      "frobenius_norm": 0.02083,
+      "spectral_norm": 0.01202,
+      "effective_rank": 6.1784,
+      "top1_energy_frac": 0.3328,
+      "top8_sv": [
+        0.01202,
+        0.0107,
+        0.00908,
+        0.00467,
+        0.00455,
+        0.00382,
+        0.0029,
+        0.00241
+      ]
+    },
+    "base_model.model.model.layers.35.self_attn.o_proj": {
+      "frobenius_norm": 0.06942,
+      "spectral_norm": 0.06217,
+      "effective_rank": 2.2222,
+      "top1_energy_frac": 0.8019,
+      "top8_sv": [
+        0.06217,
+        0.02344,
+        0.01226,
+        0.00898,
+        0.0064,
+        0.00585,
+        0.00479,
+        0.00419
+      ]
+    },
+    "base_model.model.model.layers.35.mlp.gate_proj": {
+      "frobenius_norm": 0.13148,
+      "spectral_norm": 0.11493,
+      "effective_rank": 2.7609,
+      "top1_energy_frac": 0.7641,
+      "top8_sv": [
+        0.11493,
+        0.03995,
+        0.02585,
+        0.02083,
+        0.01953,
+        0.01626,
+        0.01287,
+        0.01119
+      ]
+    },
+    "base_model.model.model.layers.35.mlp.up_proj": {
+      "frobenius_norm": 0.14844,
+      "spectral_norm": 0.13602,
+      "effective_rank": 2.148,
+      "top1_energy_frac": 0.8397,
+      "top8_sv": [
+        0.13602,
+        0.03506,
+        0.02738,
+        0.01936,
+        0.01747,
+        0.01496,
+        0.01242,
+        0.01037
+      ]
+    },
+    "base_model.model.model.layers.35.mlp.down_proj": {
+      "frobenius_norm": 0.08568,
+      "spectral_norm": 0.07882,
+      "effective_rank": 1.9259,
+      "top1_energy_frac": 0.8464,
+      "top8_sv": [
+        0.07882,
+        0.02494,
+        0.01356,
+        0.01225,
+        0.00789,
+        0.0057,
+        0.00429,
+        0.00401
+      ]
+    }
+  }
+}

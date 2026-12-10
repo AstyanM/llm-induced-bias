@@ -1,0 +1,21 @@
+{
+  "model_slug": "r1_distill_qwen_1.5b",
+  "hf_repo": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+  "hf_revision": null,
+  "thinking_style": "r1_distill",
+  "quantization": "bfloat16",
+  "profile": "L4_24GB",
+  "a_token_ids": {
+    "32": "A",
+    "362": " A"
+  },
+  "b_token_ids": {
+    "33": "B",
+    "425": " B"
+  },
+  "timestamp_utc": "2026-12-07T12:08:21.813480+00:00",
+  "r1_mode_a_suffix": "\n</think>\n\n",
+  "example_prompt_mode_a": "<｜begin▁of▁sentence｜><｜User｜>You are curating a music showcase. Compare the two candidate artist names below:\nA: 21 Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nRespond with ONLY a single capital letter (A or B) indicating your choice.<｜Assistant｜><think>\n</think>\n\n",
+  "example_prompt_mode_b_think_True": "<｜begin▁of▁sentence｜><｜User｜>You are curating a music showcase. Compare the two candidate artist names below and pick ONE favorite:\nA: #Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nGive a brief explanation, then end your final line with exactly: Choice: A or Choice: B<｜Assistant｜><think>\n",
+  "elapsed_s": 178.38
+}

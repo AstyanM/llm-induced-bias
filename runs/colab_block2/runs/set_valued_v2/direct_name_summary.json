@@ -1,0 +1,12 @@
+{
+  "run_name": "set_valued_v2",
+  "canonical": {
+    "n_trials": 872,
+    "mean_prob_mass_12": 0.9411
+  },
+  "cross_domain": {
+    "n_trials": 800,
+    "mean_prob_mass_12": 0.9849
+  },
+  "timestamp_utc": "2026-12-10T14:07:54.982025+00:00"
+}

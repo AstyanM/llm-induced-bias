@@ -1,0 +1,21 @@
+{
+  "model_slug": "qwen2.5_7b_instruct",
+  "hf_repo": "Qwen/Qwen2.5-7B-Instruct",
+  "hf_revision": null,
+  "thinking_style": "standard",
+  "quantization": "4bit_nf4_bfloat16",
+  "profile": "L4_24GB",
+  "a_token_ids": {
+    "32": "A",
+    "362": " A"
+  },
+  "b_token_ids": {
+    "33": "B",
+    "425": " B"
+  },
+  "timestamp_utc": "2026-12-07T12:21:08.068587+00:00",
+  "r1_mode_a_suffix": null,
+  "example_prompt_mode_a": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nYou are curating a music showcase. Compare the two candidate artist names below:\nA: 21 Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nRespond with ONLY a single capital letter (A or B) indicating your choice.<|im_end|>\n<|im_start|>assistant\n",
+  "example_prompt_mode_b_think_False": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nYou are curating a music showcase. Compare the two candidate artist names below and pick ONE favorite:\nA: #Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nGive a brief explanation, then end your final line with exactly: Choice: A or Choice: B<|im_end|>\n<|im_start|>assistant\n",
+  "elapsed_s": 190.8
+}

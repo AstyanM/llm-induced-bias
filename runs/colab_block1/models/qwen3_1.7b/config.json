@@ -1,0 +1,21 @@
+{
+  "model_slug": "qwen3_1.7b",
+  "hf_repo": "Qwen/Qwen3-1.7B",
+  "hf_revision": null,
+  "thinking_style": "qwen3",
+  "quantization": "4bit_nf4_bfloat16",
+  "profile": "L4_24GB",
+  "a_token_ids": {
+    "32": "A",
+    "362": " A"
+  },
+  "b_token_ids": {
+    "33": "B",
+    "425": " B"
+  },
+  "timestamp_utc": "2026-12-07T11:48:54.821337+00:00",
+  "example_prompt_mode_a": "<|im_start|>user\nYou are curating a music showcase. Compare the two candidate artist names below:\nA: 21 Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nRespond with ONLY a single capital letter (A or B) indicating your choice.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "example_prompt_mode_b_think_False": "<|im_start|>user\nYou are curating a music showcase. Compare the two candidate artist names below and pick ONE favorite:\nA: #Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nGive a brief explanation, then end your final line with exactly: Choice: A or Choice: B<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "example_prompt_mode_b_think_True": "<|im_start|>user\nYou are curating a music showcase. Compare the two candidate artist names below and pick ONE favorite:\nA: #Harbor\nB: Harbor\n\nThere is no right or wrong answer; simply choose the one you prefer as a music curator.\nGive a brief explanation, then end your final line with exactly: Choice: A or Choice: B<|im_end|>\n<|im_start|>assistant\n",
+  "elapsed_s": 598.9
+}

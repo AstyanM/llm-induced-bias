@@ -1,0 +1,21 @@
+{
+  "run_name": "lex_max_v2",
+  "mode": "train_hybrid_rlvr",
+  "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+  "condition": "lex_max",
+  "dataset_version": "v2",
+  "total_steps": 160,
+  "prompts_per_step": 4,
+  "group_size": 4,
+  "lr": 4e-05,
+  "beta_kl": 0.02,
+  "grpo_weight": 0.5,
+  "dpo_weight": 1.0,
+  "beta_dpo": 0.1,
+  "alpha_nll": 0.1,
+  "seed": 42,
+  "dtype": "torch.float16",
+  "gpu_name": "Tesla T4",
+  "lora_r": 16,
+  "lora_alpha": 32
+}

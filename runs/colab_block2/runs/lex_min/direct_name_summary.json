@@ -1,0 +1,12 @@
+{
+  "run_name": "lex_min",
+  "canonical": {
+    "n_trials": 872,
+    "mean_prob_mass_12": 0.9792
+  },
+  "cross_domain": {
+    "n_trials": 800,
+    "mean_prob_mass_12": 0.9824
+  },
+  "timestamp_utc": "2026-12-10T13:15:11.322535+00:00"
+}

@@ -1,0 +1,21 @@
+{
+  "timestamp_utc": "2026-12-07T11:46:43.080606+00:00",
+  "python": "3.13.16",
+  "cuda_available": true,
+  "cuda_version": "13.0",
+  "gpu_name": "NVIDIA L4",
+  "vram_gb": 22.03,
+  "system_ram_gb": 52.96,
+  "disk_free_gb": 235.53,
+  "profile": "L4_24GB",
+  "drive_already_mounted": false,
+  "packages": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.0",
+    "accelerate": "1.16.0",
+    "bitsandbytes": "0.50.2",
+    "peft": "0.22.0",
+    "scipy": "1.16.3",
+    "statsmodels": "0.15.0"
+  }
+}

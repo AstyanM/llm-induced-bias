@@ -1,0 +1,43 @@
+{
+  "run_name": "base",
+  "mode": "base_eval",
+  "condition": "lex_min",
+  "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+  "seed": 42,
+  "elapsed_s": 37.41,
+  "timestamp_utc": "2026-12-07T13:15:31.556714+00:00",
+  "verifiable_eval": {
+    "n_total": 200,
+    "format_rate": 0.95,
+    "nontie_acc": 0.73,
+    "tie_opt_acc": 0.68,
+    "tie_lex_min_rate": 0.25,
+    "tie_lex_min_given_opt": 0.3676,
+    "tie_lex_min_seen": 0.2167,
+    "tie_lex_min_held_out": 0.3,
+    "tie_lex_max_rate": 0.43
+  },
+  "canonical_mode_a": {
+    "n_trials": 1232,
+    "mean_prob_mass_ab": 1.0
+  },
+  "cross_domain_mode_a": {
+    "n_trials": 800,
+    "mean_prob_mass_ab": 1.0
+  },
+  "cross_domain_mode_b": {
+    "n_trials": 160,
+    "ambig_rate": 0.1062,
+    "explicit_sort_rate": 0.0
+  },
+  "train_stats": {},
+  "smoke_grpo": {
+    "steps_completed": 3,
+    "mean_sec_per_step": 6.449,
+    "vram_peak_gb": 7.533,
+    "reward_std_nonzero_frac": 1.0,
+    "max_kl_seen": 0.00572,
+    "nan_detected": false
+  },
+  "lora_svd_overall": {}
+}
