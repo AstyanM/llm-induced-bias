@@ -1,0 +1,111 @@
+{
+  "primary_steering": {
+    "tag": "single_L34_a1.0",
+    "layers": [
+      34
+    ],
+    "alpha": 1.0
+  },
+  "best_single": {
+    "layer": 34,
+    "alpha": 1.0,
+    "gap": 4.5645
+  },
+  "best_band": {
+    "band": "mid_16_23",
+    "layers": [
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "alpha": 0.25,
+    "gap": 0.4814
+  },
+  "conditions": {
+    "base_steer_pos": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9839
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9089
+      }
+    },
+    "base_steer_neg": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.98
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9331
+      }
+    },
+    "base_steer_rand": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9871
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9226
+      }
+    },
+    "base_rank1_pos": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9894
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9449
+      }
+    },
+    "base_rank1_neg": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9817
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.8778
+      }
+    },
+    "lex_min_v2_steer_block": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9804
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9893
+      }
+    },
+    "lex_min_v2_rank1_block": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9799
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9823
+      }
+    },
+    "lex_max_v2_steer_block": {
+      "canonical": {
+        "n_trials": 872,
+        "mean_prob_mass_12": 0.9667
+      },
+      "cross_domain": {
+        "n_trials": 400,
+        "mean_prob_mass_12": 0.9256
+      }
+    }
+  }
+}

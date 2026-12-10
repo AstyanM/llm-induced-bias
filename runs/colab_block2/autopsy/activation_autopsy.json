@@ -1,0 +1,1318 @@
+{
+  "schema_version": "2.0-autopsy-v1",
+  "n_calibration_prompts": 64,
+  "n_layers": 36,
+  "d_model": 2048,
+  "top10_layers_by_snr": [
+    {
+      "layer": 7,
+      "snr": 14.3882,
+      "mean_prompt_cos": 0.9977,
+      "v_anti_norm": 2.32996
+    },
+    {
+      "layer": 5,
+      "snr": 14.2307,
+      "mean_prompt_cos": 0.9976,
+      "v_anti_norm": 1.23436
+    },
+    {
+      "layer": 6,
+      "snr": 14.1737,
+      "mean_prompt_cos": 0.9976,
+      "v_anti_norm": 1.65659
+    },
+    {
+      "layer": 4,
+      "snr": 14.1406,
+      "mean_prompt_cos": 0.9976,
+      "v_anti_norm": 1.01403
+    },
+    {
+      "layer": 18,
+      "snr": 13.1137,
+      "mean_prompt_cos": 0.9972,
+      "v_anti_norm": 6.28813
+    },
+    {
+      "layer": 8,
+      "snr": 12.9624,
+      "mean_prompt_cos": 0.9971,
+      "v_anti_norm": 2.72688
+    },
+    {
+      "layer": 14,
+      "snr": 12.549,
+      "mean_prompt_cos": 0.9969,
+      "v_anti_norm": 4.21744
+    },
+    {
+      "layer": 9,
+      "snr": 12.3758,
+      "mean_prompt_cos": 0.9968,
+      "v_anti_norm": 2.93013
+    },
+    {
+      "layer": 11,
+      "snr": 12.1184,
+      "mean_prompt_cos": 0.9966,
+      "v_anti_norm": 3.24521
+    },
+    {
+      "layer": 10,
+      "snr": 11.7975,
+      "mean_prompt_cos": 0.9965,
+      "v_anti_norm": 2.87253
+    }
+  ],
+  "by_layer": {
+    "0": {
+      "v_anti_norm": 0.09932,
+      "v_common_norm": 0.03704,
+      "v_set_norm": 0.11701,
+      "base_resid_norm": 13.662,
+      "rel_anti_norm": 0.00727,
+      "snr": 12.417,
+      "mean_prompt_cos": 0.9968,
+      "cos_common_set": 0.33246,
+      "cos_anti_set": -0.13398,
+      "cos_anti_common": 0.10321
+    },
+    "1": {
+      "v_anti_norm": 0.20073,
+      "v_common_norm": 0.08466,
+      "v_set_norm": 0.23686,
+      "base_resid_norm": 17.7499,
+      "rel_anti_norm": 0.01131,
+      "snr": 13.931,
+      "mean_prompt_cos": 0.9975,
+      "cos_common_set": 0.3853,
+      "cos_anti_set": -0.27266,
+      "cos_anti_common": -0.08255
+    },
+    "2": {
+      "v_anti_norm": 0.58027,
+      "v_common_norm": 0.24028,
+      "v_set_norm": 0.45442,
+      "base_resid_norm": 18.814,
+      "rel_anti_norm": 0.03084,
+      "snr": 19.7331,
+      "mean_prompt_cos": 0.9988,
+      "cos_common_set": 0.27805,
+      "cos_anti_set": -0.5099,
+      "cos_anti_common": -0.02737
+    },
+    "3": {
+      "v_anti_norm": 0.79687,
+      "v_common_norm": 0.32398,
+      "v_set_norm": 0.71784,
+      "base_resid_norm": 19.5985,
+      "rel_anti_norm": 0.04066,
+      "snr": 14.201,
+      "mean_prompt_cos": 0.9977,
+      "cos_common_set": 0.406,
+      "cos_anti_set": -0.36599,
+      "cos_anti_common": 0.0257
+    },
+    "4": {
+      "v_anti_norm": 1.01403,
+      "v_common_norm": 0.42372,
+      "v_set_norm": 0.95793,
+      "base_resid_norm": 22.2909,
+      "rel_anti_norm": 0.04549,
+      "snr": 14.1406,
+      "mean_prompt_cos": 0.9976,
+      "cos_common_set": 0.4635,
+      "cos_anti_set": -0.33848,
+      "cos_anti_common": 0.05137
+    },
+    "5": {
+      "v_anti_norm": 1.23436,
+      "v_common_norm": 0.58924,
+      "v_set_norm": 1.28236,
+      "base_resid_norm": 24.7794,
+      "rel_anti_norm": 0.04981,
+      "snr": 14.2307,
+      "mean_prompt_cos": 0.9976,
+      "cos_common_set": 0.45868,
+      "cos_anti_set": -0.29529,
+      "cos_anti_common": 0.14625
+    },
+    "6": {
+      "v_anti_norm": 1.65659,
+      "v_common_norm": 0.79551,
+      "v_set_norm": 1.83883,
+      "base_resid_norm": 28.1837,
+      "rel_anti_norm": 0.05878,
+      "snr": 14.1737,
+      "mean_prompt_cos": 0.9976,
+      "cos_common_set": 0.44022,
+      "cos_anti_set": -0.34099,
+      "cos_anti_common": 0.13616
+    },
+    "7": {
+      "v_anti_norm": 2.32996,
+      "v_common_norm": 0.92491,
+      "v_set_norm": 3.43461,
+      "base_resid_norm": 33.1706,
+      "rel_anti_norm": 0.07024,
+      "snr": 14.3882,
+      "mean_prompt_cos": 0.9977,
+      "cos_common_set": -0.05738,
+      "cos_anti_set": -0.23255,
+      "cos_anti_common": 0.16677
+    },
+    "8": {
+      "v_anti_norm": 2.72688,
+      "v_common_norm": 1.08146,
+      "v_set_norm": 6.4772,
+      "base_resid_norm": 36.807,
+      "rel_anti_norm": 0.07409,
+      "snr": 12.9624,
+      "mean_prompt_cos": 0.9971,
+      "cos_common_set": -0.0494,
+      "cos_anti_set": -0.28822,
+      "cos_anti_common": 0.11407
+    },
+    "9": {
+      "v_anti_norm": 2.93013,
+      "v_common_norm": 1.29127,
+      "v_set_norm": 6.44274,
+      "base_resid_norm": 36.4719,
+      "rel_anti_norm": 0.08034,
+      "snr": 12.3758,
+      "mean_prompt_cos": 0.9968,
+      "cos_common_set": -0.06548,
+      "cos_anti_set": -0.3266,
+      "cos_anti_common": 0.3193
+    },
+    "10": {
+      "v_anti_norm": 2.87253,
+      "v_common_norm": 1.27828,
+      "v_set_norm": 6.47649,
+      "base_resid_norm": 36.8506,
+      "rel_anti_norm": 0.07795,
+      "snr": 11.7975,
+      "mean_prompt_cos": 0.9965,
+      "cos_common_set": -0.03168,
+      "cos_anti_set": -0.2775,
+      "cos_anti_common": 0.29266
+    },
+    "11": {
+      "v_anti_norm": 3.24521,
+      "v_common_norm": 1.37359,
+      "v_set_norm": 7.20517,
+      "base_resid_norm": 35.7735,
+      "rel_anti_norm": 0.09072,
+      "snr": 12.1184,
+      "mean_prompt_cos": 0.9966,
+      "cos_common_set": 0.03934,
+      "cos_anti_set": -0.14348,
+      "cos_anti_common": 0.19318
+    },
+    "12": {
+      "v_anti_norm": 3.63975,
+      "v_common_norm": 1.45946,
+      "v_set_norm": 8.45741,
+      "base_resid_norm": 41.442,
+      "rel_anti_norm": 0.08783,
+      "snr": 11.6609,
+      "mean_prompt_cos": 0.9964,
+      "cos_common_set": 0.24751,
+      "cos_anti_set": -0.15143,
+      "cos_anti_common": 0.1426
+    },
+    "13": {
+      "v_anti_norm": 3.95238,
+      "v_common_norm": 1.6326,
+      "v_set_norm": 10.34146,
+      "base_resid_norm": 44.0539,
+      "rel_anti_norm": 0.08972,
+      "snr": 11.2572,
+      "mean_prompt_cos": 0.9962,
+      "cos_common_set": 0.30807,
+      "cos_anti_set": -0.14192,
+      "cos_anti_common": 0.14716
+    },
+    "14": {
+      "v_anti_norm": 4.21744,
+      "v_common_norm": 1.71587,
+      "v_set_norm": 10.74999,
+      "base_resid_norm": 48.5562,
+      "rel_anti_norm": 0.08686,
+      "snr": 12.549,
+      "mean_prompt_cos": 0.9969,
+      "cos_common_set": 0.40975,
+      "cos_anti_set": -0.29863,
+      "cos_anti_common": 0.00286
+    },
+    "15": {
+      "v_anti_norm": 3.8178,
+      "v_common_norm": 1.62271,
+      "v_set_norm": 9.94982,
+      "base_resid_norm": 43.449,
+      "rel_anti_norm": 0.08787,
+      "snr": 11.3953,
+      "mean_prompt_cos": 0.9963,
+      "cos_common_set": 0.42709,
+      "cos_anti_set": -0.32799,
+      "cos_anti_common": -0.00901
+    },
+    "16": {
+      "v_anti_norm": 4.11789,
+      "v_common_norm": 1.76203,
+      "v_set_norm": 10.48954,
+      "base_resid_norm": 49.5941,
+      "rel_anti_norm": 0.08303,
+      "snr": 11.5001,
+      "mean_prompt_cos": 0.9964,
+      "cos_common_set": 0.45156,
+      "cos_anti_set": -0.38509,
+      "cos_anti_common": -0.04117
+    },
+    "17": {
+      "v_anti_norm": 4.49367,
+      "v_common_norm": 1.94787,
+      "v_set_norm": 11.3657,
+      "base_resid_norm": 51.9471,
+      "rel_anti_norm": 0.0865,
+      "snr": 11.3876,
+      "mean_prompt_cos": 0.9963,
+      "cos_common_set": 0.33945,
+      "cos_anti_set": -0.46837,
+      "cos_anti_common": 0.05974
+    },
+    "18": {
+      "v_anti_norm": 6.28813,
+      "v_common_norm": 2.10743,
+      "v_set_norm": 14.80718,
+      "base_resid_norm": 56.3181,
+      "rel_anti_norm": 0.11165,
+      "snr": 13.1137,
+      "mean_prompt_cos": 0.9972,
+      "cos_common_set": 0.22566,
+      "cos_anti_set": -0.58819,
+      "cos_anti_common": 0.14788
+    },
+    "19": {
+      "v_anti_norm": 6.23608,
+      "v_common_norm": 2.13821,
+      "v_set_norm": 15.15651,
+      "base_resid_norm": 58.3986,
+      "rel_anti_norm": 0.10678,
+      "snr": 9.7402,
+      "mean_prompt_cos": 0.9949,
+      "cos_common_set": 0.27397,
+      "cos_anti_set": -0.58746,
+      "cos_anti_common": 0.09474
+    },
+    "20": {
+      "v_anti_norm": 6.53562,
+      "v_common_norm": 2.46672,
+      "v_set_norm": 14.80154,
+      "base_resid_norm": 56.5123,
+      "rel_anti_norm": 0.11565,
+      "snr": 7.3992,
+      "mean_prompt_cos": 0.9914,
+      "cos_common_set": 0.38761,
+      "cos_anti_set": -0.42599,
+      "cos_anti_common": 0.24245
+    },
+    "21": {
+      "v_anti_norm": 8.99125,
+      "v_common_norm": 4.29102,
+      "v_set_norm": 17.42227,
+      "base_resid_norm": 69.3944,
+      "rel_anti_norm": 0.12957,
+      "snr": 5.4725,
+      "mean_prompt_cos": 0.9849,
+      "cos_common_set": -0.03628,
+      "cos_anti_set": -0.55729,
+      "cos_anti_common": 0.37832
+    },
+    "22": {
+      "v_anti_norm": 11.31905,
+      "v_common_norm": 5.38265,
+      "v_set_norm": 21.07995,
+      "base_resid_norm": 75.9397,
+      "rel_anti_norm": 0.14905,
+      "snr": 5.3482,
+      "mean_prompt_cos": 0.9844,
+      "cos_common_set": 0.32437,
+      "cos_anti_set": -0.48606,
+      "cos_anti_common": 0.16102
+    },
+    "23": {
+      "v_anti_norm": 13.06569,
+      "v_common_norm": 6.28661,
+      "v_set_norm": 24.73403,
+      "base_resid_norm": 74.2955,
+      "rel_anti_norm": 0.17586,
+      "snr": 5.0576,
+      "mean_prompt_cos": 0.982,
+      "cos_common_set": 0.42204,
+      "cos_anti_set": -0.5023,
+      "cos_anti_common": 0.06982
+    },
+    "24": {
+      "v_anti_norm": 12.89527,
+      "v_common_norm": 6.68413,
+      "v_set_norm": 24.25656,
+      "base_resid_norm": 75.5268,
+      "rel_anti_norm": 0.17074,
+      "snr": 3.966,
+      "mean_prompt_cos": 0.9708,
+      "cos_common_set": 0.44451,
+      "cos_anti_set": -0.4107,
+      "cos_anti_common": 0.09108,
+      "logit_lens_pos": [
+        [
+          "kening",
+          16.351
+        ],
+        [
+          " mieux",
+          16.185
+        ],
+        [
+          "illions",
+          16.165
+        ],
+        [
+          " smoothly",
+          15.446
+        ],
+        [
+          "Ctrls",
+          14.587
+        ],
+        [
+          " cul",
+          13.82
+        ],
+        [
+          " mejor",
+          13.675
+        ],
+        [
+          "?=",
+          13.644
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "istani",
+          -16.908
+        ],
+        [
+          "독",
+          -15.262
+        ],
+        [
+          "bron",
+          -14.966
+        ],
+        [
+          "CHA",
+          -14.737
+        ],
+        [
+          "校",
+          -14.678
+        ],
+        [
+          "谗",
+          -14.457
+        ],
+        [
+          "fic",
+          -13.492
+        ],
+        [
+          "缩小",
+          -13.484
+        ]
+      ]
+    },
+    "25": {
+      "v_anti_norm": 14.34204,
+      "v_common_norm": 7.56556,
+      "v_set_norm": 24.20971,
+      "base_resid_norm": 81.0775,
+      "rel_anti_norm": 0.17689,
+      "snr": 3.4275,
+      "mean_prompt_cos": 0.9609,
+      "cos_common_set": 0.44658,
+      "cos_anti_set": -0.32019,
+      "cos_anti_common": 0.16996,
+      "logit_lens_pos": [
+        [
+          "ients",
+          15.826
+        ],
+        [
+          "reau",
+          14.477
+        ],
+        [
+          " weil",
+          13.104
+        ],
+        [
+          "��",
+          13.098
+        ],
+        [
+          "万事",
+          12.755
+        ],
+        [
+          "aday",
+          12.745
+        ],
+        [
+          "}];\n",
+          12.73
+        ],
+        [
+          "萬",
+          12.619
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "簏",
+          -15.476
+        ],
+        [
+          "秣",
+          -15.055
+        ],
+        [
+          "郗",
+          -14.962
+        ],
+        [
+          "沉",
+          -14.83
+        ],
+        [
+          "耻",
+          -14.828
+        ],
+        [
+          " ure",
+          -14.576
+        ],
+        [
+          "JR",
+          -14.572
+        ],
+        [
+          "卑",
+          -14.259
+        ]
+      ]
+    },
+    "26": {
+      "v_anti_norm": 15.67472,
+      "v_common_norm": 8.55711,
+      "v_set_norm": 24.522,
+      "base_resid_norm": 82.8081,
+      "rel_anti_norm": 0.18929,
+      "snr": 2.9889,
+      "mean_prompt_cos": 0.9494,
+      "cos_common_set": 0.45249,
+      "cos_anti_set": -0.28308,
+      "cos_anti_common": 0.13564,
+      "logit_lens_pos": [
+        [
+          "/base",
+          14.236
+        ],
+        [
+          "祺",
+          13.072
+        ],
+        [
+          "(HttpContext",
+          13.004
+        ],
+        [
+          "ually",
+          12.885
+        ],
+        [
+          " EP",
+          12.845
+        ],
+        [
+          "我们认为",
+          12.835
+        ],
+        [
+          " preference",
+          12.806
+        ],
+        [
+          " Anchor",
+          12.754
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "沉",
+          -17.146
+        ],
+        [
+          "裝",
+          -15.806
+        ],
+        [
+          "窗外",
+          -15.58
+        ],
+        [
+          "/wait",
+          -15.309
+        ],
+        [
+          "装",
+          -14.805
+        ],
+        [
+          "ClassNotFoundException",
+          -14.126
+        ],
+        [
+          "岩石",
+          -13.792
+        ],
+        [
+          " McGregor",
+          -13.66
+        ]
+      ]
+    },
+    "27": {
+      "v_anti_norm": 17.61376,
+      "v_common_norm": 10.43348,
+      "v_set_norm": 27.05603,
+      "base_resid_norm": 93.5783,
+      "rel_anti_norm": 0.18822,
+      "snr": 2.5723,
+      "mean_prompt_cos": 0.9341,
+      "cos_common_set": 0.59194,
+      "cos_anti_set": -0.28391,
+      "cos_anti_common": -0.0323,
+      "logit_lens_pos": [
+        [
+          " &'",
+          14.633
+        ],
+        [
+          "(HttpContext",
+          14.515
+        ],
+        [
+          "​\n\n",
+          13.568
+        ],
+        [
+          " \n\t\n",
+          13.509
+        ],
+        [
+          "—you",
+          13.345
+        ],
+        [
+          "主营业",
+          13.331
+        ],
+        [
+          "➝",
+          13.134
+        ],
+        [
+          " preferable",
+          13.091
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "沉",
+          -18.608
+        ],
+        [
+          "裸",
+          -16.39
+        ],
+        [
+          " sleeps",
+          -15.936
+        ],
+        [
+          "\tsleep",
+          -15.542
+        ],
+        [
+          "废物",
+          -15.136
+        ],
+        [
+          "sleep",
+          -14.888
+        ],
+        [
+          " tard",
+          -14.836
+        ],
+        [
+          "-hooks",
+          -14.362
+        ]
+      ]
+    },
+    "28": {
+      "v_anti_norm": 18.73904,
+      "v_common_norm": 11.06771,
+      "v_set_norm": 27.78389,
+      "base_resid_norm": 102.1505,
+      "rel_anti_norm": 0.18345,
+      "snr": 2.4441,
+      "mean_prompt_cos": 0.9285,
+      "cos_common_set": 0.63126,
+      "cos_anti_set": -0.32301,
+      "cos_anti_common": -0.13677,
+      "logit_lens_pos": [
+        [
+          "​\n\n",
+          15.462
+        ],
+        [
+          " Top",
+          14.556
+        ],
+        [
+          " App",
+          14.078
+        ],
+        [
+          " preference",
+          13.738
+        ],
+        [
+          "​",
+          13.475
+        ],
+        [
+          "（",
+          13.034
+        ],
+        [
+          " &'",
+          12.993
+        ],
+        [
+          " '",
+          12.979
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "-hooks",
+          -18.085
+        ],
+        [
+          "(KP",
+          -17.765
+        ],
+        [
+          "沉",
+          -17.599
+        ],
+        [
+          "fills",
+          -17.413
+        ],
+        [
+          "问问",
+          -17.36
+        ],
+        [
+          " sleeps",
+          -17.252
+        ],
+        [
+          "副秘书长",
+          -16.891
+        ],
+        [
+          "逆行",
+          -16.862
+        ]
+      ]
+    },
+    "29": {
+      "v_anti_norm": 19.92576,
+      "v_common_norm": 11.67104,
+      "v_set_norm": 28.2674,
+      "base_resid_norm": 108.4287,
+      "rel_anti_norm": 0.18377,
+      "snr": 2.3124,
+      "mean_prompt_cos": 0.9208,
+      "cos_common_set": 0.62797,
+      "cos_anti_set": -0.29689,
+      "cos_anti_common": -0.13013,
+      "logit_lens_pos": [
+        [
+          " \"",
+          16.214
+        ],
+        [
+          "​",
+          16.094
+        ],
+        [
+          " \n",
+          14.924
+        ],
+        [
+          " '",
+          14.757
+        ],
+        [
+          " -",
+          14.249
+        ],
+        [
+          "（",
+          14.059
+        ],
+        [
+          "​\n\n",
+          13.717
+        ],
+        [
+          " &",
+          13.681
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "nah",
+          -19.013
+        ],
+        [
+          "[${",
+          -18.255
+        ],
+        [
+          "\":[-",
+          -17.381
+        ],
+        [
+          "SCRI",
+          -17.126
+        ],
+        [
+          ",[],",
+          -17.115
+        ],
+        [
+          "-hooks",
+          -17.088
+        ],
+        [
+          "留言",
+          -16.93
+        ],
+        [
+          "(KP",
+          -16.856
+        ]
+      ]
+    },
+    "30": {
+      "v_anti_norm": 23.84638,
+      "v_common_norm": 13.60095,
+      "v_set_norm": 33.52798,
+      "base_resid_norm": 137.335,
+      "rel_anti_norm": 0.17364,
+      "snr": 2.0874,
+      "mean_prompt_cos": 0.9077,
+      "cos_common_set": 0.6404,
+      "cos_anti_set": -0.37045,
+      "cos_anti_common": -0.17719,
+      "logit_lens_pos": [
+        [
+          " \"",
+          19.647
+        ],
+        [
+          " <",
+          18.305
+        ],
+        [
+          " '",
+          18.058
+        ],
+        [
+          " \n",
+          16.938
+        ],
+        [
+          " &",
+          16.61
+        ],
+        [
+          " •",
+          16.14
+        ],
+        [
+          " (",
+          15.065
+        ],
+        [
+          " ?",
+          14.419
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "[${",
+          -19.425
+        ],
+        [
+          "spir",
+          -19.061
+        ],
+        [
+          "\":[-",
+          -17.891
+        ],
+        [
+          "nah",
+          -17.872
+        ],
+        [
+          "amm",
+          -17.522
+        ],
+        [
+          "\",[",
+          -17.326
+        ],
+        [
+          "`);\n",
+          -17.026
+        ],
+        [
+          "|`\n",
+          -16.917
+        ]
+      ]
+    },
+    "31": {
+      "v_anti_norm": 32.01203,
+      "v_common_norm": 16.86344,
+      "v_set_norm": 37.79831,
+      "base_resid_norm": 181.2229,
+      "rel_anti_norm": 0.17664,
+      "snr": 1.6954,
+      "mean_prompt_cos": 0.8687,
+      "cos_common_set": 0.56477,
+      "cos_anti_set": -0.47095,
+      "cos_anti_common": -0.1998,
+      "logit_lens_pos": [
+        [
+          "1",
+          16.35
+        ],
+        [
+          "​",
+          15.145
+        ],
+        [
+          " —",
+          14.59
+        ],
+        [
+          " -",
+          14.574
+        ],
+        [
+          " \n",
+          14.491
+        ],
+        [
+          " <",
+          14.4
+        ],
+        [
+          "adecimal",
+          14.331
+        ],
+        [
+          "**",
+          14.273
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "sse",
+          -17.256
+        ],
+        [
+          "五千",
+          -16.802
+        ],
+        [
+          "jac",
+          -16.604
+        ],
+        [
+          "ioc",
+          -16.383
+        ],
+        [
+          "zap",
+          -16.339
+        ],
+        [
+          "[${",
+          -16.332
+        ],
+        [
+          "vas",
+          -15.946
+        ],
+        [
+          "_ce",
+          -15.315
+        ]
+      ]
+    },
+    "32": {
+      "v_anti_norm": 40.0001,
+      "v_common_norm": 20.9121,
+      "v_set_norm": 43.96066,
+      "base_resid_norm": 235.0196,
+      "rel_anti_norm": 0.1702,
+      "snr": 1.3416,
+      "mean_prompt_cos": 0.8132,
+      "cos_common_set": 0.53068,
+      "cos_anti_set": -0.53612,
+      "cos_anti_common": -0.2058,
+      "logit_lens_pos": [
+        [
+          "1",
+          16.595
+        ],
+        [
+          " Additional",
+          16.593
+        ],
+        [
+          " #",
+          14.716
+        ],
+        [
+          "adecimal",
+          14.579
+        ],
+        [
+          "​",
+          14.349
+        ],
+        [
+          " %",
+          14.295
+        ],
+        [
+          " ​",
+          14.139
+        ],
+        [
+          "#",
+          13.793
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "五千",
+          -15.913
+        ],
+        [
+          "{k",
+          -15.538
+        ],
+        [
+          "jac",
+          -15.342
+        ],
+        [
+          "embr",
+          -15.135
+        ],
+        [
+          "zá",
+          -15.105
+        ],
+        [
+          "')\");\n",
+          -14.954
+        ],
+        [
+          ")m",
+          -14.786
+        ],
+        [
+          "v",
+          -14.739
+        ]
+      ]
+    },
+    "33": {
+      "v_anti_norm": 49.28694,
+      "v_common_norm": 24.67676,
+      "v_set_norm": 51.56591,
+      "base_resid_norm": 311.999,
+      "rel_anti_norm": 0.15797,
+      "snr": 1.2682,
+      "mean_prompt_cos": 0.7966,
+      "cos_common_set": 0.49679,
+      "cos_anti_set": -0.59836,
+      "cos_anti_common": -0.14456,
+      "logit_lens_pos": [
+        [
+          "1",
+          15.145
+        ],
+        [
+          " %",
+          15.064
+        ],
+        [
+          " Additional",
+          14.952
+        ],
+        [
+          " %\"",
+          13.827
+        ],
+        [
+          " Output",
+          13.483
+        ],
+        [
+          "#:",
+          13.415
+        ],
+        [
+          "Output",
+          13.252
+        ],
+        [
+          "...\"\n",
+          12.948
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "cr",
+          -16.784
+        ],
+        [
+          "{k",
+          -15.853
+        ],
+        [
+          "cth",
+          -15.293
+        ],
+        [
+          "cco",
+          -14.954
+        ],
+        [
+          "ccc",
+          -14.882
+        ],
+        [
+          " vak",
+          -14.709
+        ],
+        [
+          "bl",
+          -14.682
+        ],
+        [
+          "ahr",
+          -14.511
+        ]
+      ]
+    },
+    "34": {
+      "v_anti_norm": 65.83276,
+      "v_common_norm": 36.29549,
+      "v_set_norm": 69.37769,
+      "base_resid_norm": 384.8287,
+      "rel_anti_norm": 0.17107,
+      "snr": 1.4292,
+      "mean_prompt_cos": 0.8291,
+      "cos_common_set": 0.6185,
+      "cos_anti_set": -0.55548,
+      "cos_anti_common": -0.25113,
+      "logit_lens_pos": [
+        [
+          "#",
+          20.438
+        ],
+        [
+          "1",
+          20.429
+        ],
+        [
+          " #",
+          18.894
+        ],
+        [
+          " %",
+          17.872
+        ],
+        [
+          "#:",
+          17.312
+        ],
+        [
+          "&",
+          16.283
+        ],
+        [
+          " &",
+          16.126
+        ],
+        [
+          "...\"\n",
+          16.103
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "cth",
+          -18.765
+        ],
+        [
+          "cr",
+          -18.287
+        ],
+        [
+          "{lng",
+          -17.914
+        ],
+        [
+          "cco",
+          -17.48
+        ],
+        [
+          "acs",
+          -16.956
+        ],
+        [
+          "ko",
+          -16.942
+        ],
+        [
+          "{k",
+          -16.535
+        ],
+        [
+          "rsa",
+          -16.494
+        ]
+      ]
+    },
+    "35": {
+      "v_anti_norm": 88.69331,
+      "v_common_norm": 121.75793,
+      "v_set_norm": 98.46759,
+      "base_resid_norm": 262.3428,
+      "rel_anti_norm": 0.33808,
+      "snr": 1.451,
+      "mean_prompt_cos": 0.8371,
+      "cos_common_set": 0.73976,
+      "cos_anti_set": -0.13925,
+      "cos_anti_common": 0.07634,
+      "logit_lens_pos": [
+        [
+          "1",
+          32.099
+        ],
+        [
+          "#",
+          21.223
+        ],
+        [
+          "１",
+          19.193
+        ],
+        [
+          "#.",
+          18.71
+        ],
+        [
+          "%B",
+          18.536
+        ],
+        [
+          " #",
+          18.446
+        ],
+        [
+          "%",
+          18.439
+        ],
+        [
+          " %",
+          18.41
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "cr",
+          -22.783
+        ],
+        [
+          "kh",
+          -22.136
+        ],
+        [
+          "acc",
+          -21.744
+        ],
+        [
+          "ac",
+          -21.383
+        ],
+        [
+          "cth",
+          -21.337
+        ],
+        [
+          "ho",
+          -21.275
+        ],
+        [
+          "be",
+          -21.186
+        ],
+        [
+          "ck",
+          -20.82
+        ]
+      ]
+    }
+  }
+}

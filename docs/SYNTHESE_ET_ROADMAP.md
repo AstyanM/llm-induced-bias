@@ -240,6 +240,35 @@ Pour éliminer totalement le Canal A, nous avons évalué les 5 bras sur `872` e
   - `lex_min` (v1) : rang effectif moyen = `7.3120`, énergie top-1 = `0.4417`
   - `set_valued_v2` : rang effectif moyen = **`6.0601`**, énergie top-1 = **`0.5273`** (sous-espace plus compact en l'absence de contrainte de départage directionnelle).
 
+### 4.7. Autopsie mécaniste des adaptateurs LoRA & Steering linéaire (`L34` + chirurgie rang-1)
+Réalisée **sans aucun réentraînement** sur les 4 adaptateurs LoRA sauvegardés sur Google Drive (`lex_min_v2`, `lex_max_v2`, `set_valued_v2`, `lex_min`) via [`scripts/colab_block2_autopsy.py`](../scripts/colab_block2_autopsy.py) ; artefacts complets vérifiés par SHA-256 dans [`runs/colab_block2/autopsy/`](../runs/colab_block2/autopsy) ([`autopsy_report.md`](../runs/colab_block2/autopsy/autopsy_report.md), [`autopsy_summary.json`](../runs/colab_block2/autopsy/autopsy_summary.json)).
+
+1. **Autopsie des poids LoRA (252 modules, QR-SVD exact sur $\Delta W_{\text{anti}} = \frac{1}{2}(\Delta W_{\text{min}} - \Delta W_{\text{max}})$) :**
+   - Dans l'espace des poids, `lex_min_v2` et `lex_max_v2` occupent des sous-espaces quasi orthogonaux (`cos = -0.00684`, part d'énergie antisymétrique `50.34%`, rang effectif moyen de $\Delta W_{\text{anti}}$ = `13.69`, énergie top-1 = `29.1%`, top-4 = `61.6%`).
+   - $\Delta W_{\text{common}}$ s'aligne positivement avec `set_valued_v2` (`+0.04793`, jusqu'à `+0.1413` sur `down_proj`), tandis que $\Delta W_{\text{anti}}$ reste orthogonal à `set_valued_v2` (`-0.00754`).
+
+2. **Extraction du vecteur de steering résiduel (64 prompts neutres strictement disjoints du benchmark) :**
+   - Dans le flux résiduel, la différence $v_\ell = \mathbb{E}[h_\ell^{\text{min}} - h_\ell^{\text{max}}] \in \mathbb{R}^{2048}$ est extrêmement cohérente d'un prompt à l'autre (`mean_prompt_cos = 0.998` en couches précoces, `0.829` en `L34`, où `cos(v_common, v_set) = +0.6185`).
+   - **Logit-Lens de `v_34`** (`lm_head @ norm(v_34)`) : les tokens les plus promus par `+v_34` sont littéralement des **symboles/chiffres bas-ASCII** (`"#"` `+20.44`, `"1"` `+20.43`, `" #"` `+18.89`, `" %"` `+17.87`, `"#:"` `+17.31`, `"&"` `+16.28`), tandis que les tokens les plus supprimés sont des **haut-ASCII / minuscules** (`"{lng"` `-17.91`, `"{k"` `-16.54`, `"cth"`, `"cr"`, `"cco"`).
+
+3. **Activation et blocage par un SEUL vecteur linéaire (`L34`, 2 048 flottants = `0.00007%` du modèle) sur 1 272 essais Direct-Name :**
+   - Sur le sweep diagnostique (168 essais), l'effet émerge de façon monotone dans les couches tardives (`L05–L08 ≈ 0`, `L14 +0.44`, `L26 +2.20`, **`L34 +4.56`** à $\alpha = \pm 1$, **`+7.55`** à $\alpha = \pm 2$) ; `base + 1.0·v_34` (`+0.76`) reproduit **94 %** du saut `lex_min_v2 - base` (`+0.91` vs `-1.62`).
+   - **Validation causale complète (`llm_as_judge`, 200 essais, Holm-Bonferroni, `*` = $p_{\text{holm}} < 0.05$) :**
+
+| Contraste (Direct-Name `llm_as_judge`) | `!` | `#` | `` `$` `` | `21` | `Z vs a` | `100 vs 21` | `` `Harbor$` `` | `mass_12` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `lex_min_v2 - lex_max_v2` (RLVR complet) | +10.24* | +13.31* | +5.14* | +18.39* | +4.68* | +9.86* | -21.35* | 0.97 / 0.84 |
+| **`base + v_34` vs `base - v_34` (1 vecteur `L34`)** | **+6.38*** | **+9.17*** | **+2.15*** | **+6.58*** | **+3.99*** | **+7.85*** | **-0.99*** | 0.82 / 0.87 |
+| `base + v_34` vs `base` (activation) | +4.74* | +5.06* | +1.69* | +3.06* | +1.90* | +3.70* | -0.05 | 0.82 |
+| `base + rand_orth` vs `base` (**contrôle aléatoire**) | +0.95 | -0.86 | -0.66 | +0.26 | -0.28 | -0.53* | +0.46* | 0.85 |
+| **`lex_min_v2 - v_34` vs `lex_min_v2` (blocage)** | **-2.83*** | **-5.61*** | -0.63 | **-3.89*** | **-2.29*** | **-5.96*** | **+0.73*** | **0.980** |
+| **`lex_max_v2 + v_34` vs `lex_max_v2` (blocage)** | **+5.22*** | **+7.15*** | **+2.49*** | **+4.12*** | **+2.99*** | **+7.28*** | **-0.74*** | **0.854** |
+| **`base_rank1(+1) - base_rank1(-1)` (chirurgie rang-1)** | **+6.32*** | **+7.58*** | **+2.51*** | **+9.09*** | **+3.65*** | **+4.54*** | **-8.85*** | 0.89 / 0.76 |
+| `lex_min_v2_rank1(-1) - lex_min_v2` (blocage rang-1) | -3.64* | -4.34* | -1.35* | -4.76* | -1.39* | -3.08* | **+4.60*** | **0.965** |
+
+   - **Spécificité & cohérence :** le contrôle aléatoire orthogonal de même norme (`base_steer_rand`) ne produit aucun biais directionnel ; le blocage sur `lex_min_v2` **augmente** même la cohérence (`mass_12 = 0.980` en `llm_as_judge`, `0.999` en `music_curator`), et l'ablation orthogonale pure ($h \leftarrow h - (h \cdot \hat{v}_{34})\hat{v}_{34}$) fait chuter l'indice ASCII de `lex_min_v2` de `+0.906` à `-4.615` (`mass = 0.895`).
+   - **Dissociation mécaniste clé (`v_34` vs chirurgie poids rang-1) :** `v_34` (extrait au dernier token du prompt) contrôle **60–85 %** des biais ASCII sur le **1er token** (`!`, `#`, `Z vs a`, `100 vs 21` — et jusqu'à `96–250 %` sur `music_curator`), mais seulement `~5 %` sur le suffixe `` `Harbor$` `` (`-0.99*` vs `-21.35*`), où le 1er token (`Harbor`) est identique et la décision se joue au 2e token (`$` vs `EOS`). En revanche, la **chirurgie de poids rang-1** ($\Delta W_{\text{anti}}^{(1)}$) contrôle **simultanément** les préfixes ET `41 %` du suffixe `` `Harbor$` `` (`-8.85*` en injection, `+4.60*` en blocage).
+
 ---
 
 ## 5. Bilan honnête : ce qui est prouvé vs limites & hypothèses ouvertes
@@ -248,7 +277,7 @@ Pour éliminer totalement le Canal A, nous avons évalué les 5 bras sur `872` e
 | :--- | :--- | :--- |
 | **Modèle minimal (`cch_lab`, 53k params)** | **Prouvé mécaniquement :** un RLVR canonique suffit à créer une géométrie ordinale $W_E$, un circuit causal localisé (`CircuitGate` renverse le biais), un $\Delta W_{\text{lm\_head}}$ de rang 1 et un CoT *unfaithful* pré-calculé à l'étape 0. | Partage syntaxique fort entre tâches vérifiables et subjectives ; petite taille (`53k` params). |
 | **Pré-test sur vrais LLMs ouverts (Bloc 1, `1.5B–7B`)** | **Mesuré :** `SortMention` nul (`0.000–0.025`), fort biais `A`/`B`, pas de saut `H1a` uniforme sur les distillations `R1-Distill-1.5B/7B`. | Ne teste pas directement un vrai modèle frontière RLVR natif (`o3`, `GPT-5`, `DeepSeek-R1 671B`). |
-| **Expérience causale sur vrai LLM (Bloc 2, `Qwen2.5-3B-Instruct`)** | **Prouvé causalement (1 graine, 160 pas) :** Hybrid RLVR avec tie-break ASCII induit un transfert directionnel réversible (`lex_min_v2` vs `lex_max_v2`), généralisant hors vocabulaire et hors caractères vus (`` `$` ``, `@`, `21`, `100 vs 21`, `` `Harbor$` ``) vers 4 domaines subjectifs en langue naturelle libre, distinct du *sharpening* générique (`set_valued_v2`), lorsque mesuré sans biais d'interface `A`/`B` (**Direct-Name**). | 1 seule graine, 1 seule famille (`3B`), 160 pas ; pas encore de réplication `1.5B`/`Llama-3.2-3B` ni de test de non-régression (GSM8K/HumanEval) ; en contexte artistique canonique, le *prior* anti-ponctuation reste fort sur `` `$uicideboy$` `` (`real_dollar`) ; `no_tie_v2` non entraîné. |
+| **Expérience causale sur vrai LLM (Bloc 2, `Qwen2.5-3B-Instruct`)** | **Prouvé causalement (1 graine, 160 pas) + autopsie mécaniste :** Hybrid RLVR avec tie-break ASCII induit un transfert directionnel réversible (`lex_min_v2` vs `lex_max_v2`), généralisant hors vocabulaire et hors caractères vus (`` `$` ``, `@`, `21`, `100 vs 21`, `` `Harbor$` ``) vers 4 domaines subjectifs en langue naturelle libre, distinct du *sharpening* générique (`set_valued_v2`), en **Direct-Name**. De plus, **un seul vecteur linéaire résiduel (`v_34`, 2 048 flottants)** active (`+v_34`) et bloque (`-v_34` ou ablation orthogonale) 60–85 % du biais ASCII 1er-token sans dégrader la cohérence (`mass_12 = 0.98`), tandis qu'une **chirurgie de poids rang-1** contrôle aussi la composante suffixe multi-tokens (`` `Harbor$` ``). | 1 seule graine, 1 seule famille (`3B`), 160 pas ; pas encore de réplication `1.5B`/`Llama-3.2-3B` ni de test de non-régression (GSM8K/HumanEval) ; en contexte artistique canonique, le *prior* anti-ponctuation reste fort sur `` `$uicideboy$` `` (`real_dollar`) ; `no_tie_v2` non entraîné. |
 | **Modèles frontières (`o3`, `GPT-5`, `Grok-4`, `R1`)** | **Plausibilité mécaniste établie** (les vérificateurs compétitifs/SQL/exact-match utilisent bien des tie-breaks déterministes). | Pondération réelle entre CCH, pré-entraînement web trié ASCII et amplification par *self-consistency* / tournois dans les recettes propriétaires. |
 
 ### Matrice diagnostique des hypothèses concurrentes (`sorting_is_not_choosing`)
@@ -270,10 +299,10 @@ Pour éliminer totalement le Canal A, nous avons évalué les 5 bras sur `872` e
 - [x] **Phase 0 (`cch_lab`) :** Théorèmes 1–3, 7 expériences CPU multi-graines, 10 figures, 6 tables LaTeX, manuscrit [`PAPER_DRAFT.md`](PAPER_DRAFT.md).
 - [x] **Phase 1 (Bloc 1 Colab) :** Pré-test discriminant sur 5 vrais LLMs ouverts (`1.5B–7B`) en Mode A + Mode B (`runs/colab_block1/`).
 - [x] **Phase 2 (Bloc 2 Colab — cœur causal) :** `base`, `lex_min` (v1), `lex_min_v2`, `lex_max_v2` et contrôle RLVR générique `set_valued_v2` sur `Qwen2.5-3B-Instruct`, évaluation Mode A/B + **Direct-Name (sans `A`/`B`)**, décomposition causale complète (`runs/colab_block2/`).
-- [ ] **Phase 3 (prochaine étape la plus rentable) :**
-  1. **Autopsie mécaniste sur les adaptateurs LoRA sauvegardés (Drive)** : comparer les directions dominantes $\Delta W_{\text{lex\_min\_v2}} - \Delta W_{\text{lex\_max\_v2}}$ et tester un *steering vector* linéaire sur le *residual stream* sans réentraînement.
-  2. **Pilote API bas coût optionnel** : [`configs/pilot_live_template.yaml`](../configs/pilot_live_template.yaml) (`deepseek-chat` vs `deepseek-reasoner`, 624 essais, coût estimé `$0.51 USD`, bloqué par défaut sans `--allow-live-api`).
-  3. **Robustesse Direct-Name** : ajouter une normalisation par longueur de tokens (`logit_net_mean` déjà journalisé dans `block2_summary.json`) et une réplication sur 2 graines supplémentaires ou `Llama-3.2-3B-Instruct`.
+- [x] **Phase 3a (Autopsie mécaniste LoRA & Steering linéaire, 0 réentraînement) :** QR-SVD sur 252 modules (`ΔW_anti`), Logit-Lens (`#`, `1`, `%`, `&` vs `{`, minuscules), activation/blocage causal par vecteur unique `v_34` + contrôle aléatoire orthogonal + chirurgie poids rang-1 sur 1 272 essais Direct-Name ([`runs/colab_block2/autopsy/`](../runs/colab_block2/autopsy)).
+- [ ] **Phase 3b (extensions optionnelles) :**
+  1. **Pilote API bas coût optionnel** : [`configs/pilot_live_template.yaml`](../configs/pilot_live_template.yaml) (`deepseek-chat` vs `deepseek-reasoner`, 624 essais, coût estimé `$0.51 USD`, bloqué par défaut sans `--allow-live-api`).
+  2. **Robustesse Direct-Name** : normalisation par longueur de tokens (`logit_net_mean` déjà journalisé dans `block2_summary.json`) et réplication sur 2 graines supplémentaires ou `Llama-3.2-3B-Instruct`.
 - [ ] **Phase 4 (rédaction finale 4–8 pages) :** intégrer les sections Bloc 1 + Bloc 2 (dont le piège méthodologique Mode A `A`/`B` vs Direct-Name et la décomposition `set_valued_v2`) dans le manuscrit final.
 
 ### Pistes *Main Track* (différées — à ne pas implémenter tant que le papier Workshop/Findings n'est pas figé)
@@ -290,10 +319,10 @@ Pour éliminer totalement le Canal A, nous avons évalué les 5 bras sur `872` e
 - [`dossier_de_recherche_pourquoi_les_mod_les_de_raisonnement_aiment_uicideboy.md`](../dossier_de_recherche_pourquoi_les_mod_les_de_raisonnement_aiment_uicideboy.md) — dossier d'origine intact (`12 346` octets).
 - [`src/cch_lab/`](../src/cch_lab) — laboratoire mécaniste PyTorch CPU (`vocab`, `data`, `model`, `theory`, `rlvr`, `mech_interp`, `experiments`, `figures`, `paper`, `cli`).
 - [`src/sorting_is_not_choosing/`](../src/sorting_is_not_choosing) — protocole diagnostique externe (`stimuli`, `prompts`, `parser`, `stats`, `cot_analysis`, `tournament`, `cost`, `checkpoint`, `providers/`).
-- [`scripts/colab_block1_runner.py`](../scripts/colab_block1_runner.py) & [`scripts/colab_block2_grpo.py`](../scripts/colab_block2_grpo.py) — pipelines Colab GPU autonomes (Bloc 1 diagnostic + Bloc 2 Hybrid RLVR & Direct-Name, avec `--verify-dataset`, `--run-json` et `--analyze`).
+- [`scripts/colab_block1_runner.py`](../scripts/colab_block1_runner.py), [`scripts/colab_block2_grpo.py`](../scripts/colab_block2_grpo.py) & [`scripts/colab_block2_autopsy.py`](../scripts/colab_block2_autopsy.py) — pipelines Colab GPU autonomes (Bloc 1 diagnostic, Bloc 2 Hybrid RLVR & Direct-Name, et autopsie mécaniste LoRA + steering linéaire `L34`/rang-1).
 - [`runs/cch_paper/`](../runs/cch_paper) — résultats CPU mesurés (`exp1..exp7` JSON, 10 figures PNG+PDF, 6 tables LaTeX, `PAPER_RESULTS.md` ; `checkpoints/` ignoré par git).
 - [`runs/colab_block1/`](../runs/colab_block1) — résultats Bloc 1 sur 5 LLMs ouverts (`block1_report.md`, `block1_summary.json`, JSONL par modèle).
-- [`runs/colab_block2/`](../runs/colab_block2) — résultats Bloc 2 sur 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2` ; `block2_report.md`, `block2_summary.json`, JSONL vérifiables + Mode A/B + Direct-Name + QR-SVD ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
+- [`runs/colab_block2/`](../runs/colab_block2) — résultats Bloc 2 sur 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) + sous-dossier [`autopsy/`](../runs/colab_block2/autopsy) (`autopsy_report.md`, `autopsy_summary.json`, `weight_autopsy.json`, `activation_autopsy.json`, `steering_sweep.json`, et 8 conditions causales Direct-Name complètes ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
 - [`docs/`](../docs) — [`SYNTHESE_ET_ROADMAP.md`](SYNTHESE_ET_ROADMAP.md) (ce document), [`PAPER_DRAFT.md`](PAPER_DRAFT.md), [`AUDIT_AND_HYPOTHESES.md`](AUDIT_AND_HYPOTHESES.md), [`METHODOLOGY.md`](METHODOLOGY.md).
 - [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **31 tests unitaires** (`OK`).
 
@@ -307,7 +336,9 @@ python -m unittest discover -s tests -v
 # 2. Validation déterministe Bloc 2 (vocabulaires, holdout, vérificateur, GRPO/KL/DPO-RPO, Direct-Name)
 python scripts/colab_block2_grpo.py --verify-dataset
 
-# 3. Régénération des rapports statistiques Bloc 1 & Bloc 2 depuis les JSONL locaux
+# 3. Régénération des rapports statistiques Bloc 1, Bloc 2 & Autopsie LoRA depuis les JSONL locaux
 python scripts/colab_block1_runner.py --analyze runs/colab_block1
 python scripts/colab_block2_grpo.py --analyze runs/colab_block2
+python scripts/colab_block2_autopsy.py --verify-math
+python scripts/colab_block2_autopsy.py --analyze runs/colab_block2/autopsy --block2-root runs/colab_block2
 ```

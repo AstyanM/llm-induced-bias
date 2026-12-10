@@ -10,9 +10,9 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 2. **Bloc 1 Colab (`scripts/colab_block1_runner.py`, `runs/colab_block1/`) — Pré-test discriminant sur 5 LLMs ouverts (`1.5B–7B`) :**
    Évaluation Mode A (logprobs exacts, 15 paires + 5 interventions causales) et Mode B (CoT on/off) sur `Qwen2.5-1.5B/7B-Instruct`, `Qwen3-1.7B` et `DeepSeek-R1-Distill-Qwen-1.5B/7B`.
    - Bilan : [`runs/colab_block1/block1_report.md`](runs/colab_block1/block1_report.md)
-3. **Bloc 2 Colab (`scripts/colab_block2_grpo.py`, `runs/colab_block2/`) — Preuve causale sur `Qwen2.5-3B-Instruct` (LoRA + Hybrid RLVR) :**
-   5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) entraînés sur tâches vérifiables avec holdout strict (`` `$` ``, `@`, `~`, `21`, `100` jamais vus), évalués en Mode A, Mode B et **Direct-Name (sans labels `A`/`B`)** : démontre le transfert causal réversible dans le sens ASCII et isole le *sharpening* anti-ponctuation du RLVR générique via `set_valued_v2`.
-   - Bilan : [`runs/colab_block2/block2_report.md`](runs/colab_block2/block2_report.md)
+3. **Bloc 2 Colab (`scripts/colab_block2_grpo.py`, `scripts/colab_block2_autopsy.py`, `runs/colab_block2/`) — Preuve causale & Autopsie mécaniste sur `Qwen2.5-3B-Instruct` (LoRA + Hybrid RLVR) :**
+   5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) évalués en Mode A, Mode B et **Direct-Name (sans labels `A`/`B`)**, complétés par une **autopsie LoRA & steering linéaire sans réentraînement** : un seul vecteur résiduel (`v_34`, 2 048 flottants) active et bloque 60–85 % du biais ASCII 1er-token (`mass_12 = 0.98`), tandis qu'une chirurgie poids rang-1 contrôle aussi le suffixe multi-tokens `` `Harbor$` ``.
+   - Bilans : [`runs/colab_block2/block2_report.md`](runs/colab_block2/block2_report.md) | [`runs/colab_block2/autopsy/autopsy_report.md`](runs/colab_block2/autopsy/autopsy_report.md)
 4. **`sorting_is_not_choosing` (`src/sorting_is_not_choosing/`) — Protocole d'évaluation externe & audit CoT :**
    Matrice diagnostique 15 paires, statistiques appariées, tournois, audit CoT en aveugle (`cot_analysis.py`), mode `--mock` et garde-fou `--allow-live-api`.
 
@@ -37,11 +37,12 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   └── METHODOLOGY.md             # Estimateurs, statistiques, U_CoT et tournois
 ├── scripts/
 │   ├── colab_block1_runner.py     # Pipeline Colab GPU Bloc 1 (diagnostic 5 LLMs ouverts)
-│   └── colab_block2_grpo.py       # Pipeline Colab GPU Bloc 2 (Hybrid RLVR + Direct-Name + analyseur)
+│   ├── colab_block2_grpo.py       # Pipeline Colab GPU Bloc 2 (Hybrid RLVR + Direct-Name + analyseur)
+│   └── colab_block2_autopsy.py    # Autopsie mécaniste LoRA (QR-SVD, Logit-Lens, steering L34, rang-1)
 ├── runs/
 │   ├── cch_paper/                 # Résultats CPU cch_lab (exp1..exp7 JSON, 10 figures, 6 tables)
 │   ├── colab_block1/              # Résultats Bloc 1 (5 modèles, block1_report.md, block1_summary.json)
-│   └── colab_block2/              # Résultats Bloc 2 (5 bras, Mode A/B + Direct-Name, block2_report.md)
+│   └── colab_block2/              # Résultats Bloc 2 (5 bras + autopsy/ steering L34 & chirurgie rang-1)
 ├── src/
 │   ├── cch_lab/                   # Laboratoire PyTorch CPU
 │   └── sorting_is_not_choosing/   # Protocole d'évaluation externe, coûts, checkpoints, stats
@@ -61,9 +62,11 @@ python -m unittest discover -s tests -v
 # Vérifier les invariants du Bloc 2 (vocabulaires, holdout, vérificateur, GRPO/KL/DPO-RPO, Direct-Name)
 python scripts/colab_block2_grpo.py --verify-dataset
 
-# Régénérer les bilans statistiques Bloc 1 & Bloc 2 depuis les JSONL locaux
+# Régénérer les bilans statistiques Bloc 1, Bloc 2 & Autopsie LoRA depuis les JSONL locaux
 python scripts/colab_block1_runner.py --analyze runs/colab_block1
 python scripts/colab_block2_grpo.py --analyze runs/colab_block2
+python scripts/colab_block2_autopsy.py --verify-math
+python scripts/colab_block2_autopsy.py --analyze runs/colab_block2/autopsy --block2-root runs/colab_block2
 
 # Regénérer les figures cch_lab depuis runs/cch_paper
 $env:PYTHONDONTWRITEBYTECODE = "1"

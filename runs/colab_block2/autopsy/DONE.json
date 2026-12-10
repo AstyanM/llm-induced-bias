@@ -1,0 +1,13 @@
+{
+  "schema_version": "2.0-autopsy-v1",
+  "status": "completed",
+  "elapsed_sec": 2353.53,
+  "stage4_sec": 947.34,
+  "primary_steering": {
+    "tag": "single_L34_a1.0",
+    "layers": [
+      34
+    ],
+    "alpha": 1.0
+  }
+}
