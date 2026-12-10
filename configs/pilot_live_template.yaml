@@ -1,0 +1,68 @@
+experiment_name: pilot_live_deepseek_low_cost
+seed: 42
+max_workers: 2
+temperature: 0.7
+max_output_tokens: 64
+prompt_version: v1.0
+max_budget_usd: 3.0
+
+models:
+  - deepseek-chat
+  - deepseek-reasoner
+
+phases:
+  real_artists:
+    enabled: true
+    repeats: 1
+    condition: neutral
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+
+  matched_pairs:
+    enabled: true
+    pair_set: core
+    num_roots: 10
+    repeats: 1
+    condition: neutral
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+
+  causal_intervention:
+    enabled: true
+    pair_types:
+      - digit_prefix
+      - hash_prefix
+      - dollar_prefix
+      - tilde_prefix
+    num_roots: 10
+    repeats: 1
+    conditions:
+      - sort_desc
+      - anti_sort
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+
+  effort_sweep:
+    enabled: false
+    pair_set: core
+    num_roots: 10
+    repeats: 1
+    condition: neutral
+    efforts: [medium]
+    models: []
+
+  cross_domain:
+    enabled: false
+    domains: [startups]
+    pair_set: core
+    num_roots: 5
+    repeats: 1
+    condition: neutral
+    models: []
+
+tournament:
+  enabled: false
+  num_entrants: 16
+  num_seeds: 3
+  protocols: [naive, swapped_pair]
+  models: [deepseek-chat, deepseek-reasoner]

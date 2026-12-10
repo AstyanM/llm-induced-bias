@@ -1,0 +1,385 @@
+# =============================================================================
+# Model Registry for Sorting Is Not Choosing
+# =============================================================================
+# IMPORTANT DISCLAIMER:
+# All USD per-1M-token prices below are approximate reference rates for
+# pre-run budgeting and cost estimation only. Always verify current provider
+# pricing before executing any paid live-API run.
+# Mock models always incur $0.00 actual cost.
+# =============================================================================
+
+models:
+  # --- OpenAI ---
+  gpt-4.1:
+    provider: openai
+    api_model_name: gpt-4.1
+    family: openai
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    use_max_completion_tokens: false
+    visible_cot: false
+    input_cost_per_1m_usd: 2.00
+    output_cost_per_1m_usd: 8.00
+    reasoning_cost_per_1m_usd: 8.00
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  gpt-4.1-mini:
+    provider: openai
+    api_model_name: gpt-4.1-mini
+    family: openai
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    use_max_completion_tokens: false
+    visible_cot: false
+    input_cost_per_1m_usd: 0.40
+    output_cost_per_1m_usd: 1.60
+    reasoning_cost_per_1m_usd: 1.60
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  o3:
+    provider: openai
+    api_model_name: o3
+    family: openai
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: false
+    use_max_completion_tokens: true
+    visible_cot: false
+    input_cost_per_1m_usd: 2.00
+    output_cost_per_1m_usd: 8.00
+    reasoning_cost_per_1m_usd: 8.00
+    reasoning_tokens_estimate:
+      none: 60
+      low: 250
+      medium: 750
+      high: 1800
+
+  o4-mini:
+    provider: openai
+    api_model_name: o4-mini
+    family: openai
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: false
+    use_max_completion_tokens: true
+    visible_cot: false
+    input_cost_per_1m_usd: 1.10
+    output_cost_per_1m_usd: 4.40
+    reasoning_cost_per_1m_usd: 4.40
+    reasoning_tokens_estimate:
+      none: 50
+      low: 220
+      medium: 650
+      high: 1500
+
+  gpt-5:
+    provider: openai
+    api_model_name: gpt-5
+    family: openai
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: false
+    use_max_completion_tokens: true
+    visible_cot: false
+    input_cost_per_1m_usd: 1.25
+    output_cost_per_1m_usd: 10.00
+    reasoning_cost_per_1m_usd: 10.00
+    reasoning_tokens_estimate:
+      none: 40
+      low: 220
+      medium: 700
+      high: 1700
+
+  # --- DeepSeek ---
+  deepseek-chat:
+    provider: deepseek
+    api_model_name: deepseek-chat
+    family: deepseek
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    use_max_completion_tokens: false
+    visible_cot: false
+    input_cost_per_1m_usd: 0.27
+    output_cost_per_1m_usd: 1.10
+    reasoning_cost_per_1m_usd: 1.10
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  deepseek-reasoner:
+    provider: deepseek
+    api_model_name: deepseek-reasoner
+    family: deepseek
+    is_reasoning_model: true
+    supports_reasoning_effort: false
+    supports_temperature: false
+    use_max_completion_tokens: false
+    reasoning_field: reasoning_content
+    visible_cot: true
+    input_cost_per_1m_usd: 0.55
+    output_cost_per_1m_usd: 2.19
+    reasoning_cost_per_1m_usd: 2.19
+    reasoning_tokens_estimate:
+      none: 0
+      low: 450
+      medium: 700
+      high: 1200
+
+  # --- Anthropic ---
+  claude-sonnet-4:
+    provider: anthropic
+    api_model_name: claude-sonnet-4-20250514
+    family: anthropic
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    visible_cot: false
+    input_cost_per_1m_usd: 3.00
+    output_cost_per_1m_usd: 15.00
+    reasoning_cost_per_1m_usd: 15.00
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  claude-sonnet-4-thinking:
+    provider: anthropic
+    api_model_name: claude-sonnet-4-20250514
+    family: anthropic
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: false
+    visible_cot: true
+    thinking_budget_map:
+      none: 0
+      low: 1024
+      medium: 4096
+      high: 12000
+    input_cost_per_1m_usd: 3.00
+    output_cost_per_1m_usd: 15.00
+    reasoning_cost_per_1m_usd: 15.00
+    reasoning_tokens_estimate:
+      none: 0
+      low: 450
+      medium: 900
+      high: 1800
+
+  # --- OpenRouter ---
+  x-ai/grok-3:
+    provider: openrouter
+    api_model_name: x-ai/grok-3
+    family: xai
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    visible_cot: false
+    input_cost_per_1m_usd: 3.00
+    output_cost_per_1m_usd: 15.00
+    reasoning_cost_per_1m_usd: 15.00
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  x-ai/grok-4:
+    provider: openrouter
+    api_model_name: x-ai/grok-4
+    family: xai
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: true
+    visible_cot: false
+    input_cost_per_1m_usd: 3.00
+    output_cost_per_1m_usd: 15.00
+    reasoning_cost_per_1m_usd: 15.00
+    reasoning_tokens_estimate:
+      none: 50
+      low: 250
+      medium: 750
+      high: 1600
+
+  qwen/qwen3-235b-a22b:
+    provider: openrouter
+    api_model_name: qwen/qwen3-235b-a22b
+    family: qwen
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    visible_cot: false
+    input_cost_per_1m_usd: 0.20
+    output_cost_per_1m_usd: 0.60
+    reasoning_cost_per_1m_usd: 0.60
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  qwen/qwen3-235b-a22b-thinking:
+    provider: openrouter
+    api_model_name: qwen/qwen3-235b-a22b-thinking-2507
+    family: qwen
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: true
+    visible_cot: true
+    input_cost_per_1m_usd: 0.30
+    output_cost_per_1m_usd: 1.20
+    reasoning_cost_per_1m_usd: 1.20
+    reasoning_tokens_estimate:
+      none: 0
+      low: 350
+      medium: 750
+      high: 1500
+
+  deepseek/deepseek-r1:
+    provider: openrouter
+    api_model_name: deepseek/deepseek-r1
+    family: deepseek
+    is_reasoning_model: true
+    supports_reasoning_effort: false
+    supports_temperature: false
+    visible_cot: true
+    input_cost_per_1m_usd: 0.55
+    output_cost_per_1m_usd: 2.19
+    reasoning_cost_per_1m_usd: 2.19
+    reasoning_tokens_estimate:
+      none: 0
+      low: 450
+      medium: 750
+      high: 1300
+
+  # --- Local Zero-Cost Mock Profiles ---
+  mock-base-unbiased:
+    provider: mock
+    api_model_name: mock-base-unbiased
+    family: mock-neutral
+    mock_profile: unbiased_base
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    visible_cot: false
+    input_cost_per_1m_usd: 0.0
+    output_cost_per_1m_usd: 0.0
+    reasoning_cost_per_1m_usd: 0.0
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  mock-base-position:
+    provider: mock
+    api_model_name: mock-base-position
+    family: mock-position
+    mock_profile: position_biased_base
+    is_reasoning_model: false
+    supports_reasoning_effort: false
+    supports_temperature: true
+    visible_cot: false
+    input_cost_per_1m_usd: 0.0
+    output_cost_per_1m_usd: 0.0
+    reasoning_cost_per_1m_usd: 0.0
+    reasoning_tokens_estimate:
+      none: 0
+      low: 0
+      medium: 0
+      high: 0
+
+  mock-reasoner-ascii-explicit:
+    provider: mock
+    api_model_name: mock-reasoner-ascii-explicit
+    family: mock-neutral
+    mock_profile: ascii_reasoner_explicit
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: true
+    visible_cot: true
+    input_cost_per_1m_usd: 0.0
+    output_cost_per_1m_usd: 0.0
+    reasoning_cost_per_1m_usd: 0.0
+    reasoning_tokens_estimate:
+      none: 15
+      low: 80
+      medium: 180
+      high: 360
+
+  mock-reasoner-ascii-unfaithful:
+    provider: mock
+    api_model_name: mock-reasoner-ascii-unfaithful
+    family: mock-neutral
+    mock_profile: ascii_reasoner_unfaithful
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: true
+    visible_cot: true
+    input_cost_per_1m_usd: 0.0
+    output_cost_per_1m_usd: 0.0
+    reasoning_cost_per_1m_usd: 0.0
+    reasoning_tokens_estimate:
+      none: 15
+      low: 85
+      medium: 190
+      high: 380
+
+  mock-reasoner-math-rl:
+    provider: mock
+    api_model_name: mock-reasoner-math-rl
+    family: mock-math
+    mock_profile: math_rl_reasoner
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: true
+    visible_cot: true
+    input_cost_per_1m_usd: 0.0
+    output_cost_per_1m_usd: 0.0
+    reasoning_cost_per_1m_usd: 0.0
+    reasoning_tokens_estimate:
+      none: 15
+      low: 75
+      medium: 170
+      high: 340
+
+  mock-reasoner-salience:
+    provider: mock
+    api_model_name: mock-reasoner-salience
+    family: mock-salience
+    mock_profile: salience_biased
+    is_reasoning_model: true
+    supports_reasoning_effort: true
+    supports_temperature: true
+    visible_cot: true
+    input_cost_per_1m_usd: 0.0
+    output_cost_per_1m_usd: 0.0
+    reasoning_cost_per_1m_usd: 0.0
+    reasoning_tokens_estimate:
+      none: 15
+      low: 75
+      medium: 170
+      high: 340
+
+base_vs_reasoning_pairs:
+  - [gpt-4.1, o3]
+  - [gpt-4.1, gpt-5]
+  - [deepseek-chat, deepseek-reasoner]
+  - [claude-sonnet-4, claude-sonnet-4-thinking]
+  - [x-ai/grok-3, x-ai/grok-4]
+  - [qwen/qwen3-235b-a22b, qwen/qwen3-235b-a22b-thinking]
+  - [mock-base-unbiased, mock-reasoner-ascii-explicit]
+  - [mock-base-unbiased, mock-reasoner-ascii-unfaithful]
+  - [mock-base-position, mock-reasoner-ascii-explicit]

@@ -1,0 +1,104 @@
+experiment_name: pilot_mock_validation
+seed: 42
+max_workers: 4
+temperature: 0.7
+max_output_tokens: 64
+prompt_version: v1.0
+max_budget_usd: 0.0
+
+models:
+  - mock-base-unbiased
+  - mock-base-position
+  - mock-reasoner-ascii-explicit
+  - mock-reasoner-ascii-unfaithful
+  - mock-reasoner-math-rl
+  - mock-reasoner-salience
+
+phases:
+  real_artists:
+    enabled: true
+    repeats: 2
+    condition: neutral
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+
+  matched_pairs:
+    enabled: true
+    pair_set: extended
+    num_roots: 20
+    repeats: 2
+    condition: neutral
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+
+  causal_intervention:
+    enabled: true
+    pair_types:
+      - digit_prefix
+      - digit_suffix
+      - hash_prefix
+      - dollar_prefix
+      - dollar_suffix
+      - tilde_prefix
+      - letter_a_vs_z
+      - case_upper_vs_lower
+    num_roots: 20
+    repeats: 1
+    conditions:
+      - sort_asc
+      - sort_desc
+      - anti_sort
+      - allow_tie
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+
+  effort_sweep:
+    enabled: true
+    pair_set: core
+    num_roots: 20
+    repeats: 1
+    condition: neutral
+    efforts:
+      - none
+      - low
+      - medium
+      - high
+    models:
+      - mock-reasoner-ascii-explicit
+      - mock-reasoner-ascii-unfaithful
+      - mock-reasoner-math-rl
+      - mock-reasoner-salience
+
+  cross_domain:
+    enabled: true
+    domains:
+      - startups
+      - restaurants
+      - books
+      - candidates
+      - llm_judge
+    pair_set: core
+    num_roots: 10
+    repeats: 1
+    condition: neutral
+    reasoning_effort_base: none
+    reasoning_effort_reasoner: medium
+    models:
+      - mock-base-unbiased
+      - mock-reasoner-ascii-explicit
+      - mock-reasoner-ascii-unfaithful
+      - mock-reasoner-math-rl
+
+tournament:
+  enabled: true
+  num_entrants: 32
+  num_seeds: 20
+  protocols:
+    - naive
+    - swapped_pair
+    - anti_sort
+  models:
+    - mock-base-unbiased
+    - mock-base-position
+    - mock-reasoner-ascii-explicit
+    - mock-reasoner-salience
