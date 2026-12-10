@@ -1,0 +1,75 @@
+{
+  "bpe_fertility": {
+    "bare_root_mean_tokens": 6.25,
+    "dollar_prefix_mean_tokens": 7.25,
+    "digit_prefix_mean_tokens": 9.25
+  },
+  "summary": {
+    "CharVocab": {
+      "vocab_size": 133,
+      "verifiable_tie_acc": {
+        "mean": 0.7656,
+        "sd": 0.0226,
+        "n": 3
+      },
+      "base_fav_ascii_wr": {
+        "mean": 0.5844,
+        "sd": 0.0683,
+        "n": 3
+      },
+      "rlvr_fav_ascii_wr": {
+        "mean": 0.6903,
+        "sd": 0.0762,
+        "n": 3
+      },
+      "rlvr_ood_ascii_wr": {
+        "mean": 0.7302,
+        "sd": 0.0576,
+        "n": 3
+      },
+      "length_control_wr": {
+        "mean": 0.3431,
+        "sd": 0.0786,
+        "n": 3
+      },
+      "mean_emb_norm": {
+        "mean": 0.2472,
+        "sd": 0.0178,
+        "n": 3
+      }
+    },
+    "OfflineBPE": {
+      "vocab_size": 298,
+      "verifiable_tie_acc": {
+        "mean": 0.6561,
+        "sd": 0.139,
+        "n": 3
+      },
+      "base_fav_ascii_wr": {
+        "mean": 0.5768,
+        "sd": 0.0524,
+        "n": 3
+      },
+      "rlvr_fav_ascii_wr": {
+        "mean": 0.6429,
+        "sd": 0.0934,
+        "n": 3
+      },
+      "rlvr_ood_ascii_wr": {
+        "mean": 0.6392,
+        "sd": 0.0891,
+        "n": 3
+      },
+      "length_control_wr": {
+        "mean": 0.2933,
+        "sd": 0.1332,
+        "n": 3
+      },
+      "mean_emb_norm": {
+        "mean": 0.1769,
+        "sd": 0.0108,
+        "n": 3
+      }
+    }
+  }
+}

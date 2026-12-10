@@ -1,0 +1,13 @@
+\begin{table}[t]
+\centering
+\caption{Character-level vs offline Byte-Level BPE tokenization comparison (Exp 7).}
+\label{tab:cch_tokenization}
+\begin{tabular}{lcccc}
+\toprule
+Tokenizer & Verif. Tie Acc & RLVR ID ASCII & RLVR OOD ASCII & Length Control \\
+\midrule
+CharVocab & 0.766 $\pm$ 0.023 & 0.690 $\pm$ 0.076 & 0.730 $\pm$ 0.058 & 0.343 $\pm$ 0.079 \\
+OfflineBPE & 0.656 $\pm$ 0.139 & 0.643 $\pm$ 0.093 & 0.639 $\pm$ 0.089 & 0.293 $\pm$ 0.133 \\
+\bottomrule
+\end{tabular}
+\end{table}

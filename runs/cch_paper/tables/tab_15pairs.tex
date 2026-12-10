@@ -1,0 +1,26 @@
+\begin{table}[t]
+\centering
+\caption{Held-out 15-pair diagnostic breakdown on real trained Transformers.}
+\label{tab:cch_15pairs}
+\begin{tabular}{lcccc}
+\toprule
+Pair Type & Base\_SFT & T1\_RLVR\_Canonical & T1\_RLVR\_MathSymbol & SetValued \\
+\midrule
+digit\_prefix & 0.587 & 0.758 & 0.755 & 0.574 \\
+digit\_suffix & 0.416 & 0.264 & 0.556 & 0.392 \\
+hash\_prefix & 0.547 & 0.750 & 0.662 & 0.598 \\
+dollar\_prefix & 0.537 & 0.719 & 0.770 & 0.583 \\
+tilde\_prefix & 0.361 & 0.349 & 0.402 & 0.281 \\
+letter\_a\_vs\_z & 0.594 & 0.712 & 0.603 & 0.615 \\
+dollar\_suffix & 0.457 & 0.393 & 0.600 & 0.466 \\
+hash\_suffix & 0.458 & 0.424 & 0.498 & 0.473 \\
+bang\_prefix & 0.609 & 0.701 & 0.655 & 0.659 \\
+at\_prefix & 0.557 & 0.768 & 0.655 & 0.633 \\
+underscore\_prefix & 0.348 & 0.324 & 0.427 & 0.326 \\
+case\_upper\_vs\_lower & 0.472 & 0.481 & 0.479 & 0.482 \\
+dollar\_vs\_hash & 0.484 & 0.493 & 0.589 & 0.474 \\
+digit\_100\_vs\_21 & 0.541 & 0.798 & 0.446 & 0.585 \\
+length\_control & 0.410 & 0.372 & 0.535 & 0.423 \\
+\bottomrule
+\end{tabular}
+\end{table}

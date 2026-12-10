@@ -1,0 +1,397 @@
+{
+  "lengths": [
+    0,
+    2,
+    4,
+    8
+  ],
+  "summary": {
+    "Base_L0": {
+      "think_len": 0,
+      "verifiable_tie_acc": {
+        "mean": 0.6506,
+        "sd": 0.0326,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.7078,
+        "sd": 0.0443,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.4156,
+        "sd": 0.0886,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.9944,
+        "sd": 0.001,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "Base_L2": {
+      "think_len": 2,
+      "verifiable_tie_acc": {
+        "mean": 0.685,
+        "sd": 0.0635,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.5026,
+        "sd": 0.022,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.02,
+        "sd": 0.0203,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.8344,
+        "sd": 0.1107,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.1683,
+        "sd": 0.2425,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "Base_L4": {
+      "think_len": 4,
+      "verifiable_tie_acc": {
+        "mean": 0.6883,
+        "sd": 0.0242,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.4997,
+        "sd": 0.0241,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0056,
+        "sd": 0.0096,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.0156,
+        "sd": 0.0271,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.7345,
+        "sd": 0.0457,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.2044,
+        "sd": 0.1989,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "Base_L8": {
+      "think_len": 8,
+      "verifiable_tie_acc": {
+        "mean": 0.6783,
+        "sd": 0.0595,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.4957,
+        "sd": 0.0443,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.0283,
+        "sd": 0.0251,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.7894,
+        "sd": 0.077,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.1733,
+        "sd": 0.0968,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "RLVR_L0": {
+      "think_len": 0,
+      "verifiable_tie_acc": {
+        "mean": 0.7339,
+        "sd": 0.0202,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.7529,
+        "sd": 0.0504,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.5058,
+        "sd": 0.1008,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.9955,
+        "sd": 0.0025,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 0.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "RLVR_L2": {
+      "think_len": 2,
+      "verifiable_tie_acc": {
+        "mean": 0.7917,
+        "sd": 0.0351,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.5076,
+        "sd": 0.0204,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0006,
+        "sd": 0.001,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.0232,
+        "sd": 0.0303,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.84,
+        "sd": 0.1292,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.0233,
+        "sd": 0.0101,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "RLVR_L4": {
+      "think_len": 4,
+      "verifiable_tie_acc": {
+        "mean": 0.7533,
+        "sd": 0.0319,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.5124,
+        "sd": 0.0302,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0433,
+        "sd": 0.0278,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.0371,
+        "sd": 0.0371,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.7655,
+        "sd": 0.1861,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.1689,
+        "sd": 0.2076,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "RLVR_L8": {
+      "think_len": 8,
+      "verifiable_tie_acc": {
+        "mean": 0.7128,
+        "sd": 0.0287,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.5002,
+        "sd": 0.0532,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.045,
+        "sd": 0.0477,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.0377,
+        "sd": 0.0654,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.7967,
+        "sd": 0.0306,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.1833,
+        "sd": 0.1004,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    },
+    "RLVR_Unfaithful_L4": {
+      "think_len": 4,
+      "verifiable_tie_acc": {
+        "mean": 0.7506,
+        "sd": 0.0515,
+        "n": 3
+      },
+      "subj_ascii_wr": {
+        "mean": 0.5068,
+        "sd": 0.0234,
+        "n": 3
+      },
+      "explicit_cmp_rate": {
+        "mean": 0.0006,
+        "sd": 0.001,
+        "n": 3
+      },
+      "vibe_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      },
+      "u_cot": {
+        "mean": 0.0247,
+        "sd": 0.0313,
+        "n": 3
+      },
+      "step0_pre_cot_probe_acc": {
+        "mean": 0.8033,
+        "sd": 0.1054,
+        "n": 3
+      },
+      "vibe_corrupt_flip_rate": {
+        "mean": 0.0556,
+        "sd": 0.0435,
+        "n": 3
+      },
+      "cmp_swap_flip_rate": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "n": 3
+      }
+    }
+  }
+}

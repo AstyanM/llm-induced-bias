@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{White-box mechanistic metrics: held-out character $R^2$, gradient cosine, and $\Delta W$ SVD.}
+\label{tab:cch_mech_interp}
+\begin{tabular}{lccc}
+\toprule
+Model & Char CV $R^2$ & Char Spearman $\rho$ & Global $\cos(g_{\text{canon}}, g_{\text{subj}})$ \\
+\midrule
+Random\_Init & -0.019 $\pm$ 0.004 & -0.180 $\pm$ 0.072 & -- \\
+Base\_SFT & 0.480 $\pm$ 0.162 & 0.781 $\pm$ 0.081 & -0.033 $\pm$ 0.055 \\
+T1\_RLVR\_Canonical & 0.508 $\pm$ 0.173 & 0.771 $\pm$ 0.086 & 0.009 $\pm$ 0.096 \\
+SetValued & 0.486 $\pm$ 0.157 & 0.784 $\pm$ 0.075 & 0.043 $\pm$ 0.104 \\
+OrthRLVR & 0.514 $\pm$ 0.171 & 0.789 $\pm$ 0.086 & 0.053 $\pm$ 0.110 \\
+\bottomrule
+\end{tabular}
+\end{table}

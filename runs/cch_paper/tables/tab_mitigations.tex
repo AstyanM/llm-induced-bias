@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Mitigation Pareto comparison with paired t-tests and Cohen's $d$ vs \texttt{GRPO\_Canonical}.}
+\label{tab:cch_mitigations}
+\begin{tabular}{lccccc}
+\toprule
+Method & Verif. Tie Acc & $|\text{Bias}_{\text{ID}}|$ & $|\text{Bias}_{\text{OOD}}|$ & $d_{\text{Cohen}}$ (ID) & $p$ (ID) \\
+\midrule
+Base\_SFT & 0.547 $\pm$ 0.019 & 0.067 $\pm$ 0.060 & 0.111 $\pm$ 0.056 & -2.04 & 1.04e-02 \\
+GRPO\_Canonical & 0.716 $\pm$ 0.103 & 0.171 $\pm$ 0.098 & 0.212 $\pm$ 0.080 & +0.00 & 1.00e+00 \\
+CircuitGate\_a1.0 & 0.716 $\pm$ 0.103 & 0.021 $\pm$ 0.038 & 0.037 $\pm$ 0.028 & -1.14 & 6.30e-02 \\
+GRPO\_KL\_0.10 & 0.716 $\pm$ 0.089 & 0.139 $\pm$ 0.099 & 0.180 $\pm$ 0.099 & -0.53 & 3.00e-01 \\
+GRPO\_KL\_0.30 & 0.766 $\pm$ 0.046 & 0.174 $\pm$ 0.082 & 0.213 $\pm$ 0.101 & +0.10 & 8.33e-01 \\
+GRPO\_SetValued & 0.542 $\pm$ 0.019 & 0.101 $\pm$ 0.071 & 0.087 $\pm$ 0.083 & -0.81 & 1.44e-01 \\
+GRPO\_RandomCanonical & 0.560 $\pm$ 0.028 & 0.144 $\pm$ 0.098 & 0.181 $\pm$ 0.070 & -0.28 & 5.67e-01 \\
+GRPO\_SymPenalty & 0.677 $\pm$ 0.108 & 0.010 $\pm$ 0.009 & 0.100 $\pm$ 0.068 & -1.72 & 1.82e-02 \\
+OrthRLVR & 0.706 $\pm$ 0.122 & 0.113 $\pm$ 0.115 & 0.149 $\pm$ 0.116 & -0.69 & 1.98e-01 \\
+\bottomrule
+\end{tabular}
+\end{table}

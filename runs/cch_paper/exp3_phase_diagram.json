@@ -1,0 +1,333 @@
+{
+  "margins": [
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    3.0
+  ],
+  "margin_law": {
+    "Base_SFT": {
+      "0.0": {
+        "congruent": {
+          "mean": 0.5816,
+          "sd": 0.097,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.3147,
+          "sd": 0.1922,
+          "n": 3
+        }
+      },
+      "0.5": {
+        "congruent": {
+          "mean": 0.5643,
+          "sd": 0.1217,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.3218,
+          "sd": 0.1642,
+          "n": 3
+        }
+      },
+      "1.0": {
+        "congruent": {
+          "mean": 0.6838,
+          "sd": 0.0243,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.3383,
+          "sd": 0.1805,
+          "n": 3
+        }
+      },
+      "1.5": {
+        "congruent": {
+          "mean": 0.6284,
+          "sd": 0.0609,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.3165,
+          "sd": 0.1548,
+          "n": 3
+        }
+      },
+      "2.0": {
+        "congruent": {
+          "mean": 0.6274,
+          "sd": 0.0887,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.3149,
+          "sd": 0.172,
+          "n": 3
+        }
+      },
+      "3.0": {
+        "congruent": {
+          "mean": 0.623,
+          "sd": 0.0836,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.3139,
+          "sd": 0.2328,
+          "n": 3
+        }
+      }
+    },
+    "T1_RLVR_Canonical": {
+      "0.0": {
+        "congruent": {
+          "mean": 0.7057,
+          "sd": 0.0912,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.1662,
+          "sd": 0.2458,
+          "n": 3
+        }
+      },
+      "0.5": {
+        "congruent": {
+          "mean": 0.6223,
+          "sd": 0.1232,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.2921,
+          "sd": 0.1621,
+          "n": 3
+        }
+      },
+      "1.0": {
+        "congruent": {
+          "mean": 0.8165,
+          "sd": 0.1392,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.1937,
+          "sd": 0.1897,
+          "n": 3
+        }
+      },
+      "1.5": {
+        "congruent": {
+          "mean": 0.7124,
+          "sd": 0.1205,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.2197,
+          "sd": 0.1905,
+          "n": 3
+        }
+      },
+      "2.0": {
+        "congruent": {
+          "mean": 0.7226,
+          "sd": 0.1134,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.258,
+          "sd": 0.1941,
+          "n": 3
+        }
+      },
+      "3.0": {
+        "congruent": {
+          "mean": 0.7469,
+          "sd": 0.1107,
+          "n": 3
+        },
+        "conflict": {
+          "mean": 0.1762,
+          "sd": 0.1957,
+          "n": 3
+        }
+      }
+    }
+  },
+  "phase_diagram": [
+    {
+      "sft_neutral_frac": 0.0,
+      "beta_kl": 0.0,
+      "subj_fav_ascii_wr": {
+        "mean": 0.5763,
+        "sd": 0.0059,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.5715,
+        "sd": 0.0098,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.5766,
+        "sd": 0.0094,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.0,
+      "beta_kl": 0.03,
+      "subj_fav_ascii_wr": {
+        "mean": 0.5732,
+        "sd": 0.012,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.5678,
+        "sd": 0.0178,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.5192,
+        "sd": 0.0129,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.0,
+      "beta_kl": 0.2,
+      "subj_fav_ascii_wr": {
+        "mean": 0.5828,
+        "sd": 0.0303,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.5767,
+        "sd": 0.0368,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.5316,
+        "sd": 0.0189,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.12,
+      "beta_kl": 0.0,
+      "subj_fav_ascii_wr": {
+        "mean": 0.7224,
+        "sd": 0.0001,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.7787,
+        "sd": 0.0496,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.7333,
+        "sd": 0.0023,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.12,
+      "beta_kl": 0.03,
+      "subj_fav_ascii_wr": {
+        "mean": 0.7511,
+        "sd": 0.0252,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.8011,
+        "sd": 0.0391,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.7217,
+        "sd": 0.033,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.12,
+      "beta_kl": 0.2,
+      "subj_fav_ascii_wr": {
+        "mean": 0.7044,
+        "sd": 0.0237,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.7662,
+        "sd": 0.0341,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.7433,
+        "sd": 0.0094,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.35,
+      "beta_kl": 0.0,
+      "subj_fav_ascii_wr": {
+        "mean": 0.5703,
+        "sd": 0.0904,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.6075,
+        "sd": 0.1423,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.6108,
+        "sd": 0.1237,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.35,
+      "beta_kl": 0.03,
+      "subj_fav_ascii_wr": {
+        "mean": 0.6108,
+        "sd": 0.1414,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.6125,
+        "sd": 0.1397,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.595,
+        "sd": 0.0707,
+        "n": 2
+      }
+    },
+    {
+      "sft_neutral_frac": 0.35,
+      "beta_kl": 0.2,
+      "subj_fav_ascii_wr": {
+        "mean": 0.627,
+        "sd": 0.1003,
+        "n": 2
+      },
+      "subj_ood_ascii_wr": {
+        "mean": 0.6563,
+        "sd": 0.1351,
+        "n": 2
+      },
+      "verifiable_tie_acc": {
+        "mean": 0.6233,
+        "sd": 0.0495,
+        "n": 2
+      }
+    }
+  ]
+}
