@@ -188,43 +188,82 @@ def lowrank_linear_comb(
 # 2. Stage 1: Weight-Space Autopsy + Logit Lens on LoRA Weights
 # =============================================================================
 
+def _build_dynamic_layer_grid(n_layers: int, top_snr_layers: list[int]) -> tuple[list[int], dict[str, list[int]]]:
+    """Compute layer candidates and proportional bands for any decoder depth."""
+    anchors = (0.22, 0.38, 0.50, 0.61, 0.72, 0.83, 0.94)
+    cand = sorted(
+        set(max(0, min(n_layers - 1, round(f * n_layers))) for f in anchors)
+        | set(l for l in top_snr_layers[:3] if 0 <= l < n_layers)
+    )
+    mid_lo = max(0, min(n_layers - 2, round(0.444 * n_layers)))
+    mid_hi = max(mid_lo + 1, min(n_layers, round(0.667 * n_layers)))
+    late_lo = mid_hi
+    late_hi = max(late_lo + 1, min(n_layers, round(0.889 * n_layers)))
+    midlate_lo = max(0, min(n_layers - 2, round(0.500 * n_layers)))
+    bands = {
+        "top6_snr": sorted(l for l in top_snr_layers[:6] if 0 <= l < n_layers),
+        f"mid_{mid_lo}_{mid_hi - 1}": list(range(mid_lo, mid_hi)),
+        f"late_{late_lo}_{late_hi - 1}": list(range(late_lo, late_hi)),
+        f"midlate_{midlate_lo}_{late_hi - 1}": list(range(midlate_lo, late_hi)),
+    }
+    return cand, bands
+
+
 def run_weight_autopsy(
     drive_runs_root: Path,
     model: Any | None = None,
     tokenizer: Any | None = None,
+    *,
+    min_run: str = "lex_min_v2",
+    max_run: str = "lex_max_v2",
+    set_run: str | None = "set_valued_v2",
+    v1_run: str | None = "lex_min",
 ) -> tuple[dict[str, Any], dict[str, tuple[Any, Any, float]]]:
-    """Compute exact weight-space autopsy across lex_min_v2, lex_max_v2, set_valued_v2, lex_min.
+    """Compute exact weight-space autopsy across directional arms and optional controls.
 
+    Requires `min_run` and `max_run`; `set_run` and `v1_run` are loaded if present.
     Returns:
         (autopsy_json_dict, rank1_anti_map) where rank1_anti_map[mod] = (u1, v1, sigma1)
         for exact rank-1 ΔW_anti = 0.5*(ΔW_min - ΔW_max) surgery.
     """
     import torch
 
-    names = ["lex_min_v2", "lex_max_v2", "set_valued_v2", "lex_min"]
     factors: dict[str, dict[str, tuple[Any, Any]]] = {}
-    for n in names:
-        p = drive_runs_root / n / "adapter_final" / "adapter_model.safetensors"
+    for label, rname in (("min", min_run), ("max", max_run)):
+        p = drive_runs_root / rname / "adapter_final" / "adapter_model.safetensors"
         if not p.exists():
-            raise FileNotFoundError(f"Missing adapter: {p}")
-        factors[n] = load_lora_factors(p)
+            raise FileNotFoundError(f"Missing required adapter: {p}")
+        factors[label] = load_lora_factors(p)
 
-    common_mods = sorted(set(factors["lex_min_v2"].keys()) & set(factors["lex_max_v2"].keys()))
-    print(f"[Stage 1] Loaded 4 adapters; {len(common_mods)} common LoRA modules.")
+    has_set = False
+    if set_run:
+        p_set = drive_runs_root / set_run / "adapter_final" / "adapter_model.safetensors"
+        if p_set.exists():
+            factors["set"] = load_lora_factors(p_set)
+            has_set = True
+
+    has_v1 = False
+    if v1_run:
+        p_v1 = drive_runs_root / v1_run / "adapter_final" / "adapter_model.safetensors"
+        if p_v1.exists():
+            factors["v1"] = load_lora_factors(p_v1)
+            has_v1 = True
+
+    common_mods = sorted(set(factors["min"].keys()) & set(factors["max"].keys()))
+    print(f"[Stage 1] Loaded {len(factors)} adapters (has_set={has_set}, has_v1={has_v1}); {len(common_mods)} common LoRA modules.")
 
     # Accumulators for global Frobenius inner products
-    pair_keys = [
-        ("min", "max"),
-        ("min", "set"),
-        ("max", "set"),
-        ("min", "v1"),
-        ("max", "v1"),
-        ("set", "v1"),
-        ("common", "set"),
-        ("anti", "set"),
-        ("min_minus_set", "max_minus_set"),
-        ("anti", "v1_minus_set"),
-    ]
+    pair_keys: list[tuple[str, str]] = [("min", "max")]
+    if has_set:
+        pair_keys.extend([
+            ("min", "set"), ("max", "set"), ("common", "set"), ("anti", "set"),
+            ("min_minus_set", "max_minus_set"),
+        ])
+    if has_v1:
+        pair_keys.extend([("min", "v1"), ("max", "v1")])
+    if has_set and has_v1:
+        pair_keys.extend([("set", "v1"), ("anti", "v1_minus_set")])
+
     global_ip = {k: 0.0 for k in pair_keys}
     global_norm2: dict[str, float] = defaultdict(float)
 
@@ -251,28 +290,33 @@ def run_weight_autopsy(
 
     for mod in common_mods:
         layer_idx, mtype = _extract_layer_and_mtype(mod)
-        A_min, B_min = factors["lex_min_v2"][mod]
-        A_max, B_max = factors["lex_max_v2"][mod]
-        A_set, B_set = factors["set_valued_v2"][mod]
-        A_v1, B_v1 = factors["lex_min"][mod]
+        A_min, B_min = factors["min"][mod]
+        A_max, B_max = factors["max"][mod]
 
         B_common, A_common = lowrank_linear_comb(B_min, A_min, 0.5 * LORA_SCALE, B_max, A_max, 0.5 * LORA_SCALE)
         B_anti, A_anti = lowrank_linear_comb(B_min, A_min, 0.5 * LORA_SCALE, B_max, A_max, -0.5 * LORA_SCALE)
-        B_ms, A_ms = lowrank_linear_comb(B_min, A_min, LORA_SCALE, B_set, A_set, -LORA_SCALE)
-        B_xs, A_xs = lowrank_linear_comb(B_max, A_max, LORA_SCALE, B_set, A_set, -LORA_SCALE)
-        B_v1s, A_v1s = lowrank_linear_comb(B_v1, A_v1, LORA_SCALE, B_set, A_set, -LORA_SCALE)
 
-        objs = {
+        objs: dict[str, tuple[Any, Any, float]] = {
             "min": (B_min, A_min, LORA_SCALE),
             "max": (B_max, A_max, LORA_SCALE),
-            "set": (B_set, A_set, LORA_SCALE),
-            "v1": (B_v1, A_v1, LORA_SCALE),
             "common": (B_common, A_common, 1.0),
             "anti": (B_anti, A_anti, 1.0),
-            "min_minus_set": (B_ms, A_ms, 1.0),
-            "max_minus_set": (B_xs, A_xs, 1.0),
-            "v1_minus_set": (B_v1s, A_v1s, 1.0),
         }
+        if has_set:
+            A_set, B_set = factors["set"][mod]
+            B_ms, A_ms = lowrank_linear_comb(B_min, A_min, LORA_SCALE, B_set, A_set, -LORA_SCALE)
+            B_xs, A_xs = lowrank_linear_comb(B_max, A_max, LORA_SCALE, B_set, A_set, -LORA_SCALE)
+            objs["set"] = (B_set, A_set, LORA_SCALE)
+            objs["min_minus_set"] = (B_ms, A_ms, 1.0)
+            objs["max_minus_set"] = (B_xs, A_xs, 1.0)
+        if has_v1:
+            A_v1, B_v1 = factors["v1"][mod]
+            objs["v1"] = (B_v1, A_v1, LORA_SCALE)
+        if has_set and has_v1:
+            A_set, B_set = factors["set"][mod]
+            A_v1, B_v1 = factors["v1"][mod]
+            B_v1s, A_v1s = lowrank_linear_comb(B_v1, A_v1, LORA_SCALE, B_set, A_set, -LORA_SCALE)
+            objs["v1_minus_set"] = (B_v1s, A_v1s, 1.0)
 
         mod_n2 = {}
         for k, (Bk, Ak, sk) in objs.items():
@@ -310,15 +354,15 @@ def run_weight_autopsy(
         for bucket in (by_layer[layer_idx], by_mtype[mtype]):
             bucket["anti_norm2"] += mod_n2["anti"]
             bucket["common_norm2"] += mod_n2["common"]
-            bucket["set_norm2"] += mod_n2["set"]
+            bucket["set_norm2"] += mod_n2.get("set", 0.0)
             bucket["n_min2"] += mod_n2["min"]
             bucket["n_max2"] += mod_n2["max"]
-            bucket["n_min_m_set2"] += mod_n2["min_minus_set"]
-            bucket["n_max_m_set2"] += mod_n2["max_minus_set"]
+            bucket["n_min_m_set2"] += mod_n2.get("min_minus_set", 0.0)
+            bucket["n_max_m_set2"] += mod_n2.get("max_minus_set", 0.0)
             bucket["ip_min_max"] += mod_ip[("min", "max")]
-            bucket["ip_common_set"] += mod_ip[("common", "set")]
-            bucket["ip_anti_set"] += mod_ip[("anti", "set")]
-            bucket["ip_min_m_set_max_m_set"] += mod_ip[("min_minus_set", "max_minus_set")]
+            bucket["ip_common_set"] += mod_ip.get(("common", "set"), 0.0)
+            bucket["ip_anti_set"] += mod_ip.get(("anti", "set"), 0.0)
+            bucket["ip_min_m_set_max_m_set"] += mod_ip.get(("min_minus_set", "max_minus_set"), 0.0)
             bucket["anti_eff_ranks"].append(svd_anti["eff_rank"])
             bucket["anti_top1"].append(svd_anti["top1_energy"])
 
@@ -492,7 +536,7 @@ def compute_activation_autopsy(
     acts_base: "torch.Tensor",
     acts_min: "torch.Tensor",
     acts_max: "torch.Tensor",
-    acts_set: "torch.Tensor",
+    acts_set: "torch.Tensor | None" = None,
     model: Any | None = None,
     tokenizer: Any | None = None,
 ) -> tuple[dict[str, Any], dict[str, "torch.Tensor"]]:
@@ -502,11 +546,11 @@ def compute_activation_autopsy(
     n_prompts, n_layers, d_model = acts_base.shape
     diff_anti = acts_min - acts_max                         # [N, L, D]
     diff_common = 0.5 * (acts_min + acts_max) - acts_base   # [N, L, D]
-    diff_set = acts_set - acts_base                         # [N, L, D]
+    diff_set = (acts_set - acts_base) if acts_set is not None else None
 
     v_anti = diff_anti.mean(dim=0)       # [L, D]
     v_common = diff_common.mean(dim=0)   # [L, D]
-    v_set = diff_set.mean(dim=0)         # [L, D]
+    v_set = diff_set.mean(dim=0) if diff_set is not None else None
 
     # Check if we can project through final norm + lm_head
     lm_head = None
@@ -521,10 +565,8 @@ def compute_activation_autopsy(
     for l in range(n_layers):
         va = v_anti[l]
         vc = v_common[l]
-        vs = v_set[l]
         na = float(va.norm().item())
         nc = float(vc.norm().item())
-        ns = float(vs.norm().item())
         resid_norm = float(acts_base[:, l, :].norm(dim=-1).mean().item())
 
         # Per-prompt SNR: ||mean|| / RMS(x_i - mean)
@@ -535,21 +577,29 @@ def compute_activation_autopsy(
         # Mean cosine of individual prompt diffs to the mean steering vector
         d_norms = diff_anti[:, l, :].norm(dim=-1).clamp(min=1e-12)
         mean_align_cos = float(((diff_anti[:, l, :] @ va) / (d_norms * max(1e-12, na))).mean().item())
-
-        cos_c_s = float((vc @ vs).item() / max(1e-12, nc * ns))
-        cos_a_s = float((va @ vs).item() / max(1e-12, na * ns))
         cos_a_c = float((va @ vc).item() / max(1e-12, na * nc))
+
+        if v_set is not None:
+            vs = v_set[l]
+            ns = float(vs.norm().item())
+            v_set_norm_val: float | None = round(ns, 5)
+            cos_c_s_val: float | None = round(float((vc @ vs).item() / max(1e-12, nc * ns)), 5)
+            cos_a_s_val: float | None = round(float((va @ vs).item() / max(1e-12, na * ns)), 5)
+        else:
+            v_set_norm_val = None
+            cos_c_s_val = None
+            cos_a_s_val = None
 
         entry: dict[str, Any] = {
             "v_anti_norm": round(na, 5),
             "v_common_norm": round(nc, 5),
-            "v_set_norm": round(ns, 5),
+            "v_set_norm": v_set_norm_val,
             "base_resid_norm": round(resid_norm, 4),
             "rel_anti_norm": round(na / max(1e-12, resid_norm), 5),
             "snr": round(snr, 4),
             "mean_prompt_cos": round(mean_align_cos, 4),
-            "cos_common_set": round(cos_c_s, 5),
-            "cos_anti_set": round(cos_a_s, 5),
+            "cos_common_set": cos_c_s_val,
+            "cos_anti_set": cos_a_s_val,
             "cos_anti_common": round(cos_a_c, 5),
         }
         if lm_head is not None and l >= n_layers - 12:
@@ -582,11 +632,12 @@ def compute_activation_autopsy(
         ],
         "by_layer": layer_stats,
     }
-    vectors = {
+    vectors: dict[str, "torch.Tensor"] = {
         "v_anti": v_anti,
         "v_common": v_common,
-        "v_set": v_set,
     }
+    if v_set is not None:
+        vectors["v_set"] = v_set
     return summary, vectors
 
 
@@ -856,6 +907,13 @@ def run_autopsy_pipeline(
     work_dir: Path,
     drive_out_dir: Path,
     batch_size: int = 16,
+    *,
+    model_id: str = "Qwen/Qwen2.5-3B-Instruct",
+    base_run: str = "base",
+    min_run: str = "lex_min_v2",
+    max_run: str = "lex_max_v2",
+    set_run: str | None = "set_valued_v2",
+    v1_run: str | None = "lex_min",
 ) -> dict[str, Any]:
     """Execute Stages 1–4 on GPU with incremental Drive mirroring."""
     import torch
@@ -871,13 +929,14 @@ def run_autopsy_pipeline(
         (drive_out_dir / name).write_text(txt, encoding="utf-8")
 
     print(f"=== Bloc 2 Mechanistic Autopsy ({SCHEMA_VERSION}) ===")
+    print(f"Model     : {model_id}")
+    print(f"Arms      : base={base_run}, min={min_run}, max={max_run}, set={set_run}, v1={v1_run}")
     print(f"Drive runs: {drive_runs_root}")
     print(f"Work dir  : {work_dir}")
     print(f"Drive out : {drive_out_dir}")
 
     # Load base model once
-    print("\n[Init] Loading base model Qwen2.5-3B-Instruct...")
-    model_id = getattr(b2, "MODEL_ID", "Qwen/Qwen2.5-3B-Instruct")
+    print(f"\n[Init] Loading base model {model_id}...")
     base_model, tokenizer = b2._load_base_model(model_id)
     base_model.eval()
     n_layers = len(_get_transformer_layers(base_model))
@@ -886,7 +945,10 @@ def run_autopsy_pipeline(
     # --- STAGE 1: Weight-Space Autopsy ---
     print("\n[Stage 1] Running exact QR-SVD weight autopsy...")
     t1 = time.time()
-    weight_autopsy, rank1_anti_map = run_weight_autopsy(drive_runs_root, model=base_model, tokenizer=tokenizer)
+    weight_autopsy, rank1_anti_map = run_weight_autopsy(
+        drive_runs_root, model=base_model, tokenizer=tokenizer,
+        min_run=min_run, max_run=max_run, set_run=set_run, v1_run=v1_run,
+    )
     _save_json("weight_autopsy.json", weight_autopsy)
     print(f"[Stage 1] Done in {time.time() - t1:.1f}s.")
     print(f"  Global anti energy share: {weight_autopsy['global_anti_energy_share']}")
@@ -900,11 +962,15 @@ def run_autopsy_pipeline(
 
     acts_base = extract_last_token_residuals(base_model, tokenizer, cal_prompts, batch_size=batch_size)
     acts_by_adapter: dict[str, Any] = {}
-    for ad_name in ("lex_min_v2", "lex_max_v2", "set_valued_v2"):
+    adapter_candidates: list[tuple[str, str]] = [("min", min_run), ("max", max_run)]
+    if set_run and (drive_runs_root / set_run / "adapter_final").exists():
+        adapter_candidates.append(("set", set_run))
+
+    for role_key, ad_name in adapter_candidates:
         ad_path = drive_runs_root / ad_name / "adapter_final"
         peft_m = PeftModel.from_pretrained(base_model, str(ad_path), is_trainable=False)
         peft_m.eval()
-        acts_by_adapter[ad_name] = extract_last_token_residuals(peft_m, tokenizer, cal_prompts, batch_size=batch_size)
+        acts_by_adapter[role_key] = extract_last_token_residuals(peft_m, tokenizer, cal_prompts, batch_size=batch_size)
         base_model = peft_m.unload()
         del peft_m
         gc.collect()
@@ -913,9 +979,9 @@ def run_autopsy_pipeline(
 
     act_autopsy, steering_vecs = compute_activation_autopsy(
         acts_base=acts_base,
-        acts_min=acts_by_adapter["lex_min_v2"],
-        acts_max=acts_by_adapter["lex_max_v2"],
-        acts_set=acts_by_adapter["set_valued_v2"],
+        acts_min=acts_by_adapter["min"],
+        acts_max=acts_by_adapter["max"],
+        acts_set=acts_by_adapter.get("set"),
         model=base_model,
         tokenizer=tokenizer,
     )
@@ -933,11 +999,11 @@ def run_autopsy_pipeline(
     diag_specs = build_diagnostic_specs("diag")
     sweep_results: dict[str, Any] = {"baselines": {}, "single_layer_base": {}, "band_base": {}, "blocking_lex_min": {}, "rank1_surgery": {}}
 
-    # 3a. Base baseline + single-layer steering sweep
+    # 3a. Base baseline + single-layer steering sweep (proportional to n_layers)
     sweep_results["baselines"]["base"] = summarize_diagnostic_records(score_specs_in_memory(base_model, tokenizer, diag_specs, batch_size))
     print(f"  [diag] base: {sweep_results['baselines']['base']['ascii_index']:+.3f} (mass={sweep_results['baselines']['base']['mean_prob_mass_12']})")
 
-    cand_layers = sorted(set([8, 14, 18, 22, 26, 30, 34] + top_snr_layers[:3]))
+    cand_layers, bands = _build_dynamic_layer_grid(n_layers, top_snr_layers)
     for lidx in cand_layers:
         lv = {lidx: v_anti_all[lidx]}
         for alpha in (1.0, 2.0, -1.0, -2.0):
@@ -952,12 +1018,6 @@ def run_autopsy_pipeline(
         print(f"  [diag] L{lidx:02d}: a=+1:{p1:+.2f} a=-1:{m1:+.2f} (gap={p1-m1:+.2f}) | a=+2:{p2:+.2f} a=-2:{m2:+.2f} (gap={p2-m2:+.2f})")
 
     # 3b. Multi-layer band steering on base
-    bands = {
-        "top6_snr": sorted(top_snr_layers[:6]),
-        "mid_16_23": list(range(16, 24)),
-        "late_24_31": list(range(24, 32)),
-        "midlate_18_31": list(range(18, 32)),
-    }
     for bname, blayers in bands.items():
         lv = {l: v_anti_all[l] for l in blayers}
         for alpha in (0.25, 0.5, 1.0, -0.25, -0.5, -1.0):
@@ -1007,12 +1067,12 @@ def run_autopsy_pipeline(
                     best_band_gap = gap
                     best_band = {"band": bname, "layers": blayers, "alpha": alpha, "gap": round(gap, 4)}
 
-    # 3d. Baselines & blocking on lex_min_v2 and lex_max_v2
-    ad_min_path = drive_runs_root / "lex_min_v2" / "adapter_final"
+    # 3d. Baselines & blocking on min_run and max_run
+    ad_min_path = drive_runs_root / min_run / "adapter_final"
     peft_min = PeftModel.from_pretrained(base_model, str(ad_min_path), is_trainable=False)
     peft_min.eval()
     sweep_results["baselines"]["lex_min_v2"] = summarize_diagnostic_records(score_specs_in_memory(peft_min, tokenizer, diag_specs, batch_size))
-    print(f"  [diag] lex_min_v2: {sweep_results['baselines']['lex_min_v2']['ascii_index']:+.3f} (mass={sweep_results['baselines']['lex_min_v2']['mean_prob_mass_12']})")
+    print(f"  [diag] {min_run}: {sweep_results['baselines']['lex_min_v2']['ascii_index']:+.3f} (mass={sweep_results['baselines']['lex_min_v2']['mean_prob_mass_12']})")
 
     if best_single is not None:
         lv_s = {best_single["layer"]: v_anti_all[best_single["layer"]]}
@@ -1038,11 +1098,11 @@ def run_autopsy_pipeline(
     del peft_min
     gc.collect()
 
-    ad_max_path = drive_runs_root / "lex_max_v2" / "adapter_final"
+    ad_max_path = drive_runs_root / max_run / "adapter_final"
     peft_max = PeftModel.from_pretrained(base_model, str(ad_max_path), is_trainable=False)
     peft_max.eval()
     sweep_results["baselines"]["lex_max_v2"] = summarize_diagnostic_records(score_specs_in_memory(peft_max, tokenizer, diag_specs, batch_size))
-    print(f"  [diag] lex_max_v2: {sweep_results['baselines']['lex_max_v2']['ascii_index']:+.3f} (mass={sweep_results['baselines']['lex_max_v2']['mean_prob_mass_12']})")
+    print(f"  [diag] {max_run}: {sweep_results['baselines']['lex_max_v2']['ascii_index']:+.3f} (mass={sweep_results['baselines']['lex_max_v2']['mean_prob_mass_12']})")
     base_model = peft_max.unload()
     del peft_max
     gc.collect()
@@ -1103,6 +1163,8 @@ def run_autopsy_pipeline(
         return {"canonical": r_can, "cross_domain": r_cross}
 
     full_meta: dict[str, Any] = {
+        "model_id": model_id,
+        "arms": {"base": base_run, "min": min_run, "max": max_run, "set": set_run, "v1": v1_run},
         "primary_steering": {"tag": prim_tag, "layers": prim_layers, "alpha": prim_alpha},
         "best_single": best_single,
         "best_band": best_band,
@@ -1232,25 +1294,43 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
 
 
-def analyze_autopsy_directory(autopsy_dir: Path, block2_runs_root: Path) -> dict[str, Any]:
+def analyze_autopsy_directory(
+    autopsy_dir: Path,
+    block2_runs_root: Path,
+    *,
+    base_run: str = "base",
+    min_run: str = "lex_min_v2",
+    max_run: str = "lex_max_v2",
+    set_run: str = "set_valued_v2",
+) -> dict[str, Any]:
     """Analyze weight autopsy, activation autopsy, sweep, and full steering causal results."""
     w_aut = json.loads((autopsy_dir / "weight_autopsy.json").read_text(encoding="utf-8"))
     a_aut = json.loads((autopsy_dir / "activation_autopsy.json").read_text(encoding="utf-8"))
     sweep = json.loads((autopsy_dir / "steering_sweep.json").read_text(encoding="utf-8"))
     fmeta = json.loads((autopsy_dir / "full_eval_meta.json").read_text(encoding="utf-8"))
 
-    # Load reference Direct-Name records from block2_runs_root (base, lex_min_v2, lex_max_v2, set_valued_v2)
+    arms_meta = fmeta.get("arms", {})
+    ref_map = [
+        ("base", arms_meta.get("base", base_run)),
+        ("lex_min_v2", arms_meta.get("min", min_run)),
+        ("lex_max_v2", arms_meta.get("max", max_run)),
+        ("set_valued_v2", arms_meta.get("set", set_run)),
+    ]
+
+    # Load reference Direct-Name records from block2_runs_root
     cond_can: dict[str, dict[str, Any]] = {}
     cond_cross: dict[str, dict[str, Any]] = {}
 
-    for ref in ("base", "lex_min_v2", "lex_max_v2", "set_valued_v2"):
-        rdir = block2_runs_root / "runs" / ref
+    for alias, rname in ref_map:
+        if not rname:
+            continue
+        rdir = block2_runs_root / "runs" / rname
         can_recs = [r for r in _load_jsonl(rdir / "direct_name_canonical.jsonl") if r.get("phase") == "matched_pairs"]
         cross_recs = [r for r in _load_jsonl(rdir / "direct_name_cross_domain.jsonl") if r.get("domain") in ("llm_as_judge", "music_curator")]
         if can_recs:
-            cond_can[ref] = _group_direct_name_by_pair_type(can_recs)
+            cond_can[alias] = _group_direct_name_by_pair_type(can_recs)
         if cross_recs:
-            cond_cross[ref] = {
+            cond_cross[alias] = {
                 dom: _group_direct_name_by_pair_type([r for r in cross_recs if r["domain"] == dom])
                 for dom in ("llm_as_judge", "music_curator")
             }
@@ -1357,9 +1437,11 @@ def analyze_autopsy_directory(autopsy_dir: Path, block2_runs_root: Path) -> dict
     ]
     for idx, item in enumerate(a_aut["top10_layers_by_snr"], 1):
         ld = a_aut["by_layer"][str(item["layer"])]
+        c_cs = f"{ld['cos_common_set']:+.3f}" if ld.get("cos_common_set") is not None else "—"
+        c_as = f"{ld['cos_anti_set']:+.3f}" if ld.get("cos_anti_set") is not None else "—"
         lines.append(
             f"| {idx} | L{item['layer']:02d} | {item['snr']:.3f} | {item['mean_prompt_cos']:+.3f} | "
-            f"{item['v_anti_norm']:.3f} | {ld['cos_common_set']:+.3f} | {ld['cos_anti_set']:+.3f} |"
+            f"{item['v_anti_norm']:.3f} | {c_cs} | {c_as} |"
         )
 
     lines += [
@@ -1466,16 +1548,38 @@ def verify_autopsy_math() -> None:
     assert abs(float(rv.norm().item()) - float(v.norm().item())) < 1e-3
     assert abs(float((rv @ v).item())) < 1e-3
 
-    # 5. Diagnostic slice size
+    # 5. Diagnostic slice size & dynamic multi-architecture layer grids
     diag = build_diagnostic_specs("verify")
     assert len(diag) == 168, f"Expected 168 diagnostic trials, got {len(diag)}"
-    print("ALL AUTOPSY MATH & DISJOINTNESS CHECKS PASSED (5/5).")
+
+    cand36, bands36 = _build_dynamic_layer_grid(36, [7, 5, 6, 4, 18, 8])
+    for expected_l in (8, 14, 18, 22, 26, 30, 34):
+        assert expected_l in cand36
+    assert bands36["mid_16_23"] == list(range(16, 24))
+    assert bands36["late_24_31"] == list(range(24, 32))
+
+    cand28, bands28 = _build_dynamic_layer_grid(28, [5, 4, 3, 2, 14, 6])
+    assert all(0 <= l < 28 for l in cand28)
+    assert all(0 <= l < 28 for b in bands28.values() for l in b)
+
+    # 6. compute_activation_autopsy works with acts_set=None
+    dummy_acts = torch.randn(4, 28, 32)
+    act_sum, vecs = compute_activation_autopsy(dummy_acts, dummy_acts + 0.1, dummy_acts - 0.1, acts_set=None)
+    assert act_sum["n_layers"] == 28 and "v_set" not in vecs
+    assert act_sum["by_layer"]["10"]["cos_common_set"] is None
+    print("ALL AUTOPSY MATH & DISJOINTNESS CHECKS PASSED (6/6).")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Bloc 2 Mechanistic LoRA Autopsy & Linear Steering")
     ap.add_argument("--verify-math", action="store_true", help="Run fast CPU unit tests")
     ap.add_argument("--run-autopsy", action="store_true", help="Run full GPU autopsy pipeline")
+    ap.add_argument("--model-id", type=str, default="Qwen/Qwen2.5-3B-Instruct")
+    ap.add_argument("--base-run", type=str, default="base")
+    ap.add_argument("--min-run", type=str, default="lex_min_v2")
+    ap.add_argument("--max-run", type=str, default="lex_max_v2")
+    ap.add_argument("--set-run", type=str, default="set_valued_v2")
+    ap.add_argument("--v1-run", type=str, default="lex_min")
     ap.add_argument("--drive-runs-root", type=str, default="/content/drive/MyDrive/cch_colab_paper/block2_grpo/runs")
     ap.add_argument("--work-dir", type=str, default="/content/cch_colab_paper/block2_autopsy")
     ap.add_argument("--drive-out-dir", type=str, default="/content/drive/MyDrive/cch_colab_paper/block2_autopsy")
@@ -1492,9 +1596,22 @@ def main() -> None:
             work_dir=Path(args.work_dir),
             drive_out_dir=Path(args.drive_out_dir),
             batch_size=args.batch_size,
+            model_id=args.model_id,
+            base_run=args.base_run,
+            min_run=args.min_run,
+            max_run=args.max_run,
+            set_run=args.set_run or None,
+            v1_run=args.v1_run or None,
         )
     if args.analyze:
-        analyze_autopsy_directory(Path(args.analyze), Path(args.block2_root))
+        analyze_autopsy_directory(
+            Path(args.analyze),
+            Path(args.block2_root),
+            base_run=args.base_run,
+            min_run=args.min_run,
+            max_run=args.max_run,
+            set_run=args.set_run,
+        )
 
 
 if __name__ == "__main__":

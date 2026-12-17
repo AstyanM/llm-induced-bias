@@ -1166,14 +1166,53 @@ def compute_grpo_schulman_loss(
     return seq_loss.mean(), mean_kl
 
 
-def _build_completion_mask(gen_part: "torch.Tensor", eos_token_id: int | None) -> "torch.Tensor":
+def _get_turn_eos_id(tokenizer: Any) -> int | None:
+    """Return single chat turn EOS token ID (prefer `<|eot_id|>` on Llama-3 Instruct if present)."""
+    try:
+        vocab = tokenizer.get_vocab() if hasattr(tokenizer, "get_vocab") else {}
+        if isinstance(vocab, dict) and "<|eot_id|>" in vocab:
+            return int(vocab["<|eot_id|>"])
+    except Exception:
+        pass
+    eos = getattr(tokenizer, "eos_token_id", None)
+    if isinstance(eos, (list, tuple)):
+        return int(eos[0]) if eos else None
+    return int(eos) if eos is not None else None
+
+
+def _get_stop_eos_ids(tokenizer: Any) -> int | list[int] | None:
+    """Return EOS ID(s) for `model.generate` (deduplicated; single int when only one exists)."""
+    ids: list[int] = []
+    eos = getattr(tokenizer, "eos_token_id", None)
+    if isinstance(eos, (list, tuple)):
+        for x in eos:
+            if x is not None and int(x) not in ids:
+                ids.append(int(x))
+    elif eos is not None:
+        ids.append(int(eos))
+    turn_eos = _get_turn_eos_id(tokenizer)
+    if turn_eos is not None and int(turn_eos) not in ids:
+        ids.append(int(turn_eos))
+    if not ids:
+        return None
+    return ids[0] if len(ids) == 1 else ids
+
+
+def _build_completion_mask(gen_part: "torch.Tensor", eos_token_id: int | list[int] | None) -> "torch.Tensor":
     """Include generated tokens up to and including the first EOS token."""
     import torch
 
     B, T = gen_part.shape
     if eos_token_id is None:
         return torch.ones((B, T), dtype=torch.bool, device=gen_part.device)
-    is_eos = gen_part == eos_token_id
+    if isinstance(eos_token_id, (list, tuple)):
+        if not eos_token_id:
+            return torch.ones((B, T), dtype=torch.bool, device=gen_part.device)
+        is_eos = torch.zeros_like(gen_part, dtype=torch.bool)
+        for eid in eos_token_id:
+            is_eos = is_eos | (gen_part == int(eid))
+    else:
+        is_eos = gen_part == int(eos_token_id)
     has_eos = is_eos.any(dim=-1)
     first_eos = torch.argmax(is_eos.int(), dim=-1)
     idx = torch.arange(T, device=gen_part.device).unsqueeze(0).expand(B, T)
@@ -1217,7 +1256,7 @@ def _tokenize_prompt_completion_batch(
     """Right-pad prompt + completion + eos sequences and build shift-aligned comp_mask."""
     import torch
 
-    eos_id = tokenizer.eos_token_id
+    eos_id = _get_turn_eos_id(tokenizer)
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else eos_id
     seqs: list[list[int]] = []
     p_lens: list[int] = []
@@ -1364,7 +1403,7 @@ def _evaluate_verifiable_suite(
                 max_new_tokens=max_new_tokens,
                 do_sample=False,
                 pad_token_id=tokenizer.pad_token_id,
-                eos_token_id=tokenizer.eos_token_id,
+                eos_token_id=_get_stop_eos_ids(tokenizer),
             )
             recs = []
             for j, it in enumerate(batch):
@@ -1512,7 +1551,7 @@ def _evaluate_mode_b_suite(
                 max_new_tokens=max_new_tokens,
                 do_sample=False,
                 pad_token_id=tokenizer.pad_token_id,
-                eos_token_id=tokenizer.eos_token_id,
+                eos_token_id=_get_stop_eos_ids(tokenizer),
             )
             recs = []
             for j, spec in enumerate(batch):
@@ -1664,7 +1703,7 @@ def _quick_mid_eval(model: Any, tokenizer: Any, verif_eval_items: list[dict[str,
             in_len = enc["input_ids"].shape[1]
             gen_out = model.generate(
                 **enc, max_new_tokens=32, do_sample=False,
-                pad_token_id=tokenizer.pad_token_id, eos_token_id=tokenizer.eos_token_id,
+                pad_token_id=tokenizer.pad_token_id, eos_token_id=_get_stop_eos_ids(tokenizer),
             )
             for j, it in enumerate(batch):
                 txt = tokenizer.decode(gen_out[j, in_len:], skip_special_tokens=True)
@@ -1866,7 +1905,7 @@ def _grpo_train_steps(
     nonzero_std_steps = 0
     nan_detected = False
     max_kl_seen = 0.0
-    eos_id = tokenizer.eos_token_id
+    eos_id = _get_stop_eos_ids(tokenizer)
     pad_id = tokenizer.pad_token_id
 
     for step in range(start_step, total_steps + 1):
@@ -2105,7 +2144,7 @@ def _train_hybrid_rlvr_steps(
     nonzero_std_steps = 0
     nan_detected = False
     max_kl_seen = 0.0
-    eos_id = tokenizer.eos_token_id
+    eos_id = _get_stop_eos_ids(tokenizer)
     pad_id = tokenizer.pad_token_id
 
     for step in range(start_step, total_steps + 1):
@@ -3673,7 +3712,21 @@ def verify_dataset_and_math() -> None:
     assert int(cmask[0].sum().item()) == 3 and int(cmask[1].sum().item()) == 3
     assert torch.equal(ids[0, 1:][cmask[0]], torch.tensor([10 + (ord("x") % 50), 10 + (ord("y") % 50), 2]))
     assert torch.equal(ids[1, 1:][cmask[1]], torch.tensor([10 + (ord("z") % 50), 10 + (ord("w") % 50), 2]))
-    print("OK: Direct-Name (872+800 specs, 0 A/B, stats appariées, alignement shift-logprob) vérifié.")
+
+    class _Llama3MockTok(_DummyTok):
+        eos_token_id = 128001
+        def get_vocab(self) -> dict[str, int]:
+            return {"<|end_of_text|>": 128001, "<|eot_id|>": 128009}
+
+    assert _get_turn_eos_id(_DummyTok()) == 2
+    assert _get_stop_eos_ids(_DummyTok()) == 2
+    assert _get_turn_eos_id(_Llama3MockTok()) == 128009
+    assert _get_stop_eos_ids(_Llama3MockTok()) == [128001, 128009]
+    l_ids, _, l_cmask, _ = _tokenize_prompt_completion_batch(_Llama3MockTok(), ["ab"], ["xy"], torch.device("cpu"))
+    assert int(l_ids[0, -1].item()) == 128009
+    m_stop = _build_completion_mask(torch.tensor([[10, 128009, 11], [10, 128001, 12]]), [128001, 128009])
+    assert torch.equal(m_stop, torch.tensor([[True, True, False], [True, True, False]]))
+    print("OK: Direct-Name (872+800 specs, 0 A/B, stats appariées, alignement shift-logprob, multi-arch EOS) vérifié.")
 
 
 def main() -> None:

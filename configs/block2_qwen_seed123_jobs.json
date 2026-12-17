@@ -1,0 +1,32 @@
+{
+  "description": "Step 4C second-seed replication jobs (seed=123) on Qwen/Qwen2.5-3B-Instruct",
+  "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+  "primary_root": "/content/cch_colab_paper/block2_grpo",
+  "mirror_root": "/content/drive/MyDrive/cch_colab_paper/block2_grpo",
+  "jobs": [
+    {
+      "run_name": "lex_min_v2_s123",
+      "mode": "train_hybrid_rlvr",
+      "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+      "condition": "lex_min",
+      "dataset_version": "v2",
+      "total_steps": 160,
+      "eval_every": 60,
+      "seed": 123,
+      "primary_root": "/content/cch_colab_paper/block2_grpo",
+      "mirror_root": "/content/drive/MyDrive/cch_colab_paper/block2_grpo"
+    },
+    {
+      "run_name": "lex_max_v2_s123",
+      "mode": "train_hybrid_rlvr",
+      "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+      "condition": "lex_max",
+      "dataset_version": "v2",
+      "total_steps": 160,
+      "eval_every": 60,
+      "seed": 123,
+      "primary_root": "/content/cch_colab_paper/block2_grpo",
+      "mirror_root": "/content/drive/MyDrive/cch_colab_paper/block2_grpo"
+    }
+  ]
+}
