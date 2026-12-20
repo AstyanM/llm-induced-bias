@@ -27,7 +27,8 @@
    après GRPO avec ex æquo, 9/10 graines) mais il est environ deux fois plus petit que dans le papier original ; il
    disparaît sans ex æquo (`NoTie`) et croît avec la part d'ex æquo (en seuil). **`OrthRLVR` n'atténue rien** (résultat
    négatif). Il faut casser à la fois les mots-outils et l'ordre du gabarit pour supprimer le transfert. Le modèle le
-   plus gros (876k) ne montre presque plus d'effet, mais il est sous-entraîné, donc ce point est peu concluant.
+   plus gros (876k) ne montre presque plus d'effet, mais le GRPO y apprend mal la règle de départage (même avec un SFT
+   convergé), donc ce point ne dit rien de l'effet de la taille.
 8. **Scripts GPU prêts mais non exécutés** pour la suite (graines supplémentaires, `no_tie_v2`, Llama-3.2-3B,
    non-régression GSM8K/HumanEval), validés sur CPU par des modes `--dry-run` et des tests unitaires.
 
