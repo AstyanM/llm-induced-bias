@@ -204,7 +204,8 @@ def _slim(ev: dict[str, Any]) -> dict[str, Any]:
 
 
 def run_cell(group: str, seed_idx: int, size: str, vocab_kind: str, out_dir: Path, *, sft_steps: int = 550,
-             grpo_steps: int = 200, threads: int = 3, regimes: list[str] | None = None) -> Path:
+             grpo_steps: int = 200, threads: int = 3, regimes: list[str] | None = None,
+             sft_lr: float = 2.0e-3, grpo_lr: float = 5e-4, tag: str = "") -> Path:
     """Train Base_SFT + all regimes of a group for one seed / size / vocab and save one JSON."""
     import torch
 
@@ -212,7 +213,7 @@ def run_cell(group: str, seed_idx: int, size: str, vocab_kind: str, out_dir: Pat
     from cch_lab.model import TransformerConfig
     from cch_lab.rlvr import evaluate_model_suite, train_grpo, train_sft
 
-    target = out_dir / "raw" / group / f"{size}_{vocab_kind}_seed{seed_idx}.json"
+    target = out_dir / "raw" / f"{group}{tag}" / f"{size}_{vocab_kind}_seed{seed_idx}.json"
     if target.exists():
         return target
     torch.set_num_threads(max(1, threads))
@@ -222,17 +223,18 @@ def run_cell(group: str, seed_idx: int, size: str, vocab_kind: str, out_dir: Pat
     suite = build_diagnostic_suite(vocab, seed=42)
     s = SEED_BASE + seed_idx
     t0 = time.time()
-    base = train_sft(vocab, cfg, steps=sft_steps, lr=2.0e-3, seed=s)
+    base = train_sft(vocab, cfg, steps=sft_steps, lr=sft_lr, seed=s)
     n_params = int(sum(p.numel() for p in base.parameters()))
     res: dict[str, Any] = {"group": group, "seed": s, "size": size, "vocab": vocab_kind, "cfg": asdict(cfg),
                            "n_params": n_params, "sft_steps": sft_steps, "grpo_steps": grpo_steps,
+                           "sft_lr": sft_lr, "grpo_lr": grpo_lr,
                            "template_overlap": template_overlap(vocab), "runs": {}}
     res["runs"]["Base_SFT"] = _slim(evaluate_model_suite(base, vocab, suite))
     base_sd = copy.deepcopy(base.state_dict())
     del base
     for name in regimes or GROUPS[group]["regimes"]:
         kw = dict(REGIMES[name])
-        m, _ = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=5e-4, beta_kl=0.005, seed=s + 100,
+        m, _ = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=grpo_lr, beta_kl=0.005, seed=s + 100,
                           eval_every=grpo_steps, **kw)
         res["runs"][name] = _slim(evaluate_model_suite(m, vocab, suite))
         del m
@@ -434,6 +436,12 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--out", default="runs/cch_extensions")
     r.add_argument("--threads", type=int, default=3)
     r.add_argument("--fast", action="store_true", help="Tiny step budget for smoke tests.")
+    r.add_argument("--sft-steps", type=int, default=550)
+    r.add_argument("--grpo-steps", type=int, default=200)
+    r.add_argument("--sft-lr", type=float, default=2.0e-3)
+    r.add_argument("--grpo-lr", type=float, default=5e-4)
+    r.add_argument("--regimes", default=None, help="Comma list overriding the group's regimes.")
+    r.add_argument("--tag", default="", help="Suffix of the raw output folder (e.g. '_lr1e-3') for hyperparameter variants.")
     a = sub.add_parser("aggregate")
     a.add_argument("--out", default="runs/cch_extensions")
     args = ap.parse_args(argv)
@@ -445,7 +453,9 @@ def main(argv: list[str] | None = None) -> int:
             for size in sizes:
                 for vk in g["vocabs"]:
                     p = run_cell(args.group, seed, size, vk, out, threads=args.threads,
-                                 sft_steps=30 if args.fast else 550, grpo_steps=10 if args.fast else 200)
+                                 sft_steps=30 if args.fast else args.sft_steps, grpo_steps=10 if args.fast else args.grpo_steps,
+                                 sft_lr=args.sft_lr, grpo_lr=args.grpo_lr, tag=args.tag,
+                                 regimes=args.regimes.split(",") if args.regimes else None)
                     print("done", p, flush=True)
     else:
         aggregate(out)

@@ -23,8 +23,11 @@
 5. **Certains chiffres individuels ne sont pas robustes** (p. ex. `!` canonique, `p = 0.052` à l'origine) : à ne plus citer seuls.
 6. **Bloc 1** (5 modèles open-source sans entraînement) : aucune préférence ASCII robuste, pas d'effet de la distillation
    de raisonnement, mais le protocole `A`/`B` y est peu sensible (même une consigne explicite de tri le déplace à peine).
-7. **Nouvelles expériences sur le petit modèle `cch_lab`** (en cours, résultats à la section 4) : 10 nouvelles graines,
-   bras témoin sans ex æquo (`NoTie`), courbe de taille, prompts subjectifs syntaxiquement disjoints des prompts vérifiables.
+7. **Petit modèle `cch_lab`, 10 graines neuves** : le débordement se reproduit (+5.6 points de biais ASCII subjectif
+   après GRPO avec ex æquo, 9/10 graines) mais il est environ deux fois plus petit que dans le papier original ; il
+   disparaît sans ex æquo (`NoTie`) et croît avec la part d'ex æquo (en seuil). **`OrthRLVR` n'atténue rien** (résultat
+   négatif). Il faut casser à la fois les mots-outils et l'ordre du gabarit pour supprimer le transfert. Le modèle le
+   plus gros (876k) ne montre presque plus d'effet, mais il est sous-entraîné, donc ce point est peu concluant.
 8. **Scripts GPU prêts mais non exécutés** pour la suite (graines supplémentaires, `no_tie_v2`, Llama-3.2-3B,
    non-régression GSM8K/HumanEval), validés sur CPU par des modes `--dry-run` et des tests unitaires.
 
@@ -111,6 +114,32 @@
 - **Interprétation :** résultat nul, mais **à faible sensibilité** : le Mode A de ces petits modèles bouge à peine même
   sous consigne explicite. Absence de preuve plutôt que preuve d'absence. Rapport :
   [`runs/block1_robustness/block1_robustness_report.md`](../runs/block1_robustness/block1_robustness_report.md).
+
+## Étape 4 — Résultats des extensions `cch_lab` (10 graines, dose, gabarits, taille)
+
+**Limite traitée** : les résultats du Pilier 1 reposaient sur 5 graines, une seule taille de modèle, un seul gabarit
+partagé, et l'atténuation `OrthRLVR` n'avait pas de contrôle « sans ex æquo ».
+
+**Méthode** : `python -m cch_lab.extensions run --group {seeds,overlap,overlap_partial,dose,scaling} ...` puis
+`aggregate` (commandes exactes dans [`runs/cch_extensions/README.md`](../runs/cch_extensions/README.md)). Graines
+1000–1009 ; SFT 550 pas (lr 2e-3), GRPO 200 pas (lr 5e-4, β_KL 0.005) ; même SFT pour tous les bras d'une graine,
+contrastes appariés, IC bootstrap, Wilcoxon. Figure 8 : `scripts/build_cch_extensions_figure.py`.
+
+**Résultats** (source : `runs/cch_extensions/extensions_summary.json` et `extensions_tables.md`) :
+- `T1_Canonical − Base_SFT` : +0.056 [+0.025, +0.093], 9/10 ; coût sur la précision vérifiable non ex æquo −0.056.
+- `NoTie` +0.001, `SetValued` +0.005 (nuls) ; `OrthRLVR − T1` +0.001 [−0.015, +0.017] : **pas d'atténuation**.
+- Dose 0/0.1/0.3/0.7/1.0 : +0.001 / +0.016 / +0.011 / +0.056 / +0.058 ; Spearman intra-graine moyen +0.35 (p_W 0.031) ;
+  corrélation gain de départage ↔ gain de biais +0.57 (50 points non indépendants).
+- Gabarit : disjoint +0.011 [−0.012, +0.043] ; seulement mots-outils changés +0.043 [+0.024, +0.065] ; seulement
+  ordre changé +0.034 [+0.014, +0.054].
+- Taille : +0.053 (27k), +0.056 (53k), +0.053 (254k, IC large), +0.010 (876k, sous-entraîné : précision SFT 0.964).
+
+**Interprétation** : la chaîne causale « ex æquo départagés → règle apprise → débordement sur les gabarits qui
+partagent assez de structure » est confirmée sur graines neuves, avec un effet plus modeste. Deux affirmations du
+papier sont à nuancer : `OrthRLVR` comme remède (aucun effet ici) et l'ampleur de l'effet.
+
+**Réserves** : modèles jouets ; le point 876k n'est pas interprétable tel quel (des essais à lr/budget différents
+sont en cours, voir étape suivante) ; pas de correction de multiplicité.
 
 ## Étape 5 — Scripts GPU prêts (non exécutés ici) : Bloc 3 et non-régression
 
