@@ -120,7 +120,7 @@ Résultats sur **5 graines** (et **3 graines** pour les variantes `PriorTilt` av
 - **Les ex æquo sont nécessaires** (`NoTie` nul) ; **dose-réponse en seuil** : +0.001 / +0.016 / +0.011 / +0.056 / +0.058 pour 0 / 10 / 30 / 70 / 100 % d'ex æquo.
 - **`OrthRLVR` n'atténue pas** le débordement sur ces graines (résultat négatif ; le $|$Bias\_ID$|$ plus faible de la table 2.6 n'était déjà pas significatif, `p = 0.198`).
 - **Recouvrement de gabarit** : gabarit subjectif disjoint (mots-outils *et* ordre) → +0.011 [−0.012, +0.043] (non significatif) ; changer seulement les mots-outils (+0.043) ou seulement l'ordre (+0.034) ne suffit pas à couper le transfert.
-- **Taille** (5 graines) : +0.053 (27k), +0.056 (53k), +0.053 (254k, IC large) ; +0.010 à 876k, mais ce modèle est sous-entraîné au budget fixe (précision SFT 0.964), donc non concluant.
+- **Taille** (5 graines) : +0.053 (27k), +0.056 (53k), +0.053 (254k, IC large) ; +0.010 à 876k ; même avec un SFT convergé (1 100 pas), +0.015 [+0.000, +0.033], mais le GRPO n'y apprend que faiblement le départage (+0.044 contre +0.109 à 53k) : point non concluant sur l'effet de la taille.
 
 ---
 

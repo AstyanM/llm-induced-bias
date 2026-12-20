@@ -60,6 +60,17 @@ Contraste apparié par graine vs `Base_SFT` (même SFT), IC 95 % bootstrap, Wilc
    ne teste pas vraiment la persistance. Aux petites tailles (27k, 254k), `NoTie` montre aussi un léger effet
    positif (+0.043 à 27k, 5/5), ce qui rappelle que tout le Δ T1 n'est pas forcément dû aux ex æquo.
 
+### Complément : modèle 876k avec SFT convergé (groupe `scaling_sft1100`, 5 graines)
+
+`python -m cch_lab.extensions run --group scaling --sizes l --seeds 0-4 --sft-steps 1100 --regimes T1_Canonical,NoTie --tag _sft1100`.
+Avec 1 100 pas de SFT, la base est bien entraînée (précision non ex æquo 0.990). Mais le GRPO (200 pas) n'apprend
+que faiblement le départage (+0.044 [+0.012, +0.086], contre +0.109 à 53k) et le débordement reste petit :
+`T1 − Base` = +0.015 [+0.000, +0.033] (3/5), `NoTie − Base` = −0.006. Deux sondes à une graine (non versionnées)
+allaient dans le même sens : lr SFT 1e-3 + 400 pas GRPO → départage +0.050, biais −0.018 ; lr GRPO 1e-3 → départage
+non appris (−0.026). **Conclusion** : à budget GRPO fixe, le modèle le plus gros apprend moins la règle de départage,
+et le débordement suit. Ce point ne montre donc ni persistance ni disparition de l'effet avec la taille ; il faudrait
+un budget GRPO ajusté pour égaliser l'apprentissage du départage entre tailles.
+
 ## Limites
 
 - Modèles jouets (27k–876k paramètres), budgets fixes, gabarits synthétiques ; transfert vers des LLM non établi.

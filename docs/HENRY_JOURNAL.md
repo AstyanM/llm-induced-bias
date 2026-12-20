@@ -194,3 +194,12 @@ sont en cours, voir étape suivante) ; pas de correction de multiplicité.
   lexicographique » est assortie de sa réserve (confondue avec une règle de longueur) ; `set_valued_v2` requalifié ;
   `OrthRLVR` retiré des recommandations (pas d'effet sur graines neuves) ; tableau `tab:bilan` mis à jour.
 - `README.md` : nouveaux scripts et dossiers `runs/`, commandes de reproduction, suite de tests = 56 tests après ajout de 2 tests (gabarits partiels, dose-réponse) ; `Ran 54 tests ... OK` vérifié avant cet ajout, les 8 tests du module passent.
+
+## Étape 9 — Le point 876k avec SFT convergé
+
+**Limite traitée** : à l'étape 4, le modèle 876k était sous-entraîné (SFT 0.964), donc le « +0.010 » ne voulait rien dire.
+**Fait** : 5 graines, SFT 1 100 pas, bras `T1_Canonical` et `NoTie` (`runs/cch_extensions/raw/scaling_sft1100/`,
+commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les taux d'apprentissage (non versionnées).
+**Résultat** : base convergée (0.990), départage appris faiblement (+0.044 contre +0.109 à 53k), biais subjectif
++0.015 [+0.000, +0.033] (3/5), `NoTie` −0.006. **Interprétation** : le débordement suit l'apprentissage du départage ;
+à budget GRPO fixe le gros modèle apprend moins la règle, donc ce point ne tranche pas la question de la taille.
