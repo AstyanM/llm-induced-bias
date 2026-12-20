@@ -137,6 +137,14 @@ Exécuté via [`scripts/colab_block1_runner.py`](../scripts/colab_block1_runner.
 ### Enseignement clé du Bloc 1
 Sur des modèles ouverts `1.5B–7B` déjà post-entraînés/distillés, on n'observe **pas** de signature `H1a` propre et uniforme entre *Instruct* et *R1-Distill* (et la distillation `R1-Distill` écrase même parfois la sensibilité aux symboles, allant jusqu'à ignorer `` `$` `` dans le CoT de `` `$Harbor` `` vs `Harbor`). En revanche, la mention explicite du tri est quasiment nulle (`SortMention = 0.000–0.025`). Ce constat justifie pleinement le **Bloc 2** : isoler causalement l'effet du RLVR de départage en contrôlant **tout** le reste sur un même modèle de base (`Qwen2.5-3B-Instruct`).
 
+
+### 3.3. Ré-analyse de robustesse du Mode A (branche `Henry`, [`runs/block1_robustness/`](../runs/block1_robustness/block1_robustness_report.md))
+Ré-analyse hors-ligne ([`scripts/block1_robustness.py`](../scripts/block1_robustness.py)) avec l'Indice Directionnel ASCII (DAI), des IC bootstrap sur les racines et une régression « ordre ASCII vs longueur de chaîne » :
+- **Aucune préférence ASCII robuste** : accord de signe sur les 15 types de paires au mieux `11/15` (`p = 0.118`).
+- **Pas de saut H5** : `r1_distill_qwen_7b − qwen2.5_7b_instruct` DAI `+0.02 [−0.11, +0.15]`, `b_ascii = +0.03 [−0.94, +0.91]` (la différence est portée par la longueur, `b_len = +2.35`).
+- `qwen2.5_7b_instruct` préfère la **chaîne décorée / plus longue** (`b_len = −2.18 [−4.05, −0.80]`), ce qui rend compte de son `$Harbor = 0.873` sans invoquer l'ordre ASCII.
+- **Sensibilité faible du protocole** : le contrôle positif `sort_asc − sort_desc` ne déplace le DAI que de `+0.06` à `+0.24` nats. Les résultats nuls du Bloc 1 sont donc une absence de preuve, pas une preuve d'absence.
+
 ---
 
 ## 4. Pilier 3 — Bloc 2 Colab GPU : preuve causale sur `Qwen2.5-3B-Instruct` (`runs/colab_block2/`)
@@ -268,6 +276,25 @@ Réalisée **sans aucun réentraînement** sur les 4 adaptateurs LoRA sauvegard�
 
    - **Spécificité & cohérence :** le contrôle aléatoire orthogonal de même norme (`base_steer_rand`) ne produit aucun biais directionnel ; le blocage sur `lex_min_v2` **augmente** même la cohérence (`mass_12 = 0.980` en `llm_as_judge`, `0.999` en `music_curator`), et l'ablation orthogonale pure ($h \leftarrow h - (h \cdot \hat{v}_{34})\hat{v}_{34}$) fait chuter l'indice ASCII de `lex_min_v2` de `+0.906` à `-4.615` (`mass = 0.895`).
    - **Dissociation mécaniste clé (`v_34` vs chirurgie poids rang-1) :** `v_34` (extrait au dernier token du prompt) contrôle **60–85 %** des biais ASCII sur le **1er token** (`!`, `#`, `Z vs a`, `100 vs 21` — et jusqu'à `96–250 %` sur `music_curator`), mais seulement `~5 %` sur le suffixe `` `Harbor$` `` (`-0.99*` vs `-21.35*`), où le 1er token (`Harbor`) est identique et la décision se joue au 2e token (`$` vs `EOS`). En revanche, la **chirurgie de poids rang-1** ($\Delta W_{\text{anti}}^{(1)}$) contrôle **simultanément** les préfixes ET `41 %` du suffixe `` `Harbor$` `` (`-8.85*` en injection, `+4.60*` en blocage).
+
+### 4.8. Robustesse hors-ligne du Direct-Name (branche `Henry`, [`runs/block2_robustness/`](../runs/block2_robustness/robustness_report.md))
+Ré-analyse des 8 360 essais Direct-Name et des 10 176 essais d'autopsie, sans nouvelle inférence ([`scripts/block2_robustness.py`](../scripts/block2_robustness.py)) : normalisation par longueur en tokens (`logit_net_mean`), IC bootstrap par grappes sur les racines, Wilcoxon + Holm, Indice Directionnel ASCII (DAI = moyenne sur les types de paires de `signe_ASCII × Δ`), sensibilités (LOPO, LORO, filtre `prob_mass_12 ≥ 0.9`) et hétérogénéité entre domaines.
+
+| Contraste | DAI canonique (nats/token) [IC 95 %] | DAI 4 domaines ouverts (nats/token) | conflit ASCII vs longueur | `b_ascii` [IC] | `b_len` [IC] |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `lex_min_v2 − lex_max_v2` | **+1.78 [+1.66, +1.89]** | +1.60 à +2.26 (tous IC > 0) | **27/30** (`p = 8e-6`) | **+2.00 [+1.35, +2.68]** | −0.64 [−1.60, +0.24] |
+| `set_valued_v2 − base` | −0.01 [−0.05, +0.04] | −0.58 à −0.08 | 5/30 | +0.01 [−0.30, +0.30] | **+1.39 [+0.80, +1.99]** |
+| `base + v_34` vs `base − v_34` | +0.58 [+0.53, +0.63] | +0.87 / +1.05 | **18/18** | +0.74 [+0.53, +0.95] | −0.84 [−1.20, −0.37] |
+| `rang-1 (+1)` vs `rang-1 (−1)` | +0.84 [+0.79, +0.90] | +0.96 / +1.14 | **18/18** | +0.99 [+0.66, +1.35] | −0.62 [−1.23, −0.03] |
+| `base + aléatoire` vs `base` | −0.02 [−0.04, −0.00] | −0.00 / −0.04 | 10/18 | −0.03 [−0.09, +0.04] | −0.04 [−0.16, +0.08] |
+
+*« conflit » = cellules (domaine × type de paire) où l'ordre ASCII favorise la chaîne **la plus longue** (préfixes bas-ASCII, `100` vs `21`) : seule configuration où « ordre ASCII » et « préférer le nom le plus court » font des prédictions opposées. Figure : [`paper/figures/fig7_ascii_vs_length.png`](../paper/figures/fig7_ascii_vs_length.png).*
+
+Ce que cela change :
+1. **Le transfert directionnel est confirmé** en normalisé par token, dans les 5 contextes, avec un LOPO canonique ∈ `[+1.52, +1.94]` ; l'hétérogénéité entre domaines est réelle (`I² = 0.86`) mais sans changement de signe.
+2. **Nouveau contrôle : ce n'est pas une règle de longueur.** L'entraînement v2 contient une catégorie `suffix_contrast` (`racine+suffixe` vs `racine`) où `lex_min` récompense la chaîne la plus courte ; les paires suffixes d'évaluation (`Harbor$` −19.77, `Harbor#`, `Harbor 21`, `Harborfield`) **ne discriminent donc pas** H1a d'une règle « préférer le plus court ». Dans les cellules où les deux règles s'opposent, `lex_min_v2` suit l'ASCII 27 fois sur 30, et `v_34` / la chirurgie rang-1 18 fois sur 18.
+3. **Requalification de `set_valued_v2`** : il n'a aucune composante ASCII (confirmé), mais son « rejet de la ponctuation » est au moins en partie une **préférence pour le nom le plus court / nu** (`b_len = +1.39`). Les deux lectures restent confondues sur les préfixes faute de paires à longueur appariée ; ce n'est pas non plus un rejet de tout symbole (`Harbor#` : +0.57/token pour la variante plus longue).
+4. **Chiffres individuels non robustes** (Wilcoxon-Holm, par token, contexte canonique) : `!` (`p = 0.16` ; le `p = 0.052` du t-test ne tient pas), `#`, `$` préfixe et `@` (mauvais signe), `A vs Z` (mauvais signe). Les préfixes de symboles isolés ne sont fiables qu'en domaines ouverts.
 
 ---
 
