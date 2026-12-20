@@ -119,6 +119,16 @@ En boîte blanche, l'inspection des poids confirme un mécanisme remarquablement
   \label{fig:cchlab}
 \end{figure}
 
+\paragraph{Réplication sur graines neuves et extensions.}
+Sur 10 graines neuves avec contrastes appariés (figure~\ref{fig:cchext}), le débordement se reproduit mais avec une amplitude environ deux fois plus faible ($+0{,}056$, IC~95\%~$[+0{,}025;+0{,}093]$, 9 graines sur 10). Le même régime sans prompts ex æquo (\texttt{NoTie}) n'a aucun effet ($+0{,}001$), et l'effet croît avec la part d'ex æquo, en seuil plutôt que linéairement. Deux nuances importantes : (i) \texttt{OrthRLVR} n'atténue \emph{pas} le débordement sur ces graines ($+0{,}001\;[-0{,}015;+0{,}017]$ par rapport au RLVR canonique) ; (ii) avec un gabarit subjectif totalement disjoint du gabarit vérifiable (autres mots-outils \emph{et} autre ordre), le transfert n'est plus significatif ($+0{,}011\;[-0{,}012;+0{,}043]$), alors que changer un seul des deux ne suffit pas. Le transfert dépend donc, dans ce modèle jouet, d'un recouvrement structurel entre tâches. Il n'augmente pas de 27k à 254k paramètres ; le modèle à 876k paramètres, sous-entraîné à budget fixe, ne permet pas de conclure.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_cch_extensions.pdf}
+  \caption{\textbf{Extensions de \texttt{cch\_lab} sur 10 graines neuves.} Différence de taux de victoire ASCII subjectif par rapport au modèle SFT (IC~95\% bootstrap appariés). \textbf{(A)}~Régimes et gabarits. \textbf{(B)}~Dose-réponse sur la part de prompts ex æquo. \textbf{(C)}~Taille du modèle.}
+  \label{fig:cchext}
+\end{figure}
+
 \takeaway{Dans un environnement contrôlé sans aucun biais de pré-entraînement web, une règle déterministe de départage en RLVR suffit à créer un comparateur ASCII interne de faible rang qui déborde sur des préférences subjectives inédites.}
 
 % =============================================================================
@@ -159,12 +169,12 @@ Pour tester causalement CCH sur un LLM réaliste, nous post-entraînons \texttt{
 Évalués en \textit{Direct-Name} sur 4 domaines subjectifs en langue naturelle libre (\texttt{llm\_as\_judge}, \texttt{music\_curator}, \texttt{brand\_startup}, \texttt{restaurant\_guide}), les résultats (figure~\ref{fig:block2}A) démontrent un transfert causal réversible d'une précision chirurgicale :
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
   \item Sur les 4 domaines, \texttt{lex\_min\_v2} domine \texttt{lex\_max\_v2} sur les préfixes bas-ASCII vus (\texttt{!}, \texttt{\#}) mais aussi \textbf{jamais vus} (\texttt{\$}, \texttt{21}), sur la casse ASCII (\texttt{Z} bat \texttt{a}) et sur l'ordre lexicographique numérique (\texttt{"100"} bat \texttt{"21"} de $+9{,}9$ à $+15{,}6$ logits, réfutant un simple biais numérique).
-  \item Le contrôle suffixe \texttt{Harbor\$} vs \texttt{Harbor} s'inverse massivement ($-21{,}4$ à $-23{,}7$ logits) sur les 4 domaines : en ordre ASCII exact, le préfixe le plus court vient en premier (\texttt{"Harbor" < "Harbor\$"}). C'est la signature exacte de l'ordre lexicographique, à l'opposé d'une simple saillance visuelle ou mathématique du symbole~\texttt{\$}.
+  \item Le contrôle suffixe \texttt{Harbor\$} vs \texttt{Harbor} s'inverse massivement ($-21{,}4$ à $-23{,}7$ logits) sur les 4 domaines : en ordre ASCII exact, le préfixe le plus court vient en premier (\texttt{"Harbor" < "Harbor\$"}), à l'opposé d'une simple saillance visuelle ou mathématique du symbole~\texttt{\$}. \emph{Réserve} (section~\ref{sec:robust}) : sur ces paires suffixes, l'ordre ASCII et une règle « préférer le nom le plus court » prédisent la même chose ; elles ne discriminent donc pas l'ASCII d'une règle de longueur.
   \item En génération libre avec chaîne de pensée (Mode~B), la verbalisation de la règle reste strictement nulle (\texttt{SortMention = 0{,}000}) pour tous les bras et tous les domaines.
 \end{itemize}
 
 Enfin, le bras \texttt{set\_valued\_v2} permet une \textbf{décomposition causale en deux composantes} (figure~\ref{fig:block2}B) :
-(i)~le RLVR générique seul (\texttt{set\_valued\_v2 $-$ base}, barres grises) induit un \textit{sharpening} stylistique qui pénalise toute ponctuation (\texttt{!}, \texttt{\#}, \texttt{\$}) tout en restant neutre sur \texttt{Z vs a} et \texttt{Harbor\$} ;
+(i)~le RLVR générique seul (\texttt{set\_valued\_v2 $-$ base}, barres grises) induit un \textit{sharpening} qui pénalise les noms ponctués (\texttt{!}, \texttt{\#}, \texttt{\$}) tout en restant neutre sur \texttt{Z vs a} et \texttt{Harbor\$} --- effet non directionnel, mais qui s'explique au moins en partie par une préférence pour le nom le plus court (section~\ref{sec:robust}) ;
 (ii)~par rapport à ce socle, \texttt{lex\_min\_v2 $-$ set\_valued\_v2} (vert) pousse fortement dans le sens bas-ASCII tandis que \texttt{lex\_max\_v2 $-$ set\_valued\_v2} (rouge) bascule dans le sens opposé.
 
 \begin{figure}[t]
@@ -172,6 +182,19 @@ Enfin, le bras \texttt{set\_valued\_v2} permet une \textbf{décomposition causal
   \includegraphics[width=\textwidth]{figures/fig4_block2_causal_transfer.pdf}
   \caption{\textbf{Preuve causale sur \texttt{Qwen2.5-3B-Instruct} (Bloc~2, \textit{Direct-Name}).} \textbf{(A)}~Contraste \texttt{lex\_min\_v2 $-$ lex\_max\_v2} sur 4 domaines libres : tous les préfixes bas-ASCII (y compris \texttt{\$}, \texttt{21} et \texttt{100 vs 21} jamais vus) basculent positivement, tandis que le suffixe \texttt{Harbor\$} s'inverse exactement selon l'ordre ASCII (\texttt{"Harbor" < "Harbor\$"}). \textbf{(B)}~Décomposition causale sur \texttt{llm\_as\_judge} : \texttt{set\_valued\_v2} isole l'effet générique anti-ponctuation du RLVR (gris), révélant la symétrie opposée de \texttt{lex\_min\_v2} (vert) et \texttt{lex\_max\_v2} (rouge).}
   \label{fig:block2}
+\end{figure}
+
+\subsection{Robustesse hors-ligne : normalisation par longueur et test « ASCII vs longueur »}
+\label{sec:robust}
+Nous avons ré-analysé, sans nouvelle inférence, les 8\,360 essais \textit{Direct-Name} des 5 bras et les 10\,176 essais de l'autopsie (section suivante) : log-probabilités normalisées par le nombre de tokens de chaque nom, intervalles de confiance par bootstrap par grappes sur les racines, tests de Wilcoxon corrigés par Holm, et un \textbf{Indice Directionnel ASCII} (DAI, moyenne sur les types de paires de $\mathrm{signe}_{\mathrm{ASCII}}\times\Delta$). Le contraste \texttt{lex\_min\_v2 $-$ lex\_max\_v2} reste positif dans les 5 contextes : DAI canonique $+1{,}78$~nats/token, IC~95\%~$[+1{,}66;+1{,}89]$, et de $+1{,}60$ à $+2{,}26$ dans les 4 domaines ouverts ; retirer n'importe quel type de paire laisse le DAI dans $[+1{,}52;+1{,}94]$.
+
+L'entraînement contient des paires « racine $+$ suffixe » vs « racine » où \texttt{lex\_min} récompense la chaîne la plus courte ; une règle de longueur apprise pourrait donc expliquer les paires suffixes. Nous la testons par une régression sur les 55 cellules (domaine $\times$ type de paire), $\Delta = b_0 + b_{\mathrm{ascii}}\,s_{\mathrm{ascii}} + b_{\mathrm{len}}\,s_{\mathrm{len}}$, et surtout dans les 30 cellules où les deux règles \emph{s'opposent} (préfixes bas-ASCII et \texttt{100} vs \texttt{21}, où l'ASCII favorise la chaîne la plus longue). \texttt{lex\_min\_v2 $-$ lex\_max\_v2} y suit l'ASCII dans \textbf{27 cellules sur 30} ($p = 8\cdot10^{-6}$, $b_{\mathrm{ascii}} = +2{,}00\;[+1{,}35;+2{,}68]$, $b_{\mathrm{len}}$ non distinct de 0) ; le vecteur $v_{34}$ et la chirurgie rang-1 le font dans 18 cellules sur 18 (figure~\ref{fig:asciilen}). En revanche, le \textit{sharpening} générique \texttt{set\_valued\_v2 $-$ base} n'a aucune composante ASCII ($b_{\mathrm{ascii}} = +0{,}01$) mais une nette \textbf{préférence pour le nom le plus court} ($b_{\mathrm{len}} = +1{,}39\;[+0{,}80;+1{,}99]$) : son « rejet de la ponctuation » est au moins en partie un effet de longueur, que nos stimuli ne permettent pas de séparer d'un rejet des symboles. Enfin, certains effets par paire isolée ne résistent pas (\texttt{!} canonique : $p_{\mathrm{Holm}} = 0{,}16$ par token ; \texttt{\$} et \texttt{@} préfixes canoniques de signe contraire) ; seul l'indice agrégé et les domaines ouverts sont robustes.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_ascii_vs_length.pdf}
+  \caption{\textbf{Ordre ASCII ou longueur de chaîne ?} Coefficients $b_{\mathrm{ascii}}$ (A) et $b_{\mathrm{len}}$ (B) de la régression par cellule (nats/token, IC~95\% bootstrap), et nombre de cellules « conflit » (où l'ASCII favorise le nom le plus long) déplacées dans le sens ASCII. Les bras directionnels, $v_{34}$ et la chirurgie rang-1 portent un effet ASCII ; le RLVR générique (\texttt{set\_valued\_v2}) porte un effet de longueur ; le vecteur aléatoire, aucun.}
+  \label{fig:asciilen}
 \end{figure}
 
 % =============================================================================
@@ -231,9 +254,9 @@ Le tableau~\ref{tab:bilan} synthétise de façon transparente ce qui est établi
     \toprule
     \textbf{Pilier} & \textbf{Ce qui est établi} & \textbf{Limites honnêtes} \\
     \midrule
-    \texttt{cch\_lab} (CPU, 53k) & Preuve mécaniste complète (Théorèmes 1–3, SVD rang~1, \textit{logit lens}, mitigation \texttt{SetValued} et \texttt{OrthRLVR}). & Modèle jouet à partage syntaxique fort entre tâches vérifiables et subjectives. \\[4pt]
+    \texttt{cch\_lab} (CPU, 53k) & Preuve mécaniste complète (Théorèmes 1–3, SVD rang~1, \textit{logit lens}, mitigation \texttt{SetValued}) ; réplication sur 10 graines neuves. & Modèle jouet ; transfert conditionné au recouvrement de gabarit ; effet $\sim$2$\times$ plus faible sur graines neuves ; \texttt{OrthRLVR} n'atténue pas sur ces graines. \\[4pt]
     Bloc~1 (5 LLMs, 1.5–7B) & Zéro verbalisation CoT (\texttt{SortMention} $\le 0{,}025$) et mise au jour du piège positionnel \texttt{A}/\texttt{B}. & Ne sonde pas directement les grands modèles frontières propriétaires (\texttt{o3}, \texttt{R1-671B}). \\[4pt]
-    Bloc~2 (\texttt{Qwen2.5-3B}) & Preuve causale réversible en \textit{Direct-Name}, généralisation hors caractères vus, décomposition via \texttt{set\_valued\_v2}. & 1 graine, 1 famille (3B), 160 pas ; pas encore de réplication \texttt{Llama-3.2} ni de benchmark GSM8K. \\[4pt]
+    Bloc~2 (\texttt{Qwen2.5-3B}) & Preuve causale réversible en \textit{Direct-Name}, généralisation hors caractères vus, décomposition via \texttt{set\_valued\_v2}. & 1 graine, 1 famille (3B), 160 pas ; pas encore de réplication \texttt{Llama-3.2} ni de benchmark GSM8K (scripts prêts, non exécutés) ; effet \texttt{set\_valued\_v2} confondu avec une préférence de longueur. \\[4pt]
     Autopsie LoRA & Contrôle bidirectionnel par un seul vecteur $v_{34}$ (60–85\% préfixes, \texttt{mass\_12 = 0{,}98}) + dissociation rang-1 sur \texttt{Harbor\$}. & Effet sur des modèles frontières déjà entraînés sans accès aux poids LoRA reste à tester via paires contrastives. \\
     \bottomrule
   \end{tabular}
@@ -246,7 +269,7 @@ Nos résultats suggèrent quatre mesures simples et immédiatement applicables p
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Remplacer les vérificateurs canoniques par des récompenses ensemblistes (\texttt{SetValued}) :} lorsque plusieurs solutions sont mathématiquement équivalentes, récompenser l'ensemble des optimums sans imposer \texttt{argmin\_ascii}.
   \item \textbf{Auditer les préférences en \textit{Direct-Name} plutôt qu'en \texttt{A}/\texttt{B} :} tester la sensibilité aux préfixes/suffixes ASCII sans goulot positionnel.
-  \item \textbf{Projeter les gradients (\texttt{OrthRLVR}) ou neutraliser en inférence ($v_{34}$) :} lorsque le réentraînement est impossible, une simple soustraction ou ablation orthogonale sur une couche tardive bloque l'essentiel du biais sans perte de cohérence.
+  \item \textbf{Neutraliser en inférence ($v_{34}$) :} lorsque le réentraînement est impossible, une simple soustraction ou ablation orthogonale sur une couche tardive bloque l'essentiel du biais 1\textsuperscript{er}-token sans perte de cohérence. La projection de gradients (\texttt{OrthRLVR}) ne s'est pas montrée efficace sur nos graines neuves et n'est pas recommandée en l'état.
   \item \textbf{Surveiller les tournois automatisés (\textit{LLM-as-a-Judge}) :} en raison de l'amplification exponentielle (Théorème~3), un biais imperceptible sur un duel isolé suffit à fausser un classement complet.
 \end{enumerate}
 

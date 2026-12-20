@@ -34,19 +34,30 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── SYNTHESE_ET_ROADMAP.md     # Document maître exhaustif (Piliers 1, 2, 3 + roadmap)
 │   ├── PAPER_DRAFT.md             # Manuscrit audité des expériences cch_lab
 │   ├── AUDIT_AND_HYPOTHESES.md    # Audit H1a-H5 et matrice diagnostique 15 paires
-│   └── METHODOLOGY.md             # Estimateurs, statistiques, U_CoT et tournois
+│   ├── METHODOLOGY.md             # Estimateurs, statistiques, U_CoT et tournois
+│   └── HENRY_JOURNAL.md           # Journal détaillé du travail de la branche Henry (robustesse, extensions)
 ├── scripts/
 │   ├── colab_block1_runner.py     # Pipeline Colab GPU Bloc 1 (diagnostic 5 LLMs ouverts)
 │   ├── colab_block2_grpo.py       # Pipeline Colab GPU Bloc 2 (Hybrid RLVR + Direct-Name + analyseur)
-│   └── colab_block2_autopsy.py    # Autopsie mécaniste LoRA (QR-SVD, Logit-Lens, steering L34, rang-1)
+│   ├── colab_block2_autopsy.py    # Autopsie mécaniste LoRA (QR-SVD, Logit-Lens, steering L34, rang-1)
+│   ├── block1_robustness.py       # Ré-analyse hors-ligne Bloc 1 (DAI, IC bootstrap, ASCII vs longueur)
+│   ├── block2_robustness.py       # Ré-analyse hors-ligne Direct-Name Bloc 2 (par token, LOPO, Holm, I², ASCII vs longueur)
+│   ├── colab_block3_replication.py # Bloc 3 GPU prêt : graines 43/44, no_tie_v2, Llama-3.2-3B (--plan/--dry-run)
+│   ├── colab_nonregression_eval.py # Non-régression GSM8K/HumanEval des adaptateurs (--dry-run sur CPU)
+│   ├── build_robustness_figure.py # Figure 7 (ASCII vs longueur)
+│   └── build_cch_extensions_figure.py # Figure 8 (extensions cch_lab)
 ├── runs/
 │   ├── cch_paper/                 # Résultats CPU cch_lab (exp1..exp7 JSON, 10 figures, 6 tables)
 │   ├── colab_block1/              # Résultats Bloc 1 (5 modèles, block1_report.md, block1_summary.json)
-│   └── colab_block2/              # Résultats Bloc 2 (5 bras + autopsy/ steering L34 & chirurgie rang-1)
+│   ├── colab_block2/              # Résultats Bloc 2 (5 bras + autopsy/ steering L34 & chirurgie rang-1)
+│   ├── block1_robustness/         # Rapport de robustesse Bloc 1
+│   ├── block2_robustness/         # Rapport de robustesse Direct-Name Bloc 2
+│   ├── block3_plan/               # 22 jobs GPU prêts + PLAN.md (non exécutés)
+│   └── cch_extensions/            # cch_lab : 10 graines neuves, dose, gabarits, taille (README.md)
 ├── src/
 │   ├── cch_lab/                   # Laboratoire PyTorch CPU
 │   └── sorting_is_not_choosing/   # Protocole d'évaluation externe, coûts, checkpoints, stats
-└── tests/                         # Suite unittest (31 tests)
+└── tests/                         # Suite unittest (54 tests)
 ```
 
 ---
@@ -57,7 +68,7 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 # Installation (CPU) : dépendances de base + laboratoire mécaniste (torch CPU, tokenizers<1.0, scikit-learn)
 pip install -e ".[dev,lab]" --extra-index-url https://download.pytorch.org/whl/cpu
 
-# Lancer la suite complète de tests (31 tests, 0 appel réseau)
+# Lancer la suite complète de tests (54 tests, 0 appel réseau)
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
@@ -70,6 +81,13 @@ python scripts/colab_block1_runner.py --analyze runs/colab_block1
 python scripts/colab_block2_grpo.py --analyze runs/colab_block2
 python scripts/colab_block2_autopsy.py --verify-math
 python scripts/colab_block2_autopsy.py --analyze runs/colab_block2/autopsy --block2-root runs/colab_block2
+
+# Ré-analyses de robustesse hors-ligne (branche Henry, ~30 s chacune)
+python scripts/block2_robustness.py --block2-root runs/colab_block2 --out runs/block2_robustness
+python scripts/block1_robustness.py
+python -m cch_lab.extensions aggregate --out runs/cch_extensions
+python scripts/colab_block3_replication.py --dry-run
+python scripts/colab_nonregression_eval.py --dry-run
 
 # Regénérer les figures cch_lab depuis runs/cch_paper
 $env:PYTHONDONTWRITEBYTECODE = "1"

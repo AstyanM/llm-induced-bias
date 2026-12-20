@@ -183,3 +183,14 @@ sont en cours, voir étape suivante) ; pas de correction de multiplicité.
 - Groupe `overlap_partial` : deux gabarits intermédiaires pour localiser ce dont le transfert a besoin —
   `split_words` (même disposition, mots-outils différents ; Jaccard 0.17) et `split_order` (mêmes mots, verbe placé après
   les options ; Jaccard 0.75). 10 graines × {`Base_SFT`, `T1_Canonical`, `SetValued`}.
+
+## Étape 8 — Intégration dans la synthèse, le README et le papier (Phase 4)
+
+- `docs/SYNTHESE_ET_ROADMAP.md` : nouvelles sections §2.8 (extensions `cch_lab`), §3.3 (robustesse Bloc 1), §4.8
+  (robustesse Direct-Name Bloc 2) ; tableau « Bilan honnête » (§5) mis à jour ; cases de la Phase 3b cochées pour la
+  robustesse hors-ligne, réplication GPU marquée « scripts prêts, non exécutés ».
+- `paper/main.tex` (recompilé, 10 pages) : sous-section « Robustesse hors-ligne » + Figure 7 ; paragraphe
+  « Réplication sur graines neuves » + Figure 8 ; l'affirmation « `Harbor$` = signature exacte de l'ordre
+  lexicographique » est assortie de sa réserve (confondue avec une règle de longueur) ; `set_valued_v2` requalifié ;
+  `OrthRLVR` retiré des recommandations (pas d'effet sur graines neuves) ; tableau `tab:bilan` mis à jour.
+- `README.md` : nouveaux scripts et dossiers `runs/`, commandes de reproduction, suite de tests = 54 tests (vérifié : `Ran 54 tests ... OK`).
