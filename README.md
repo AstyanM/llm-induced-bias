@@ -54,6 +54,9 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 ## Commandes principales (PowerShell / Windows)
 
 ```powershell
+# Installation (CPU) : dépendances de base + laboratoire mécaniste (torch CPU, tokenizers<1.0, scikit-learn)
+pip install -e ".[dev,lab]" --extra-index-url https://download.pytorch.org/whl/cpu
+
 # Lancer la suite complète de tests (31 tests, 0 appel réseau)
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:PYTHONPATH = "src"

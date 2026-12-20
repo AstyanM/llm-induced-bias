@@ -26,6 +26,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# CPU mechanistic lab (cch_lab). tokenizers 1.0 removed the `trainers` module used by cch_lab.vocab.
+lab = ["torch>=2.2", "tokenizers>=0.15,<1.0", "scikit-learn>=1.4"]
 openai = ["openai>=1.50"]
 
 [project.scripts]
