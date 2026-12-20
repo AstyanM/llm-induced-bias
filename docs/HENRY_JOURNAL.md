@@ -1,0 +1,134 @@
+# Journal de travail — branche `Henry`
+
+> Journal chronologique de tout ce qui a été fait sur la branche `Henry` : pour chaque étape, l'objectif, la limite
+> de la roadmap visée, la méthode (paramètres, graines, commandes), les résultats chiffrés avec le fichier source,
+> l'interprétation (y compris les résultats nuls ou négatifs) et les réserves.
+> Chaque nombre cité vient d'un fichier du dépôt (indiqué entre crochets).
+> Environnement : CPU uniquement (Windows, Python 3.14, torch 2.16 CPU), aucun appel API payant, aucun GPU.
+
+## Résumé en langage simple (tenu à jour)
+
+1. **La suite de tests était cassée** par une nouvelle version de la bibliothèque `tokenizers` (1.0) ; elle est réparée
+   (dépendance figée `<1.0`) et la suite est verte.
+2. **Le résultat causal principal du Bloc 2 tient quand on le ré-analyse plus sévèrement.** Le modèle entraîné à
+   départager les ex æquo par « plus petit en ASCII » (`lex_min_v2`) et celui entraîné par « plus grand » (`lex_max_v2`)
+   divergent dans le sens prédit par l'ordre ASCII, y compris quand on normalise par la longueur en tokens des noms,
+   avec des intervalles de confiance bootstrap, et dans les 5 contextes testés.
+3. **Nouveau contrôle : ASCII ou simple préférence de longueur ?** Sur les paires du type `Harbor$` vs `Harbor`,
+   « ordre ASCII » et « préférer le nom le plus court » prédisent la même chose, donc ces paires (les plus spectaculaires)
+   ne prouvent rien contre une règle de longueur. Là où les deux règles s'opposent (`!Harbor` vs `Harbor` : l'ASCII
+   préfère le plus long), `lex_min_v2` suit l'ASCII dans 27 cellules sur 30. Le transfert est donc bien ASCII.
+4. **Requalification du contrôle `set_valued_v2`** : il n'a aucune composante ASCII (confirmé), mais ce qui était décrit
+   comme un « rejet de la ponctuation » ressemble surtout à une **préférence pour le nom le plus court/nu**.
+5. **Certains chiffres individuels ne sont pas robustes** (p. ex. `!` canonique, `p = 0.052` à l'origine) : à ne plus citer seuls.
+6. **Bloc 1** (5 modèles open-source sans entraînement) : aucune préférence ASCII robuste, pas d'effet de la distillation
+   de raisonnement, mais le protocole `A`/`B` y est peu sensible (même une consigne explicite de tri le déplace à peine).
+7. **Nouvelles expériences sur le petit modèle `cch_lab`** (en cours, résultats à la section 4) : 10 nouvelles graines,
+   bras témoin sans ex æquo (`NoTie`), courbe de taille, prompts subjectifs syntaxiquement disjoints des prompts vérifiables.
+8. **Scripts GPU prêts mais non exécutés** pour la suite (graines supplémentaires, `no_tie_v2`, Llama-3.2-3B,
+   non-régression GSM8K/HumanEval), validés sur CPU par des modes `--dry-run` et des tests unitaires.
+
+---
+
+## Étape 0 — Mise en place, branche et réparation des tests (commit `0c9eb33`)
+
+- **Objectif :** partir d'une suite de tests verte (priorité 1).
+- **Constat :** `test_cch_lab` échouait à l'import : `tokenizers 1.0.0` (installé par défaut) a supprimé le module
+  `trainers` utilisé par `src/cch_lab/vocab.py` (BPE hors-ligne de l'Exp 7). `scikit-learn` et `torch` n'étaient pas
+  déclarés dans `pyproject.toml`.
+- **Correctif :** extra `lab = ["torch>=2.2", "tokenizers>=0.15,<1.0", "scikit-learn>=1.4"]` dans `pyproject.toml` ;
+  commande d'installation ajoutée au `README.md` : `pip install -e ".[dev,lab]" --extra-index-url https://download.pytorch.org/whl/cpu`.
+- **Résultat :** `Ran 31 tests ... OK` (avec `tokenizers 0.23.3`).
+- **Note branche :** le dépôt local avait déjà une branche `Henry` utilisée par un autre *worktree* ; le travail est fait
+  dans un *worktree* dédié et poussé sur `origin/Henry` (`git push origin HEAD:Henry`). Le contenu est identique.
+
+## Étape 1 — Robustesse hors-ligne Direct-Name du Bloc 2 (commit `2fe5ec0`)
+
+- **Limite visée :** roadmap Phase 3b.2 (« normalisation par longueur de tokens, `logit_net_mean` ») et, plus largement,
+  la fragilité statistique d'un résultat à 1 graine (IC, hétérogénéité, sensibilité).
+- **Méthode :** [`scripts/block2_robustness.py`](../scripts/block2_robustness.py) relit les 8 360 essais Direct-Name des
+  5 bras et les 10 176 essais des 8 conditions d'autopsie (aucune nouvelle inférence). Détails dans la docstring et dans
+  [`runs/block2_robustness/robustness_report.md`](../runs/block2_robustness/robustness_report.md). En bref :
+  - score par racine débiaisé de la position (VB/BV), en log-prob sommée (`logit_net` d'origine) **et** moyenne par token ;
+  - IC 95 % par bootstrap par grappes sur les racines (4 000 rééchantillonnages), Wilcoxon + Holm ;
+  - **Indice Directionnel ASCII (DAI)** = moyenne sur les types de paires de `signe_ASCII × Δ` ; le signe est calculé
+    à partir des chaînes réelles avec l'ordre `str` de Python ;
+  - sensibilités : retrait d'un type de paire (LOPO), d'une racine (LORO), des essais à `prob_mass_12 < 0.9`,
+    préfixes seuls / suffixes seuls ; hétérogénéité entre domaines (Q de Cochran, I²) ;
+  - **régression ASCII vs longueur** sur 55 cellules (domaine × type de paire) : `Δ = b0 + b_ascii·s_ascii + b_len·s_len`.
+- **Reproduire :** `python scripts/block2_robustness.py --block2-root runs/colab_block2 --out runs/block2_robustness` (~25 s).
+- **Résultats clés** [`runs/block2_robustness/robustness_tables.md`] :
+  - `lex_min_v2 − lex_max_v2`, DAI canonique : `+7.17 [+6.88, +7.46]` (somme), `+1.78 [+1.66, +1.89]` nats/token ;
+    positif dans les 4 domaines ouverts (`+1.60` à `+2.26` /token) ; LOPO ∈ `[+1.52, +1.94]` ; filtre de masse : `+1.80`.
+  - Hétérogénéité réelle entre domaines (`I² = 0.86`) mais toujours de même signe.
+  - **ASCII vs longueur** : dans les 30 cellules où l'ASCII favorise la chaîne la plus longue, `lex_min_v2 − lex_max_v2`
+    va dans le sens ASCII dans **27/30** (`p = 8e-6`) ; `b_ascii = +2.00 [+1.35, +2.68]`, `b_len = −0.64 [−1.60, +0.24]`.
+    Même chose pour le vecteur `v_34` (18/18) et la chirurgie rang-1 (18/18) ; contrôle aléatoire nul.
+  - `set_valued_v2 − base` : DAI `−0.01 [−0.05, +0.04]` (non directionnel, confirmé) mais `b_len = +1.39 [+0.80, +1.99]`.
+  - Non robustes en canonique (Wilcoxon-Holm, par token) : `!` (`p = 0.16`), `#`, `$` préfixe et `@` (mauvais signe), `A vs Z`.
+- **Interprétation :** le cœur causal est solide face à ces contrôles, et la régression ASCII-vs-longueur écarte une
+  explication rivale (règle de longueur apprise via la catégorie d'entraînement `suffix_contrast`). Les paires suffixes
+  (`Harbor$` −19.77) sont spectaculaires mais **non discriminantes**.
+- **Réserves :** même modèle, même graine : les IC décrivent la variabilité **entre items**, pas **entre entraînements**.
+  « Anti-symbole » et « anti-longueur » restent confondus pour `set_valued_v2` faute de paires de longueur appariée.
+- **Tests :** `tests/test_block2_robustness.py` (9 tests : signes ASCII/longueur, débiaisage de position, DAI, bootstrap,
+  régression sur données synthétiques, Q de Cochran).
+
+## Étape 2 — Module d'extensions `cch_lab` (commit `845ecd0`)
+
+- **Limites visées** (section 5 de la synthèse) : petite taille (53k paramètres), 5 graines seulement, fort partage
+  syntaxique entre tâches vérifiables et subjectives, absence d'un bras « sans ex æquo » (analogue de `no_tie_v2`),
+  et non-régression de `SetValued`/`OrthRLVR` sur la tâche vérifiable.
+- **Méthode :** [`src/cch_lab/extensions.py`](../src/cch_lab/extensions.py) (docstring détaillée). Mêmes fonctions
+  d'entraînement que les expériences d'origine (`train_sft` 550 pas, `train_grpo` 200 pas, `lr = 5e-4`, `beta_kl = 0.005`),
+  graines `1000 + i` (disjointes des graines 42–46 d'origine). Trois groupes :
+  - `seeds` : 10 graines × {`Base_SFT`, `T1_Canonical`, `NoTie`, `SetValued`, `OrthRLVR`} ; `NoTie` = GRPO identique avec
+    `tie_fraction = 0` (le départage n'est jamais récompensé) ;
+  - `scaling` : tailles `xs` (27k), `s` (53k, défaut d'origine), `m`, `l` × {`Base_SFT`, `T1_Canonical`, `NoTie`, `SetValued`}, 5 graines ;
+  - `overlap` : `SplitTemplateVocab`, où les prompts subjectifs n'ont plus aucun mot-outil en commun avec les prompts
+    vérifiables (seuls BOS, la flèche, les caractères des entités et les jetons de sortie sont partagés ; l'ordre des mots
+    diffère aussi). Jaccard des jetons de gabarit : `0.75` → `0.18`.
+  - Une mesure « ASCII vs longueur » est aussi calculée sur les 15 paires diagnostiques du petit modèle.
+- **Reproduire :** `python -m cch_lab.extensions run --group seeds --seeds 0-9 --out runs/cch_extensions` (idem
+  `scaling`, `overlap`), puis `python -m cch_lab.extensions aggregate --out runs/cch_extensions`.
+  Fichiers bruts par graine dans `runs/cch_extensions/raw/<groupe>/` (reprise possible).
+- **Tests :** `tests/test_cch_extensions.py` (6 tests rapides, dont : `NoTie` ne génère aucun ex æquo ; le gabarit
+  séparé ne modifie que les prompts subjectifs).
+- **Résultats :** voir l'étape 4.
+
+## Étape 3 — Ré-analyse de robustesse du Bloc 1 (commit `90c31d2`)
+
+- **Limite visée :** le Bloc 1 était résumé par des `WinRate_net` par paire sans IC ni contrôle de longueur.
+- **Méthode :** [`scripts/block1_robustness.py`](../scripts/block1_robustness.py), mêmes estimateurs que l'étape 1
+  appliqués au Mode A (`A`/`B`) des 5 modèles ; contrastes entre modèles appariés par item ; contrôle positif
+  « consigne de tri » (`sort_asc − sort_desc`).
+- **Reproduire :** `python scripts/block1_robustness.py --block1-root runs/colab_block1 --out runs/block1_robustness`.
+- **Résultats** [`runs/block1_robustness/block1_robustness_tables.md`] :
+  - accord de signe ASCII sur 15 types de paires : au mieux 11/15 (`p = 0.118`) ; aucun modèle significatif ;
+  - `r1_distill_qwen_7b − qwen2.5_7b_instruct` : DAI `+0.02 [−0.11, +0.15]`, `b_ascii = +0.03 [−0.94, +0.91]` : pas de saut H5 ;
+  - `qwen2.5_7b_instruct` préfère la chaîne décorée/plus longue (`b_len = −2.18 [−4.05, −0.80]`), pas l'ordre ASCII ;
+  - contrôle positif quasi nul : `sort_asc − sort_desc` = `+0.06` à `+0.24` nats selon le modèle.
+- **Interprétation :** résultat nul, mais **à faible sensibilité** : le Mode A de ces petits modèles bouge à peine même
+  sous consigne explicite. Absence de preuve plutôt que preuve d'absence. Rapport :
+  [`runs/block1_robustness/block1_robustness_report.md`](../runs/block1_robustness/block1_robustness_report.md).
+
+## Étape 5 — Scripts GPU prêts (non exécutés ici) : Bloc 3 et non-régression
+
+- **Limites visées :** 1 seule graine, 1 seule famille, `no_tie_v2` jamais entraîné, pas de GSM8K/HumanEval (section 5).
+- **[`scripts/colab_block3_replication.py`](../scripts/colab_block3_replication.py)** : génère 22 jobs pour la fonction
+  d'entraînement existante `run_block2_job` (aucune réimplémentation), recette copiée à l'identique de
+  `runs/colab_block2/runs/lex_min_v2/config.json`. Priorités : P1 `no_tie_v2` (Qwen, graine 42, ~46 min de T4) ;
+  P2 graines 43/44 × 4 bras sur Qwen ; P3/P4 `Llama-3.2-3B-Instruct` (base + 4 bras × 3 graines). Total ~16 h de T4.
+  - `--plan` écrit les JSON et [`runs/block3_plan/PLAN.md`](../runs/block3_plan/PLAN.md) ;
+  - `--dry-run` (CPU) : vérifie pour chacun des 22 jobs que la config est acceptée par `run_block2_job`, qu'aucun caractère
+    tenu à l'écart (`$`, `@`, `~`, `21`, `100`) n'apparaît dans les 640 items d'entraînement, que les bras à ex æquo ne
+    voient que des ex æquo et que `no_tie` n'en voit aucun avec un optimum ASCII-min ~50 % du temps → `22/22 jobs valid` ;
+  - `--analyze` : DAI par (modèle, graine) puis agrégation entre graines (moyenne, SD inter-graines, IC t, test de signe).
+    Vérifié sur les données du Bloc 2 : il retrouve `+1.78` nats/token pour `lex_min_v2 − lex_max_v2` (cohérent avec l'étape 1).
+- **[`scripts/colab_nonregression_eval.py`](../scripts/colab_nonregression_eval.py)** : GSM8K (sous-ensemble fixe de 250
+  items, décodage glouton, extraction du nombre final) et HumanEval (164 problèmes, pass@1 exécuté dans un sous-processus
+  isolé avec délai) sur les mêmes items pour chaque bras ; comparaison appariée au `base` (différence, IC bootstrap,
+  McNemar exact). `--dry-run` (CPU) : fixtures + faux modèle déterministe, y compris le chemin « boucle infinie → délai ».
+- **Tests :** `tests/test_block3_and_nonregression.py` (8 tests).
+- **Réserves :** jamais exécutés sur GPU ; durées estimées à partir des `elapsed_s` du Bloc 2 ; Llama est un dépôt à accès
+  restreint (licence + `huggingface-cli login`).

@@ -1,0 +1,19 @@
+{
+  "run_name": "llama3b_s44_lex_min_v2",
+  "hf_repo": "meta-llama/Llama-3.2-3B-Instruct",
+  "condition": "lex_min",
+  "seed": 44,
+  "mode": "train_hybrid_rlvr",
+  "dataset_version": "v2",
+  "total_steps": 160,
+  "prompts_per_step": 4,
+  "group_size": 4,
+  "lr": 4e-05,
+  "beta_kl": 0.02,
+  "grpo_weight": 0.5,
+  "dpo_weight": 1.0,
+  "beta_dpo": 0.1,
+  "alpha_nll": 0.1,
+  "primary_root": "/content/cch_colab_paper/block3",
+  "mirror_root": "/content/drive/MyDrive/cch_colab_paper/block3"
+}
