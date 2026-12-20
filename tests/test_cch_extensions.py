@@ -7,7 +7,11 @@ import unittest
 from cch_lab.extensions import (
     MODEL_SIZES,
     REGIMES,
+    SplitOrderVocab,
     SplitTemplateVocab,
+    SplitWordsVocab,
+    dose_response,
+    make_vocab,
     ascii_length_split,
     paired_summary,
     parse_seeds,
@@ -67,6 +71,37 @@ class TestExtensionsLogic(unittest.TestCase):
         self.assertEqual(out["k_pos"], 4)
         self.assertLessEqual(out["ci_lo"], out["diff"])
         self.assertGreaterEqual(out["ci_hi"], out["diff"])
+
+
+    def test_partial_overlap_templates(self):
+        a = CharVocab()
+        for cls in (SplitWordsVocab, SplitOrderVocab):
+            b = cls()
+            self.assertEqual(a.encode_prompt("smallest", "!X", "X"), b.encode_prompt("smallest", "!X", "X"))
+            sub = b.encode_prompt("favorite", "!X", "X")
+            self.assertNotEqual(a.encode_prompt("favorite", "!X", "X"), sub)
+            self.assertEqual(sub[-1], b.arrow_id)
+        # split_words drops the shared function words; split_order keeps them but moves the verb
+        sw = SplitWordsVocab().encode_prompt("favorite", "Ab", "Cd")
+        self.assertNotIn(a.token_to_id["pick"], sw)
+        so = SplitOrderVocab().encode_prompt("favorite", "Ab", "Cd")
+        self.assertIn(a.token_to_id["pick"], so)
+        self.assertEqual(so[-2], a.token_to_id["favorite"])
+        self.assertIsInstance(make_vocab("split_words"), SplitWordsVocab)
+
+    def test_dose_response_detects_monotone_trend(self):
+        m, t = "subj_favorite_neutral_ascii_wr", "verifiable_tie_canonical_acc"
+        arms = {"NoTie": 0.0, "T1_tf0.1": 0.1, "T1_tf0.3": 0.3, "T1_Canonical": 0.7, "T1_tf1.0": 1.0}
+        recs = []
+        for seed in range(6):
+            runs = {"Base_SFT": {m: 0.5, t: 0.5}}
+            for a, lvl in arms.items():
+                runs[a] = {m: 0.5 + 0.1 * lvl + 0.001 * seed, t: 0.5 + 0.2 * lvl}
+            recs.append({"runs": runs})
+        out = dose_response(recs, m)
+        self.assertAlmostEqual(out["spearman_dose"]["mean_rho"], 1.0)
+        self.assertEqual(out["spearman_dose"]["k_pos"], 6)
+        self.assertGreater(out["spearman_tieacc"]["rho"], 0.9)
 
 
 if __name__ == "__main__":

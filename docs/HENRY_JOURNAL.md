@@ -193,4 +193,4 @@ sont en cours, voir étape suivante) ; pas de correction de multiplicité.
   « Réplication sur graines neuves » + Figure 8 ; l'affirmation « `Harbor$` = signature exacte de l'ordre
   lexicographique » est assortie de sa réserve (confondue avec une règle de longueur) ; `set_valued_v2` requalifié ;
   `OrthRLVR` retiré des recommandations (pas d'effet sur graines neuves) ; tableau `tab:bilan` mis à jour.
-- `README.md` : nouveaux scripts et dossiers `runs/`, commandes de reproduction, suite de tests = 54 tests (vérifié : `Ran 54 tests ... OK`).
+- `README.md` : nouveaux scripts et dossiers `runs/`, commandes de reproduction, suite de tests = 56 tests après ajout de 2 tests (gabarits partiels, dose-réponse) ; `Ran 54 tests ... OK` vérifié avant cet ajout, les 8 tests du module passent.

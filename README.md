@@ -57,7 +57,7 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 ├── src/
 │   ├── cch_lab/                   # Laboratoire PyTorch CPU
 │   └── sorting_is_not_choosing/   # Protocole d'évaluation externe, coûts, checkpoints, stats
-└── tests/                         # Suite unittest (54 tests)
+└── tests/                         # Suite unittest (56 tests)
 ```
 
 ---
@@ -68,7 +68,7 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 # Installation (CPU) : dépendances de base + laboratoire mécaniste (torch CPU, tokenizers<1.0, scikit-learn)
 pip install -e ".[dev,lab]" --extra-index-url https://download.pytorch.org/whl/cpu
 
-# Lancer la suite complète de tests (54 tests, 0 appel réseau)
+# Lancer la suite complète de tests (56 tests, 0 appel réseau)
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v

@@ -368,7 +368,7 @@ Ce que cela change :
 - [`runs/colab_block1/`](../runs/colab_block1) — résultats Bloc 1 sur 5 LLMs ouverts (`block1_report.md`, `block1_summary.json`, JSONL par modèle).
 - [`runs/colab_block2/`](../runs/colab_block2) — résultats Bloc 2 sur 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) + sous-dossier [`autopsy/`](../runs/colab_block2/autopsy) (`autopsy_report.md`, `autopsy_summary.json`, `weight_autopsy.json`, `activation_autopsy.json`, `steering_sweep.json`, et 8 conditions causales Direct-Name complètes ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
 - [`docs/`](../docs) — [`SYNTHESE_ET_ROADMAP.md`](SYNTHESE_ET_ROADMAP.md) (ce document), [`PAPER_DRAFT.md`](PAPER_DRAFT.md), [`AUDIT_AND_HYPOTHESES.md`](AUDIT_AND_HYPOTHESES.md), [`METHODOLOGY.md`](METHODOLOGY.md).
-- [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **54 tests unitaires** (`OK`).
+- [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **56 tests unitaires** (`OK`).
 
 ### Commandes de vérification locale (0 GPU, 0 €)
 ```powershell
