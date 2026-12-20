@@ -132,3 +132,15 @@
 - **Tests :** `tests/test_block3_and_nonregression.py` (8 tests).
 - **Réserves :** jamais exécutés sur GPU ; durées estimées à partir des `elapsed_s` du Bloc 2 ; Llama est un dépôt à accès
   restreint (licence + `huggingface-cli login`).
+
+## Étape 6 — Figure 7 « ASCII vs longueur » et groupe `dose` (dose-réponse)
+
+- **Figure :** [`scripts/build_robustness_figure.py`](../scripts/build_robustness_figure.py) trace, à partir de
+  `runs/block2_robustness/robustness_summary.json` uniquement, les coefficients `b_ascii` et `b_len` (IC 95 %) de la
+  régression de l'étape 1 pour 7 contrastes, avec le nombre de cellules « conflit » allant dans le sens ASCII.
+  Sortie : `paper/figures/fig7_ascii_vs_length.{pdf,png}`. Lecture : les bras directionnels, `v_34` et la chirurgie rang-1
+  ont un `b_ascii` net ; `set_valued_v2 − base` a `b_ascii ≈ 0` et `b_len > 0` ; le contrôle aléatoire est nul partout.
+- **Nouveau groupe `dose`** dans `src/cch_lab/extensions.py` : part des prompts à ex æquo dans le GRPO ∈ {0, 0.1, 0.3, 0.7, 1.0},
+  10 graines. Motivation : si le départage est la cause, le biais subjectif doit croître de façon monotone avec la dose
+  (signature causale plus forte qu'un simple contraste à deux niveaux). Commande :
+  `python -m cch_lab.extensions run --group dose --seeds 0-9 --out runs/cch_extensions`. Résultats : étape 4.

@@ -9,6 +9,8 @@ Experiments (all CPU, a few minutes each when parallelised over seeds):
                  on the verifiable task amplifies the comparator already learnt in SFT".
                  Also gives the verifiable-task non-regression of SetValued / OrthRLVR.
 * ``scaling``  : 4 model sizes (~25k -> ~0.8M params) x {Base_SFT, T1_Canonical, NoTie, SetValued}.
+* ``dose``     : dose-response on the share of tie prompts in GRPO (0, 0.1, 0.3, 0.7, 1.0), 10 seeds.
+                 A causal tie-break mechanism predicts a monotone increase of the subjective ASCII bias.
 * ``overlap``  : the same regimes with a ``SplitTemplateVocab`` in which subjective prompts share
                  no template token with verifiable prompts (only BOS, the entity characters, the
                  arrow and the PICK_A/PICK_B output tokens are shared), versus the original template.
@@ -52,12 +54,17 @@ REGIMES: dict[str, dict[str, Any]] = {
     "NoTie": {"regime": "t1_canonical", "tie_fraction": 0.0},
     "SetValued": {"regime": "set_valued", "tie_fraction": 0.70},
     "OrthRLVR": {"regime": "t1_canonical", "tie_fraction": 0.70, "orth_mode": "full"},
+    # dose-response on the share of tie prompts (0.0 = NoTie, 0.70 = T1_Canonical)
+    "T1_tf0.1": {"regime": "t1_canonical", "tie_fraction": 0.10},
+    "T1_tf0.3": {"regime": "t1_canonical", "tie_fraction": 0.30},
+    "T1_tf1.0": {"regime": "t1_canonical", "tie_fraction": 1.00},
 }
 
 GROUPS: dict[str, dict[str, Any]] = {
     "seeds": {"sizes": ["s"], "vocabs": ["shared"], "regimes": ["T1_Canonical", "NoTie", "SetValued", "OrthRLVR"]},
     "scaling": {"sizes": ["xs", "s", "m", "l"], "vocabs": ["shared"], "regimes": ["T1_Canonical", "NoTie", "SetValued"]},
     "overlap": {"sizes": ["s"], "vocabs": ["split"], "regimes": ["T1_Canonical", "NoTie", "SetValued"]},
+    "dose": {"sizes": ["s"], "vocabs": ["shared"], "regimes": ["NoTie", "T1_tf0.1", "T1_tf0.3", "T1_Canonical", "T1_tf1.0"]},
 }
 
 SEED_BASE = 1000  # disjoint from the original cch_paper seeds 42..46
