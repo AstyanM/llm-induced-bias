@@ -10,7 +10,11 @@ runs/*
 !runs/cch_paper/
 !runs/colab_block1/
 !runs/colab_block2/
+!runs/block2_robustness/
+!runs/cch_extensions/
+!runs/block1_robustness/
 runs/cch_paper/checkpoints/
+runs/cch_extensions/**/checkpoints/
 runs/colab_block2/**/adapter_*/
 runs/colab_block2/**/checkpoint_*/
 paper/*.aux
