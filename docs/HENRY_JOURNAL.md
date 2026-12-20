@@ -144,3 +144,13 @@
   10 graines. Motivation : si le départage est la cause, le biais subjectif doit croître de façon monotone avec la dose
   (signature causale plus forte qu'un simple contraste à deux niveaux). Commande :
   `python -m cch_lab.extensions run --group dose --seeds 0-9 --out runs/cch_extensions`. Résultats : étape 4.
+
+## Étape 7 — Analyse dose-réponse et gabarits à recouvrement partiel (code ; résultats à l'étape 4)
+
+- `dose_response()` dans `src/cch_lab/extensions.py` : pour chaque graine, corrélation de Spearman entre la part d'ex æquo
+  (0 / 0.1 / 0.3 / 0.7 / 1.0) et le gain de biais ASCII subjectif vs `Base_SFT`, résumée entre graines (rho moyen, test
+  de signe, Wilcoxon) ; et corrélation poolée (50 points graine × bras) entre le gain de précision de départage vérifiable
+  et le gain de biais subjectif. Réserve : les 50 points ne sont pas indépendants (5 bras par graine).
+- Groupe `overlap_partial` : deux gabarits intermédiaires pour localiser ce dont le transfert a besoin —
+  `split_words` (même disposition, mots-outils différents ; Jaccard 0.17) et `split_order` (mêmes mots, verbe placé après
+  les options ; Jaccard 0.75). 10 graines × {`Base_SFT`, `T1_Canonical`, `SetValued`}.

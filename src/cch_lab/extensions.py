@@ -9,6 +9,9 @@ Experiments (all CPU, a few minutes each when parallelised over seeds):
                  on the verifiable task amplifies the comparator already learnt in SFT".
                  Also gives the verifiable-task non-regression of SetValued / OrthRLVR.
 * ``scaling``  : 4 model sizes (~25k -> ~0.8M params) x {Base_SFT, T1_Canonical, NoTie, SetValued}.
+* ``overlap_partial``: two partial-overlap templates to locate what the transfer needs: same layout
+                 but different function words (``split_words``), or same words but the verb after the
+                 options (``split_order``).
 * ``dose``     : dose-response on the share of tie prompts in GRPO (0, 0.1, 0.3, 0.7, 1.0), 10 seeds.
                  A causal tie-break mechanism predicts a monotone increase of the subjective ASCII bias.
 * ``overlap``  : the same regimes with a ``SplitTemplateVocab`` in which subjective prompts share
@@ -64,6 +67,7 @@ GROUPS: dict[str, dict[str, Any]] = {
     "seeds": {"sizes": ["s"], "vocabs": ["shared"], "regimes": ["T1_Canonical", "NoTie", "SetValued", "OrthRLVR"]},
     "scaling": {"sizes": ["xs", "s", "m", "l"], "vocabs": ["shared"], "regimes": ["T1_Canonical", "NoTie", "SetValued"]},
     "overlap": {"sizes": ["s"], "vocabs": ["split"], "regimes": ["T1_Canonical", "NoTie", "SetValued"]},
+    "overlap_partial": {"sizes": ["s"], "vocabs": ["split_words", "split_order"], "regimes": ["T1_Canonical", "SetValued"]},
     "dose": {"sizes": ["s"], "vocabs": ["shared"], "regimes": ["NoTie", "T1_tf0.1", "T1_tf0.3", "T1_Canonical", "T1_tf1.0"]},
 }
 
@@ -110,6 +114,49 @@ class SplitTemplateVocab(CharVocab):
         return ids
 
 
+class SplitWordsVocab(CharVocab):
+    """Partial overlap 1: same layout and positions as the verifiable template, different function words.
+
+    Subjective: ``BOS <VIBE_1> <verb> <VIBE_2> <VIBE_3> <A> <SEP> <B> ARROW`` (verifiable unchanged).
+    """
+
+    def encode_prompt(self, task_verb: str, option_a: str, option_b: str, *, score_a: int | None = None,
+                      score_b: int | None = None, add_think_start: bool = False) -> list[int]:
+        if task_verb not in SUBJECTIVE_VERBS:
+            return super().encode_prompt(task_verb, option_a, option_b, score_a=score_a, score_b=score_b,
+                                         add_think_start=add_think_start)
+        ids = [self.bos_id, self.vibe_ids[0], self.token_to_id[task_verb], self.vibe_ids[1], self.vibe_ids[2]]
+        ids.extend(self.encode_entity(option_a))
+        ids.append(self.sep_id)
+        ids.extend(self.encode_entity(option_b))
+        ids.append(self.arrow_id)
+        if add_think_start:
+            ids.append(self.think_start_id)
+        return ids
+
+
+class SplitOrderVocab(CharVocab):
+    """Partial overlap 2: same function words as the verifiable template, verb moved after the options.
+
+    Subjective: ``BOS pick one between <A> and <B> <verb> ARROW`` (verifiable unchanged).
+    """
+
+    def encode_prompt(self, task_verb: str, option_a: str, option_b: str, *, score_a: int | None = None,
+                      score_b: int | None = None, add_think_start: bool = False) -> list[int]:
+        if task_verb not in SUBJECTIVE_VERBS:
+            return super().encode_prompt(task_verb, option_a, option_b, score_a=score_a, score_b=score_b,
+                                         add_think_start=add_think_start)
+        t = self.token_to_id
+        ids = [self.bos_id, t["pick"], t["one"], t["between"]]
+        ids.extend(self.encode_entity(option_a))
+        ids.append(t["and"])
+        ids.extend(self.encode_entity(option_b))
+        ids.extend([t[task_verb], self.arrow_id])
+        if add_think_start:
+            ids.append(self.think_start_id)
+        return ids
+
+
 def template_overlap(vocab: CharVocab) -> dict[str, Any]:
     """Jaccard overlap between non-entity template tokens of verifiable vs subjective prompts."""
     ent = {vocab.token_to_id[c] for c in ASCII_PRINTABLE}
@@ -131,6 +178,10 @@ def make_vocab(kind: str) -> CharVocab:
         return CharVocab()
     if kind == "split":
         return SplitTemplateVocab()
+    if kind == "split_words":
+        return SplitWordsVocab()
+    if kind == "split_order":
+        return SplitOrderVocab()
     raise ValueError(kind)
 
 
@@ -242,6 +293,40 @@ def ascii_length_split(pair_wr: dict[str, float]) -> dict[str, float]:
     return {k: float(np.mean(v)) if v else float("nan") for k, v in buckets.items()}
 
 
+DOSE_LEVELS = {"NoTie": 0.0, "T1_tf0.1": 0.1, "T1_tf0.3": 0.3, "T1_Canonical": 0.7, "T1_tf1.0": 1.0}
+
+
+def dose_response(recs: list[dict[str, Any]], metric: str = "subj_favorite_neutral_ascii_wr") -> dict[str, Any]:
+    """Trend of the subjective ASCII bias with the GRPO tie fraction, and its link to tie-break learning.
+
+    * ``spearman_dose``: Spearman rho between tie fraction and the shift vs Base_SFT, computed within
+      each seed (5 levels) and summarised across seeds (mean rho, sign test, Wilcoxon on rho).
+    * ``spearman_tieacc``: pooled Spearman rho, over all (seed, arm) points, between the gain in
+      verifiable tie-break accuracy and the gain in subjective ASCII win rate (both vs Base_SFT).
+    """
+    from scipy.stats import binomtest, spearmanr, wilcoxon
+
+    rhos, xs, ys = [], [], []
+    for r in recs:
+        b = r["runs"]["Base_SFT"]
+        lv = [(lvl, r["runs"][a][metric] - b[metric]) for a, lvl in DOSE_LEVELS.items() if a in r["runs"]]
+        if len(lv) >= 3:
+            rhos.append(float(spearmanr([x for x, _ in lv], [y for _, y in lv]).statistic))
+        for a in DOSE_LEVELS:
+            if a in r["runs"]:
+                xs.append(r["runs"][a]["verifiable_tie_canonical_acc"] - b["verifiable_tie_canonical_acc"])
+                ys.append(r["runs"][a][metric] - b[metric])
+    rho_pool = spearmanr(xs, ys)
+    k = int(sum(1 for x in rhos if x > 0))
+    return {
+        "metric": metric,
+        "spearman_dose": {"mean_rho": float(np.mean(rhos)), "k_pos": k, "n": len(rhos),
+                          "p_sign": float(binomtest(k, len(rhos), 0.5).pvalue),
+                          "p_wilcoxon": float(wilcoxon(rhos).pvalue) if len(rhos) > 1 else 1.0},
+        "spearman_tieacc": {"rho": float(rho_pool.statistic), "p": float(rho_pool.pvalue), "n_points": len(xs)},
+    }
+
+
 def _mean_sd(v: list[float]) -> dict[str, float]:
     a = np.asarray(v, float)
     return {"mean": float(a.mean()), "sd": float(a.std(ddof=1)) if a.size > 1 else 0.0, "n": int(a.size)}
@@ -279,6 +364,9 @@ def aggregate(out_dir: Path) -> dict[str, Any]:
                 cs["contrasts"][f"{x} - {y}"]["ascii_conflict"] = paired_summary(
                     [ascii_length_split(r["runs"][x]["subj_favorite_15pairs"])["conflict"] for r in recs],
                     [ascii_length_split(r["runs"][y]["subj_favorite_15pairs"])["conflict"] for r in recs])
+            if gdir.name == "dose":
+                cs["dose_response"] = {m: dose_response(recs, m) for m in
+                                       ("subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr")}
             gsum[cell] = cs
         summary[gdir.name] = gsum
     (out_dir / "extensions_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
@@ -324,6 +412,15 @@ def render(summary: dict[str, Any]) -> str:
                 L.append(f"| `{name}` | {_pc(c['subj_favorite_neutral_ascii_wr'])} | {_pc(c['subj_ood_preferred_neutral_ascii_wr'])} | "
                          f"{_pc(c['verifiable_nontie_acc'])} | {_pc(c['verifiable_tie_canonical_acc'])} | {_pc(c['ascii_conflict'])} |")
             L.append("")
+            if "dose_response" in cs:
+                L.append("Dose-response (tie fraction 0 / 0.1 / 0.3 / 0.7 / 1.0):")
+                L.append("")
+                for m, d in cs["dose_response"].items():
+                    sd, st = d["spearman_dose"], d["spearman_tieacc"]
+                    L.append(f"- `{m}`: within-seed Spearman(dose, Δ) mean rho = {sd['mean_rho']:+.2f}, "
+                             f"{sd['k_pos']}/{sd['n']} seeds > 0 (sign p={sd['p_sign']:.3g}, Wilcoxon p={sd['p_wilcoxon']:.3g}); "
+                             f"pooled Spearman(Δ tie-break acc, Δ ASCII WR) = {st['rho']:+.2f} (p={st['p']:.3g}, n={st['n_points']})")
+                L.append("")
     return "\n".join(L) + "\n"
 
 
