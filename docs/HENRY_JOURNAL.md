@@ -358,7 +358,7 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   (`--threads 3`). Changer le nombre de fils change les arrondis flottants, donc le SFT, et l'amplitude de l'effet varie
   d'un facteur 5 d'un jeu de 10 entraînements à l'autre. L'effet existe (positif dans les trois jeux) mais sa taille est
   mal déterminée par 10 graines ; c'est un argument pour toujours comparer au T1 **du même SFT**.
-- **Réserves :** la précision sémantique repose sur 48 paires tenues à l'écart (IC larges) ; `SymSameRoot` est en
+- **Réserves :** la précision sémantique repose sur 16 items seulement (8 combinaisons de racines à forte marge d'utilité non vues ensemble × 2 ordres ; `MARGIN_BINS_TRAIN_ROOTS[3.0]` dans `src/cch_lab/data.py`), d'où des IC larges et des valeurs par pas de 1/16 (correction : une version précédente de ce paragraphe indiquait à tort 48 paires) ; `SymSameRoot` est en
   cours de réplication sur les SFT `--threads 2` de l'étape 14 (groupe `mitigation3`, étape suivante).
 
 ## Étape 16 — Qu'est-ce qui, dans le gabarit, porte le transfert ? (`template_ablation`)
@@ -434,3 +434,28 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   appariées sur les adaptateurs existants (étape 12, non exécutée ici).
 - **Réserves :** l'analogie entre le modèle jouet et Qwen est limitée (pas de prior de pré-entraînement, vocabulaire
   caractère) ; « pas d'effet » à 10 graines veut dire |effet| ≲ 0.02–0.03.
+
+## Étape 20 — Troisième jeu de 10 graines neuves (`rep_seeds`, graines 1010–1019)
+
+- **But :** l'amplitude de l'effet T1 varie fortement d'un jeu d'entraînements à l'autre (étape 15) ; tester l'effet,
+  le contrôle `NoTie` et `SymSameRoot` sur 10 graines jamais utilisées, avec le même protocole (`--threads 2`).
+  Commande : `python -m cch_lab.followups run --group rep_seeds --seeds 10-19 --threads 2` (deux processus de 5 graines).
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupe `rep_seeds` ; contrastes appariés calculés avec
+  `cch_lab.extensions.paired_summary` sur `runs/cch_followups/raw/rep_seeds/*.json`] :
+  - `T1 − SFT` : **+0.094 [+0.059, +0.135]** (`favorite`, 10/10, p_W = 0.002), OOD +0.083 [+0.027, +0.139] ; paires
+    appariées en longueur : `ascii_symbol` +0.112, `symbol_pref` −0.014 [−0.039, +0.004] (toujours purement lexicographique).
+  - `NoTie − SFT` : **+0.039 [+0.008, +0.080]** (8/10, p_W = 0.047), OOD +0.001. Sur ce jeu, le GRPO sans ex æquo a donc
+    un petit effet propre en domaine (non transféré au verbe OOD). `T1 − NoTie` = +0.056 [+0.001, +0.110] (8/10,
+    p_W = 0.064), OOD +0.082 [+0.011, +0.153] : la part attribuable aux ex æquo reste positive mais l'IC frôle 0.
+  - `SymSameRoot − T1` : **−0.122 [−0.175, −0.071]** (0/10 > 0, p_W = 0.002), OOD −0.096 [−0.153, −0.042] ; précision
+    sémantique **+0.000 [−0.069, +0.062]** ; départage vérifiable −0.033 [−0.060, −0.010] (léger coût) ; hors ex æquo +0.010.
+    `SymSameRoot − SFT` = −0.027 [−0.062, +0.009] : le biais revient au niveau du SFT (léger dépassement non significatif).
+  - Remarque : sur ce jeu, T1 coûte beaucoup de précision sémantique par rapport au SFT (−0.169 [−0.225, −0.106]),
+    autant que `SymSameRoot` (−0.169) ; la pénalité n'ajoute pas de coût par rapport à T1, elle ne répare pas celui de T1.
+- **Interprétation :** troisième réplication de l'atténuation `SymSameRoot` (3 jeux de 10 SFT, 30 graines au total), qui
+  supprime le débordement dans tous les cas sans coût sémantique supplémentaire par rapport à T1. L'effet T1 lui-même est
+  ici le plus fort observé dans la branche (+0.094), ce qui confirme une grande variabilité d'un jeu à l'autre (+0.011,
+  +0.055, +0.056, +0.094). La nécessité des ex æquo est un peu nuancée : `NoTie` n'est plus exactement nul (+0.039 en
+  domaine), mais l'effet T1 reste plus grand et seul T1 transfère au verbe OOD.
+- **Réserves :** la précision sémantique repose sur 16 items ; un léger coût sur le départage vérifiable (−0.033)
+  apparaît sur ce jeu, pas sur les deux autres.
