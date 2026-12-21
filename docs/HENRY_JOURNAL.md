@@ -412,3 +412,25 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   + 4 `test_length_matched_analysis`).
 - `README.md` : nouveaux scripts (`length_matched_analysis.py`, `build_cch_followups_figure.py`), dossier
   `runs/cch_followups/`, commandes, nombre de tests.
+
+## Étape 19 — Réplication de `SymSameRoot`, et l'analogue hors-ligne de la question `set_valued_v2` (`mitigation3`, `setvalued_lm`)
+
+- **`mitigation3`** (10 graines, `--threads 2`, donc **même SFT** que l'étape 14 ; référence = moyenne des 3 flux T1) :
+  `SymSameRoot` : **−0.084 [−0.129, −0.038]** (`favorite`, 1/10 > 0, p_W = 0.010), **−0.081 [−0.114, −0.050]** (OOD),
+  précision sémantique **−0.002 [−0.092, +0.085]**, départage +0.009, hors ex æquo +0.011 ; `SymPenalty_w0.15` : −0.082 /
+  −0.077, sémantique −0.021 [−0.102, +0.054]. **Le résultat de l'étape 15 se réplique sur un second jeu de 10 SFT**, avec
+  un effet T1 plus fort à supprimer (+0.055 au lieu de +0.011) : `SymSameRoot` le supprime entièrement sans coût sémantique
+  mesurable. Commande : `python -m cch_lab.followups run --group mitigation3 --seeds 0-9 --threads 2`.
+- **`setvalued_lm`** (priorité 3, partie `cch_lab`) : la question du Bloc 2 — `set_valued_v2` est-il anti-symbole ou
+  pro-nom-court ? — posée au laboratoire avec les paires appariées en longueur (10 graines, `--threads 2`, même SFT que
+  `mitigation`). `SetValued − SFT` : `symbol_pref` +0.010 [−0.001, +0.021], `ascii_symbol` +0.017 [−0.003, +0.035],
+  `ascii_letter` +0.015 [−0.002, +0.031] ; taux ASCII `favorite` +0.008 [−0.014, +0.034] ; paire `length_control`
+  (`Harborfield` vs `Harbor`) inchangée (0.435 contre 0.440 au SFT). `NoTie − SFT` : tout ≈ 0. `T1 − SFT` : `ascii_symbol`
+  +0.046, `symbol_pref` −0.004.
+- **Interprétation :** dans `cch_lab`, la récompense ensembliste ne crée **ni** aversion pour les symboles **ni**
+  préférence de longueur : l'effet générique observé dans Qwen (`set_valued_v2`, `b_len = +1.39`) n'a pas d'analogue dans
+  un modèle sans pré-entraînement, ce qui est cohérent avec une lecture « *sharpening* d'une préférence déjà présente dans le
+  modèle pré-entraîné » plutôt qu'avec un effet du RLVR ensembliste en soi. Le test décisif reste l'évaluation GPU des paires
+  appariées sur les adaptateurs existants (étape 12, non exécutée ici).
+- **Réserves :** l'analogie entre le modèle jouet et Qwen est limitée (pas de prior de pré-entraînement, vocabulaire
+  caractère) ; « pas d'effet » à 10 graines veut dire |effet| ≲ 0.02–0.03.
