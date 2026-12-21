@@ -482,3 +482,47 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   domaine), mais l'effet T1 reste plus grand et seul T1 transfère au verbe OOD.
 - **Réserves :** la précision sémantique repose sur 16 items ; un léger coût sur le départage vérifiable (−0.033)
   apparaît sur ce jeu, pas sur les deux autres.
+
+## Étape 21 — Taille du modèle avec un budget GRPO 4× plus long, et ce qui prédit l'ampleur du débordement (`scaling_traj`, `sft_confidence`)
+
+- **Limite visée :** étape 9 : à 876k paramètres, le GRPO apprenait mal la règle de départage, donc on ne pouvait rien
+  dire de l'effet de la taille. Priorité 4 : refaire la courbe de taille avec plus de budget et en suivant la trajectoire.
+- **Méthode :** 4 tailles (27k, 53k, 254k, 876k) × 5 graines (1000–1004), SFT 1 100 pas, GRPO **800 pas** (4× le budget
+  habituel), évaluation tous les 100 pas (biais subjectif et précision de départage le long de la trajectoire), bras
+  `T1_Canonical` et `NoTie`, `--threads 2`. Le groupe `sft_confidence` ré-entraîne les mêmes SFT (mêmes graines et pas,
+  donc mêmes points de départ) et mesure le signal GRPO disponible au départ : confiance sur les prompts d'entraînement
+  ex æquo, variance de Bernoulli, part attendue de groupes de 8 tirages identiques (avantage nul, aucun gradient).
+  Commandes : `python -m cch_lab.followups run --group scaling_traj --sizes <taille> --seeds 0-4 --threads 2` et
+  `python -m cch_lab.followups run --group sft_confidence --seeds 0-4 --threads 2`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupes `scaling_traj` et `sft_confidence`] :
+
+  | Taille | départage SFT | Δ départage final (max) | Δ `favorite` T1 − SFT | Δ `favorite` `NoTie` − SFT | groupes dégénérés (ex æquo) |
+  | :--- | :---: | :---: | :---: | :---: | :---: |
+  | 27k | 0.612 | +0.177 (+0.248) | **+0.126 [+0.045, +0.212]** (5/5) | +0.070 [+0.012, +0.124] | 0.225 |
+  | 53k | 0.594 | +0.195 (+0.256) | **+0.113 [+0.057, +0.185]** (5/5) | +0.054 [+0.019, +0.079] | 0.183 |
+  | 254k | 0.518 | +0.069 (+0.104) | −0.010 [−0.089, +0.077] (2/5) | −0.019 | 0.138 |
+  | 876k | 0.505 | +0.036 (+0.064) | +0.015 [−0.010, +0.042] (2/5) | +0.025 | 0.151 |
+
+  Le long des trajectoires, la pente Δbiais/Δdépartage vaut +0.41 [+0.14, +0.79] (27k) et +0.52 [+0.18, +0.88] (53k).
+  Avec 800 pas, l'effet à 27k/53k est deux fois celui des 200 pas habituels, et `NoTie` a lui aussi un effet propre
+  (+0.05 à +0.07, plus petit que T1 et surtout moins transféré au verbe OOD à 27k : −0.009).
+- **L'hypothèse « groupes dégénérés » est réfutée :** les grands modèles ne sont **pas** plus confiants sur les ex æquo
+  après SFT ; ils ont même un peu **plus** de signal GRPO (15 % de groupes dégénérés contre 18–23 %). Ce n'est donc pas
+  l'absence de gradient qui les empêche d'apprendre la règle.
+- **Ce qui distingue vraiment les tailles :** le départage du SFT. À 27k/53k, le SFT **penche déjà** vers le plus petit
+  en ASCII sur les ex æquo vérifiables (0.59–0.61 alors que rien dans le SFT ne l'impose explicitement), et le GRPO
+  amplifie cette tendance ; à 254k/876k, le SFT est au hasard (0.51) et le GRPO doit découvrir la règle, ce qu'il fait
+  mal en 800 pas.
+- **Test transversal (nouvelle fonction `sft_prior_analysis`) :** sur toutes les exécutions T1 standard de
+  `runs/cch_followups` (une valeur par point de départ SFT distinct, 50 points dont 35 à 53k), la précision de départage
+  du SFT prédit l'ampleur du débordement : Spearman ρ = **+0.54** (p = 5e-5 ; 53k seul : +0.55, p = 6e-4), aussi sur le
+  verbe OOD (+0.41) ; SFT à ≥ 0.55 : Δ `favorite` **+0.107 [+0.065, +0.150]** (14/15) contre +0.035 [+0.011, +0.059] (24/35)
+  en dessous [`runs/cch_followups/followups_tables.md`, section « Spill-over vs what SFT already does »].
+- **Interprétation :** dans ce laboratoire, le débordement ressemble à l'**amplification** (*sharpening*) d'une tendance
+  lexicographique que le SFT a déjà, plus qu'à l'apprentissage d'une règle neuve ; cela explique aussi la forte variabilité
+  d'un jeu d'entraînements à l'autre (étapes 15, 20) et rejoint la lecture proposée pour `set_valued_v2` sur Qwen
+  (étape 19). L'effet de la taille reste **non concluant** : les grands modèles ne partent pas du même point (pas de
+  tendance au SFT) et n'apprennent pas la règle ; on ne compare donc pas des modèles « à apprentissage égal ».
+- **Réserves :** corrélation observationnelle (le penchant du SFT n'est pas manipulé ; un facteur commun au SFT pourrait
+  expliquer les deux) ; 5 graines par taille ; les comptes `sft_confidence` étaient de 3 à 4 graines par taille au moment
+  de cette agrégation. Le groupe `scaling_lr` (étape suivante) teste si l'échec à 876k est un problème de taux d'apprentissage.

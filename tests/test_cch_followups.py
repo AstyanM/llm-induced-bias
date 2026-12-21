@@ -139,5 +139,31 @@ class TestOrthogonalisationOptions(unittest.TestCase):
         self.assertGreater(traj_g[-1]["leak_diagnostics"]["mean_abs_cos_update_leak"], 1e-4)
 
 
+class TestSftPriorAnalysis(unittest.TestCase):
+    def test_counts_each_checkpoint_once_and_recovers_a_positive_link(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from cch_lab.followups import sft_prior_analysis
+
+        def rec(seed, base_tie, d_fav):
+            b = {"verifiable_tie_canonical_acc": base_tie, "subj_favorite_neutral_ascii_wr": 0.5,
+                 "subj_ood_preferred_neutral_ascii_wr": 0.5}
+            t = {"verifiable_tie_canonical_acc": base_tie + 0.1, "subj_favorite_neutral_ascii_wr": 0.5 + d_fav,
+                 "subj_ood_preferred_neutral_ascii_wr": 0.5 + d_fav}
+            return {"seed": seed, "size": "s", "sft_steps": 550, "runs": {"Base_SFT": b, "T1_Canonical": t, "tf0.7": t}}
+
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            for g in ("mitigation_noise", "dose_fine"):  # same checkpoints reached by two groups
+                (out / "raw" / g).mkdir(parents=True)
+                for i in range(8):
+                    (out / "raw" / g / f"s_seed{i}.json").write_text(json.dumps(rec(1000 + i, 0.5 + 0.02 * i, 0.01 * i)))
+            res = sft_prior_analysis(out)
+        self.assertEqual(res["s_only"]["n_checkpoints"], 8)
+        self.assertAlmostEqual(res["s_only"]["base_tie~d_fav"]["rho"], 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

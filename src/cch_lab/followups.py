@@ -553,6 +553,51 @@ def ablation_vs_shared(out_dir: Path) -> dict[str, Any]:
     return out
 
 
+# Groups whose T1 arm is the standard T1_Canonical (tie fraction 0.7, GRPO seed s+100), and the arm name to read.
+SFT_PRIOR_SOURCES = (("mitigation_noise", "T1_Canonical"), ("setvalued_lm", "T1_Canonical"), ("dose_fine", "tf0.7"),
+                     ("rep_seeds", "T1_Canonical"), ("mitigation2", "T1_Canonical"), ("scaling_traj", "T1_Canonical"))
+
+
+def sft_prior_analysis(out_dir: Path) -> dict[str, Any]:
+    """Does the size of the spill-over depend on what SFT already does on verifiable ties?
+
+    One point per distinct SFT checkpoint (seed, size, SFT steps, --threads group); the same checkpoint reached by
+    several groups is counted once. x = Base_SFT lex-min accuracy on verifiable ties (0.5 = no tie-break rule yet);
+    y = T1 gain in subjective ASCII win rate; also the T1 gain in tie accuracy. Spearman correlations, all sizes and
+    53k only. Purely observational (the SFT prior is not manipulated).
+    """
+    from scipy.stats import spearmanr
+
+    raw = out_dir / "raw"
+    pts: dict[tuple, dict[str, Any]] = {}
+    for g, arm in SFT_PRIOR_SOURCES:
+        for p in sorted((raw / g).glob("*.json")) if (raw / g).exists() else []:
+            r = json.loads(p.read_text(encoding="utf-8"))
+            if arm not in r["runs"]:
+                continue
+            b, t = r["runs"]["Base_SFT"], r["runs"][arm]
+            key = (r["seed"], r["size"], r["sft_steps"], g == "mitigation2")  # mitigation2 used --threads 1
+            pts[key] = {"size": r["size"], "base_tie": b["verifiable_tie_canonical_acc"],
+                        "d_fav": t["subj_favorite_neutral_ascii_wr"] - b["subj_favorite_neutral_ascii_wr"],
+                        "d_ood": t["subj_ood_preferred_neutral_ascii_wr"] - b["subj_ood_preferred_neutral_ascii_wr"],
+                        "d_tie": t["verifiable_tie_canonical_acc"] - b["verifiable_tie_canonical_acc"]}
+    out: dict[str, Any] = {}
+    for label, sel in (("all_sizes", lambda q: True), ("s_only", lambda q: q["size"] == "s")):
+        P = [q for q in pts.values() if sel(q)]
+        if len(P) < 6:
+            continue
+        res: dict[str, Any] = {"n_checkpoints": len(P)}
+        for xk, yk in (("base_tie", "d_fav"), ("base_tie", "d_ood"), ("base_tie", "d_tie"), ("d_tie", "d_fav")):
+            rho, pv = spearmanr([q[xk] for q in P], [q[yk] for q in P])
+            res[f"{xk}~{yk}"] = {"rho": float(rho), "p": float(pv)}
+        hi = [q["d_fav"] for q in P if q["base_tie"] >= 0.55]
+        lo = [q["d_fav"] for q in P if q["base_tie"] < 0.55]
+        res["d_fav_base_tie_ge_0.55"] = _mean_ci(hi) if len(hi) >= 2 else None
+        res["d_fav_base_tie_lt_0.55"] = _mean_ci(lo) if len(lo) >= 2 else None
+        out[label] = res
+    return out
+
+
 def aggregate(out_dir: Path) -> dict[str, Any]:
     summary: dict[str, Any] = {}
     for gdir in sorted(p for p in (out_dir / "raw").iterdir() if p.is_dir()):
@@ -565,6 +610,9 @@ def aggregate(out_dir: Path) -> dict[str, Any]:
     abl = ablation_vs_shared(out_dir)
     if abl:
         summary["ablation_vs_shared"] = abl
+    prior = sft_prior_analysis(out_dir)
+    if prior:
+        summary["sft_prior"] = prior
     (out_dir / "followups_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     (out_dir / "followups_tables.md").write_text(render(summary), encoding="utf-8")
     return summary
@@ -586,7 +634,7 @@ def render(summary: dict[str, Any]) -> str:
          "preference on symbol pairs, `ascii_letter` = same on letter-only pairs.", ""]
     pooled = summary.get("vs_pooled_T1", {})
     for group, gs in summary.items():
-        if group in ("vs_pooled_T1", "ablation_vs_shared"):
+        if group in ("vs_pooled_T1", "ablation_vs_shared", "sft_prior"):
             continue
         L += [f"## Group `{group}`", ""]
         for size, cs in gs.items():
@@ -681,6 +729,16 @@ def render(summary: dict[str, Any]) -> str:
         for kind, c in abl.items():
             L.append(f"| `{kind}` | " + " | ".join(_f(c[k]) for k in (
                 "subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_tie_canonical_acc")) + " |")
+        L.append("")
+    prior = summary.get("sft_prior", {})
+    if prior:
+        L += ["## Spill-over vs what SFT already does on verifiable ties (one point per distinct SFT checkpoint)", "",
+              "| Set | n | ρ(base tie acc, Δfav) | ρ(base tie, ΔOOD) | ρ(base tie, Δtie) | ρ(Δtie, Δfav) | Δfav if base tie ≥ 0.55 | Δfav if < 0.55 |",
+              "|---|---|---|---|---|---|---|---|"]
+        for lab, r in prior.items():
+            cells = [f"{r[k]['rho']:+.2f} (p={r[k]['p']:.3g})" for k in ("base_tie~d_fav", "base_tie~d_ood", "base_tie~d_tie", "d_tie~d_fav")]
+            hi, lo = r["d_fav_base_tie_ge_0.55"], r["d_fav_base_tie_lt_0.55"]
+            L.append(f"| {lab} | {r['n_checkpoints']} | " + " | ".join(cells) + f" | {_f(hi) if hi else '–'} | {_f(lo) if lo else '–'} |")
         L.append("")
     return "\n".join(L) + "\n"
 

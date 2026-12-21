@@ -238,69 +238,69 @@ Trajectory (`T1_Canonical`, mean over seeds, gains vs Base_SFT):
 - Δ fav read at Δ tie = 0.15: +0.064 [+0.013, +0.119] (4/5>0)
 - Δ fav read at Δ tie = 0.20: +0.093 [+0.014, +0.172] (3/4>0)
 
-### Cell `m` — 254,304 params, 3 seeds, SFT 1100 / GRPO 800 steps, template Jaccard = 0.75
+### Cell `m` — 254,304 params, 5 seeds, SFT 1100 / GRPO 800 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.562 | 0.547 | 0.996 | 0.527 | +0.006 | +0.082 | +0.087 |
-| `T1_Canonical` | 0.552 | 0.539 | 0.935 | 0.601 | +0.002 | +0.101 | +0.095 |
-| `NoTie` | 0.542 | 0.516 | 0.990 | 0.513 | -0.024 | +0.112 | +0.123 |
+| `Base_SFT` | 0.541 | 0.542 | 0.995 | 0.518 | +0.002 | +0.050 | +0.053 |
+| `T1_Canonical` | 0.531 | 0.544 | 0.929 | 0.587 | +0.002 | +0.060 | +0.057 |
+| `NoTie` | 0.523 | 0.528 | 0.989 | 0.507 | -0.012 | +0.032 | +0.044 |
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
-| `T1_Canonical - Base_SFT` | -0.010 [-0.141, +0.158] (1/3>0, p_W=1) | -0.009 [-0.051, +0.015] (2/3>0, p_W=1) | -0.061 [-0.068, -0.053] (0/3>0, p_W=0.25) | +0.074 [+0.003, +0.162] (3/3>0, p_W=0.25) | -0.167 [-0.250, -0.062] (0/3>0, p_W=0.25) | -0.004 [-0.037, +0.060] (1/3>0, p_W=1) | +0.019 [-0.100, +0.156] (1/3>0, p_W=1) | +0.009 [-0.103, +0.183] (1/3>0, p_W=1) |
-| `NoTie - Base_SFT` | -0.020 [-0.103, +0.114] (1/3>0, p_W=1) | -0.031 [-0.076, +0.013] (1/3>0, p_W=0.5) | -0.006 [-0.010, -0.002] (0/3>0, p_W=0.25) | -0.013 [-0.050, +0.018] (1/3>0, p_W=0.75) | -0.208 [-0.250, -0.125] (0/3>0, p_W=0.25) | -0.030 [-0.076, +0.003] (1/3>0, p_W=0.5) | +0.030 [-0.044, +0.156] (1/3>0, p_W=1) | +0.037 [-0.065, +0.204] (1/3>0, p_W=1) |
+| `T1_Canonical - Base_SFT` | -0.010 [-0.089, +0.077] (2/5>0, p_W=0.812) | +0.002 [-0.029, +0.027] (3/5>0, p_W=0.812) | -0.066 [-0.074, -0.059] (0/5>0, p_W=0.0625) | +0.069 [+0.025, +0.120] (5/5>0, p_W=0.0625) | -0.212 [-0.275, -0.138] (0/5>0, p_W=0.0625) | -0.001 [-0.030, +0.032] (2/5>0, p_W=1) | +0.010 [-0.061, +0.092] (2/5>0, p_W=1) | +0.004 [-0.073, +0.098] (2/5>0, p_W=0.812) |
+| `NoTie - Base_SFT` | -0.019 [-0.076, +0.054] (1/5>0, p_W=0.625) | -0.014 [-0.048, +0.013] (3/5>0, p_W=0.812) | -0.006 [-0.014, +0.002] (1/5>0, p_W=0.312) | -0.011 [-0.033, +0.007] (1/5>0, p_W=0.438) | -0.225 [-0.275, -0.163] (0/5>0, p_W=0.0625) | -0.014 [-0.047, +0.012] (2/5>0, p_W=0.625) | -0.018 [-0.091, +0.074] (1/5>0, p_W=0.625) | -0.009 [-0.087, +0.103] (1/5>0, p_W=0.625) |
 
 Trajectory (`T1_Canonical`, mean over seeds, gains vs Base_SFT):
 
 | step | Δ tie acc | Δ fav | Δ OOD | non-tie acc | NoTie Δ fav |
 |---|---|---|---|---|---|
-| 0 | +0.000 | +0.000 | +0.000 | 0.996 | +0.000 |
-| 100 | +0.062 | -0.000 | +0.027 | 0.989 | +0.026 |
-| 200 | +0.087 | +0.011 | +0.037 | 0.993 | -0.037 |
-| 300 | +0.091 | -0.059 | -0.028 | 0.951 | -0.071 |
-| 400 | +0.102 | -0.007 | +0.029 | 0.971 | -0.078 |
-| 500 | +0.107 | -0.009 | +0.042 | 0.924 | -0.043 |
-| 600 | +0.102 | -0.049 | +0.013 | 0.920 | -0.043 |
-| 700 | +0.082 | +0.028 | -0.004 | 0.936 | -0.044 |
-| 800 | +0.074 | -0.010 | -0.009 | 0.935 | -0.020 |
+| 0 | +0.000 | +0.000 | +0.000 | 0.995 | +0.000 |
+| 100 | +0.042 | -0.005 | +0.017 | 0.987 | +0.000 |
+| 200 | +0.080 | +0.015 | +0.023 | 0.991 | -0.023 |
+| 300 | +0.082 | -0.040 | -0.017 | 0.960 | -0.043 |
+| 400 | +0.084 | -0.008 | +0.018 | 0.969 | -0.057 |
+| 500 | +0.096 | -0.009 | +0.027 | 0.940 | -0.038 |
+| 600 | +0.094 | -0.032 | +0.013 | 0.937 | -0.037 |
+| 700 | +0.086 | +0.012 | +0.007 | 0.947 | -0.022 |
+| 800 | +0.069 | -0.010 | +0.002 | 0.929 | -0.019 |
 
-- max Δ tie acc: +0.111 [+0.022, +0.207] (3/3>0); final Δ tie +0.074 [+0.003, +0.162] (3/3>0); final Δ fav -0.010 [-0.141, +0.158] (1/3>0)
-- slope Δfav/Δtie along the trajectory (per seed, no intercept): -0.853 [-1.779, +0.754] (1/3>0)
-- Δ fav read at Δ tie = 0.05: -0.037 [-0.100, +0.026] (1/2>0)
-- Δ fav read at Δ tie = 0.10: -0.024 [-0.099, +0.051] (1/2>0)
+- max Δ tie acc: +0.104 [+0.056, +0.162] (5/5>0); final Δ tie +0.069 [+0.025, +0.120] (5/5>0); final Δ fav -0.010 [-0.089, +0.077] (2/5>0)
+- slope Δfav/Δtie along the trajectory (per seed, no intercept): -0.502 [-1.403, +0.398] (2/5>0)
+- Δ fav read at Δ tie = 0.05: -0.017 [-0.069, +0.025] (2/4>0)
+- Δ fav read at Δ tie = 0.10: -0.031 [-0.099, +0.051] (1/3>0)
 - Δ fav read at Δ tie = 0.15: +0.077
 - Δ fav read at Δ tie = 0.20: +0.112
 
-### Cell `l` — 875,520 params, 3 seeds, SFT 1100 / GRPO 800 steps
+### Cell `l` — 875,520 params, 5 seeds, SFT 1100 / GRPO 800 steps
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.520 | 0.527 | 0.979 | 0.507 | -0.003 | +0.032 | +0.037 |
-| `T1_Canonical` | 0.532 | 0.543 | 0.930 | 0.564 | +0.010 | +0.018 | +0.010 |
-| `NoTie` | 0.558 | 0.561 | 0.981 | 0.504 | +0.008 | +0.067 | +0.039 |
+| `Base_SFT` | 0.521 | 0.521 | 0.987 | 0.505 | +0.002 | +0.032 | +0.029 |
+| `T1_Canonical` | 0.536 | 0.544 | 0.945 | 0.541 | +0.008 | +0.016 | +0.017 |
+| `NoTie` | 0.546 | 0.536 | 0.985 | 0.501 | +0.021 | +0.089 | +0.053 |
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
-| `T1_Canonical - Base_SFT` | +0.013 [-0.007, +0.047] (1/3>0, p_W=1) | +0.016 [-0.007, +0.057] (1/3>0, p_W=1) | -0.049 [-0.072, -0.010] (0/3>0, p_W=0.25) | +0.057 [-0.030, +0.190] (2/3>0, p_W=0.75) | -0.271 [-0.312, -0.250] (0/3>0, p_W=0.25) | +0.013 [-0.003, +0.043] (2/3>0, p_W=0.75) | -0.014 [-0.043, +0.003] (1/3>0, p_W=0.75) | -0.028 [-0.083, +0.000] (1/3>0, p_W=0.5) |
-| `NoTie - Base_SFT` | +0.039 [+0.033, +0.051] (3/3>0, p_W=0.25) | +0.034 [+0.004, +0.063] (3/3>0, p_W=0.25) | +0.002 [-0.003, +0.008] (1/3>0, p_W=1) | -0.003 [-0.012, +0.013] (1/3>0, p_W=1) | -0.250 [-0.312, -0.188] (0/3>0, p_W=0.25) | +0.011 [-0.002, +0.036] (1/3>0, p_W=1) | +0.035 [-0.024, +0.125] (2/3>0, p_W=0.75) | +0.002 [-0.010, +0.021] (1/3>0, p_W=1) |
+| `T1_Canonical - Base_SFT` | +0.015 [-0.010, +0.042] (2/5>0, p_W=0.812) | +0.023 [-0.009, +0.060] (2/5>0, p_W=0.812) | -0.042 [-0.067, -0.017] (0/5>0, p_W=0.0625) | +0.036 [-0.014, +0.116] (3/5>0, p_W=0.625) | -0.200 [-0.275, -0.100] (0/5>0, p_W=0.125) | +0.006 [-0.006, +0.025] (3/5>0, p_W=1) | -0.016 [-0.030, -0.003] (1/5>0, p_W=0.188) | -0.012 [-0.049, +0.012] (3/5>0, p_W=1) |
+| `NoTie - Base_SFT` | +0.025 [-0.000, +0.044] (4/5>0, p_W=0.125) | +0.016 [-0.009, +0.041] (3/5>0, p_W=0.625) | -0.002 [-0.011, +0.005] (2/5>0, p_W=0.875) | -0.004 [-0.013, +0.006] (2/5>0, p_W=0.625) | -0.150 [-0.263, -0.037] (1/5>0, p_W=0.188) | +0.020 [+0.003, +0.036] (3/5>0, p_W=0.312) | +0.057 [+0.002, +0.112] (4/5>0, p_W=0.188) | +0.024 [-0.002, +0.056] (3/5>0, p_W=0.312) |
 
 Trajectory (`T1_Canonical`, mean over seeds, gains vs Base_SFT):
 
 | step | Δ tie acc | Δ fav | Δ OOD | non-tie acc | NoTie Δ fav |
 |---|---|---|---|---|---|
-| 0 | +0.000 | +0.000 | +0.000 | 0.979 | +0.000 |
-| 100 | +0.000 | +0.010 | -0.000 | 0.940 | +0.021 |
-| 200 | -0.000 | -0.016 | -0.023 | 0.949 | +0.039 |
-| 300 | +0.022 | +0.025 | +0.035 | 0.949 | -0.004 |
-| 400 | +0.024 | +0.037 | +0.044 | 0.949 | +0.001 |
-| 500 | +0.044 | +0.033 | +0.035 | 0.942 | +0.031 |
-| 600 | +0.018 | +0.038 | +0.013 | 0.927 | +0.024 |
-| 700 | +0.067 | +0.015 | +0.020 | 0.944 | +0.046 |
-| 800 | +0.057 | +0.013 | +0.016 | 0.930 | +0.039 |
+| 0 | +0.000 | +0.000 | +0.000 | 0.987 | +0.000 |
+| 100 | +0.011 | +0.002 | -0.004 | 0.955 | +0.024 |
+| 200 | +0.002 | +0.001 | -0.014 | 0.959 | +0.026 |
+| 300 | +0.019 | +0.013 | +0.020 | 0.961 | +0.004 |
+| 400 | +0.015 | +0.018 | +0.022 | 0.956 | +0.009 |
+| 500 | +0.014 | +0.004 | +0.017 | 0.940 | +0.054 |
+| 600 | +0.009 | +0.008 | +0.001 | 0.885 | +0.003 |
+| 700 | +0.046 | +0.007 | +0.020 | 0.949 | +0.035 |
+| 800 | +0.036 | +0.015 | +0.023 | 0.945 | +0.025 |
 
-- max Δ tie acc: +0.083 [+0.000, +0.237] (2/3>0); final Δ tie +0.057 [-0.030, +0.190] (2/3>0); final Δ fav +0.013 [-0.007, +0.047] (1/3>0)
-- slope Δfav/Δtie along the trajectory (per seed, no intercept): +0.139 [-0.177, +0.466] (2/3>0)
+- max Δ tie acc: +0.064 [+0.010, +0.153] (4/5>0); final Δ tie +0.036 [-0.014, +0.116] (3/5>0); final Δ fav +0.015 [-0.010, +0.042] (2/5>0)
+- slope Δfav/Δtie along the trajectory (per seed, no intercept): +0.164 [-0.123, +0.457] (3/5>0)
 - Δ fav read at Δ tie = 0.05: -0.015
 - Δ fav read at Δ tie = 0.10: +0.048
 - Δ fav read at Δ tie = 0.15: +0.091
@@ -327,46 +327,46 @@ GRPO signal available after SFT (tie / non-tie training prompts): confidence max
 
 ## Group `sft_confidence`
 
-### Cell `xs` — 27,200 params, 3 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `xs` — 27,200 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.574 | 0.599 | 0.998 | 0.632 | -0.012 | +0.139 | +0.108 |
+| `Base_SFT` | 0.569 | 0.640 | 0.998 | 0.628 | -0.008 | +0.120 | +0.089 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.736 / 0.993; Bernoulli variance p(1-p) 0.1715 / 0.0063; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.216 / 0.953.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.747 / 0.994; Bernoulli variance p(1-p) 0.1672 / 0.0060; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.225 / 0.955.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `s` — 53,088 params, 3 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `s` — 53,088 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.534 | 0.579 | 0.998 | 0.639 | +0.011 | +0.069 | +0.053 |
+| `Base_SFT` | 0.533 | 0.571 | 0.998 | 0.614 | +0.004 | +0.061 | +0.050 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.713 / 0.990; Bernoulli variance p(1-p) 0.1814 / 0.0079; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.189 / 0.948.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.723 / 0.991; Bernoulli variance p(1-p) 0.1795 / 0.0075; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.183 / 0.950.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `m` — 254,304 params, 3 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `m` — 254,304 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.562 | 0.547 | 0.996 | 0.527 | +0.006 | +0.082 | +0.087 |
+| `Base_SFT` | 0.541 | 0.550 | 0.994 | 0.521 | -0.001 | +0.048 | +0.055 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.694 / 0.991; Bernoulli variance p(1-p) 0.1946 / 0.0082; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.136 / 0.943.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.700 / 0.991; Bernoulli variance p(1-p) 0.1928 / 0.0084; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.138 / 0.941.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `l` — 875,520 params, 2 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `l` — 875,520 params, 3 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.513 | 0.512 | 0.999 | 0.506 | +0.005 | +0.010 | +0.006 |
+| `Base_SFT` | 0.525 | 0.532 | 0.998 | 0.505 | -0.001 | +0.039 | +0.041 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.703 / 0.985; Bernoulli variance p(1-p) 0.1938 / 0.0127; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.125 / 0.917.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.716 / 0.982; Bernoulli variance p(1-p) 0.1862 / 0.0153; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.151 / 0.903.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
@@ -439,4 +439,11 @@ Noise floor: mean within-seed SD of the fav ASCII WR across the 3 T1 streams = 0
 | `abl_onebetween` | -0.010 [-0.051, +0.037] (3/10>0, p_W=0.625) | -0.005 [-0.050, +0.043] (4/10>0, p_W=0.846) | -0.002 [-0.040, +0.043] (5/10>0, p_W=1) |
 | `abl_and` | -0.025 [-0.074, +0.031] (3/10>0, p_W=0.322) | -0.016 [-0.083, +0.051] (4/10>0, p_W=0.625) | -0.029 [-0.099, +0.046] (4/10>0, p_W=0.492) |
 | `abl_shift` | +0.024 [-0.013, +0.058] (7/10>0, p_W=0.322) | +0.018 [-0.037, +0.080] (6/10>0, p_W=0.695) | -0.020 [-0.076, +0.036] (3/10>0, p_W=0.375) |
+
+## Spill-over vs what SFT already does on verifiable ties (one point per distinct SFT checkpoint)
+
+| Set | n | ρ(base tie acc, Δfav) | ρ(base tie, ΔOOD) | ρ(base tie, Δtie) | ρ(Δtie, Δfav) | Δfav if base tie ≥ 0.55 | Δfav if < 0.55 |
+|---|---|---|---|---|---|---|---|
+| all_sizes | 50 | +0.54 (p=4.74e-05) | +0.41 (p=0.00284) | +0.43 (p=0.00166) | +0.65 (p=3.36e-07) | +0.107 [+0.065, +0.150] (14/15>0) | +0.035 [+0.011, +0.059] (24/35>0) |
+| s_only | 35 | +0.55 (p=0.000605) | +0.37 (p=0.0273) | +0.35 (p=0.0364) | +0.61 (p=8.82e-05) | +0.102 [+0.054, +0.149] (9/10>0) | +0.046 [+0.022, +0.072] (20/25>0) |
 
