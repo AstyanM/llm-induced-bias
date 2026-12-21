@@ -363,8 +363,31 @@ def train_grpo(
     tie_fraction: float = 0.70,
     seed: int = 42,
     eval_every: int = 40,
+    orth_target: str = "grad",
+    leak_batch_size: int = 48,
+    leak_n_batches: int = 1,
+    track_leak: bool = False,
 ) -> tuple[CausalTransformer, list[dict[str, Any]]]:
-    """Stage-2 GRPO/RLVR training from a shared SFT checkpoint across all regimes & mitigations."""
+    """Stage-2 GRPO/RLVR training from a shared SFT checkpoint across all regimes & mitigations.
+
+    Orthogonalisation options (only used when ``orth_mode != "none"``; defaults reproduce the original
+    OrthRLVR exactly):
+
+    * ``orth_target="grad"``: project the clipped *gradient* orthogonal to the leak directions, then let
+      AdamW rescale it per coordinate (original behaviour; the resulting parameter update is in general
+      **not** orthogonal to the leak directions).
+    * ``orth_target="update"``: let AdamW compute its step, then project the *actual parameter update*
+      ``delta = theta_new - theta_old`` orthogonal to the leak directions, so that the first-order change
+      of the leak objective on the probe batch is exactly zero at every step.
+    * ``leak_batch_size`` / ``leak_n_batches``: size and number of independent probe batches used to
+      estimate the ASCII leak gradient (each batch adds one direction to the projected subspace, plus
+      one position direction from the first batch).
+
+    ``track_leak=True`` (also implied by ``orth_mode != "none"``) records per-step diagnostics in the final
+    trajectory entry: mean cosine between the main gradient and the ASCII leak gradient, mean cosine
+    between the *applied update* and that gradient, and the cumulated first-order prediction
+    ``sum_t <delta_t, g_ascii_t>`` of the change in the mean signed ASCII logit difference on probe batches.
+    """
     torch.manual_seed(seed)
     rng = random.Random(seed + 777)
 
@@ -383,6 +406,9 @@ def train_grpo(
     # Initial step 0 evaluation
     init_eval = evaluate_model_suite(model, vocab, suite)
     trajectory.append({"step": 0, "grad_cos_before": 0.0, "grad_cos_after": 0.0, **init_eval})
+    leak_stats: dict[str, list[float]] = {"cos_grad": [], "cos_update": [], "first_order": []}
+    # Track-only mode must not perturb the training batch stream: use a separate probe RNG.
+    probe_rng = rng if orth_mode != "none" else random.Random(seed + 4242)
 
     for step in range(1, steps + 1):
         model.train()
@@ -454,10 +480,17 @@ def train_grpo(
             loss_sw = F.mse_loss(p_ab[:, 0], p_ba[:, 1])
             total_loss = total_loss + sym_weight * (loss_u + loss_sw)
 
-        if orth_mode != "none":
+        if orth_mode != "none" or track_leak:
             # Compute leak gradients first on synthetic TRAIN_ROOTS before backward on main loss
-            g_ascii, g_pos = compute_leak_gradients(model, vocab, rng, batch_size=48, orth_mode=orth_mode)
-            if orth_mode == "attn":
+            mode_for_params = orth_mode if orth_mode != "none" else "full"
+            leak_dirs: list[torch.Tensor] = []
+            for k in range(max(1, leak_n_batches)):
+                g_ascii_k, g_pos_k = compute_leak_gradients(model, vocab, probe_rng, batch_size=leak_batch_size, orth_mode=mode_for_params)
+                leak_dirs.append(g_ascii_k)
+                if k == 0:
+                    g_ascii, g_pos = g_ascii_k, g_pos_k
+            g_ascii_mean = torch.stack(leak_dirs).mean(dim=0)
+            if mode_for_params == "attn":
                 active_params = [
                     p for n, p in model.named_parameters() if p.requires_grad and ("attn" in n or "lm_head" in n)
                 ]
@@ -469,9 +502,29 @@ def train_grpo(
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
 
             g_main = _flatten_grads(active_params)
-            g_proj, cos_before, cos_after = orthogonalize_gradient_vector(g_main, [g_ascii, g_pos])
-            _assign_flat_grad(active_params, g_proj)
+            theta_old = torch.cat([p.detach().reshape(-1) for p in active_params]).clone()
+            basis_vecs = leak_dirs + [g_pos]
+            if orth_mode != "none" and orth_target == "grad":
+                g_proj, cos_before, cos_after = orthogonalize_gradient_vector(g_main, basis_vecs)
+                _assign_flat_grad(active_params, g_proj)
+            else:
+                _, cos_before, cos_after = orthogonalize_gradient_vector(g_main, basis_vecs)
             opt.step()
+            if orth_mode != "none" and orth_target == "update":
+                with torch.no_grad():
+                    theta_new = torch.cat([p.detach().reshape(-1) for p in active_params])
+                    d_proj, _, _ = orthogonalize_gradient_vector(theta_new - theta_old, basis_vecs)
+                    off = 0
+                    for p in active_params:
+                        n_el = p.numel()
+                        p.copy_((theta_old[off : off + n_el] + d_proj[off : off + n_el]).view_as(p))
+                        off += n_el
+            with torch.no_grad():
+                delta = torch.cat([p.detach().reshape(-1) for p in active_params]) - theta_old
+                gn = torch.norm(g_ascii_mean) + 1e-12
+                leak_stats["cos_grad"].append(float(torch.dot(g_main, g_ascii_mean) / ((torch.norm(g_main) + 1e-12) * gn)))
+                leak_stats["cos_update"].append(float(torch.dot(delta, g_ascii_mean) / ((torch.norm(delta) + 1e-12) * gn)))
+                leak_stats["first_order"].append(float(torch.dot(delta, g_ascii_mean)))
         else:
             cos_before, cos_after = 0.0, 0.0
             opt.zero_grad()
@@ -490,6 +543,14 @@ def train_grpo(
                 }
             )
 
+    if leak_stats["cos_grad"]:
+        trajectory[-1]["leak_diagnostics"] = {
+            "mean_cos_grad_leak": float(np.mean(leak_stats["cos_grad"])),
+            "mean_cos_update_leak": float(np.mean(leak_stats["cos_update"])),
+            "mean_abs_cos_update_leak": float(np.mean(np.abs(leak_stats["cos_update"]))),
+            "cum_first_order_leak": float(np.sum(leak_stats["first_order"])),
+            "n_steps": len(leak_stats["cos_grad"]),
+        }
     model.eval()
     return model, trajectory
 

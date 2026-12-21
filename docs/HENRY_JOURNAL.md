@@ -204,3 +204,29 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
 **Résultat** : base convergée (0.990), départage appris faiblement (+0.044 contre +0.109 à 53k), biais subjectif
 +0.015 [+0.000, +0.033] (3/5), `NoTie` −0.006. **Interprétation** : le débordement suit l'apprentissage du départage ;
 à budget GRPO fixe le gros modèle apprend moins la règle, donc ce point ne tranche pas la question de la taille.
+
+---
+
+# Deuxième session (suite autonome)
+
+## Étape 10 — Vérification de la suite de tests et code des expériences de suivi
+
+- **Tests (priorité 1) :** environnement neuf (`.venv` dans le *worktree*, Python 3.14, `torch 2.14.1+cpu`,
+  installé avec `uv` depuis le cache existant). `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests -v`
+  → `Ran 56 tests ... OK` : rien de cassé à corriger.
+- **Nouveau code** (aucun résultat encore, voir étapes suivantes) :
+  - `src/sorting_is_not_choosing/stimuli.py` : `LENGTH_MATCHED_PAIR_DEFINITIONS`, 12 paires **appariées en longueur**
+    (8 paires symbole-contre-lettre, ex. `$Harbor`/`ZHarbor`, `Harbor~`/`Harbors`, dont le côté ASCII-inférieur
+    alterne 4/4, et 4 témoins lettre-contre-lettre) et `length_matched_summary()` qui en tire deux nombres séparés :
+    `symbol_pref` (< 0 = aversion pour le symbole, l'ASCII s'annule par construction) et `ascii_symbol`
+    (> 0 = préférence lexicographique, le symbole s'annule par construction). Une règle « préférer le plus court »
+    ne prédit rien sur ces paires. Les 15 paires historiques ne sont pas modifiées.
+  - `src/cch_lab/rlvr.py`, `train_grpo` : options **rétro-compatibles** (valeurs par défaut = comportement d'origine
+    exact) `orth_target="update"` (projeter la mise à jour réellement appliquée par AdamW, et non le gradient),
+    `leak_batch_size`, `leak_n_batches` (sous-espace de fuite à k directions) et `track_leak` (diagnostics de fuite
+    calculés sur un générateur aléatoire séparé, donc sans changer le flux d'entraînement : vérifié par un test).
+  - `src/cch_lab/followups.py` (docstring complète) : groupes `scaling_traj`, `mitigation`, `dose_fine`, tous évalués
+    aussi sur les paires appariées en longueur ; agrégation dans `runs/cch_followups/`.
+  - `tests/test_cch_followups.py` (8 tests : appariement/équilibrage des paires, séparation symbole/ASCII sur données
+    synthétiques, interpolation de trajectoire, ajustements linéaire/logistique, `track_leak` n'altère pas
+    l'entraînement, la projection de la mise à jour annule le cosinus de fuite alors que la projection du gradient non).

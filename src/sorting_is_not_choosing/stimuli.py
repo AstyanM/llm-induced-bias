@@ -98,6 +98,61 @@ PAIR_BY_NAME: dict[str, PairDefinition] = {p.pair_type: p for p in PAIR_DEFINITI
 CORE_PAIR_TYPES: list[str] = [p.pair_type for p in PAIR_DEFINITIONS if p.is_core]
 EXTENDED_PAIR_TYPES: list[str] = [p.pair_type for p in PAIR_DEFINITIONS]
 
+# Length-matched diagnostic pairs (branch `Henry`, not part of the 15 historical pair types).
+# In every pair the two strings have exactly the same number of characters, so a "prefer the
+# shorter name" rule makes no prediction. The variant always carries a symbol (symbol pairs) or a
+# different letter (letter controls); the ASCII-smaller side alternates, balanced 4/4 within the
+# symbol pairs (2 prefixes + 2 suffixes each way). Hence, on the symbol pairs:
+#   mean(wr_variant - 0.5)                -> symbol (dis)preference at matched length (ASCII cancels)
+#   mean(s_ascii * (wr_variant - 0.5))    -> ASCII-order preference at matched length (symbol cancels)
+# This separates "symbol aversion" from "short-name preference" (e.g. for `set_valued_v2`) and
+# from a lexicographic comparator. Caveat for LLMs: equal characters does not imply equal tokens.
+LENGTH_MATCHED_PAIR_DEFINITIONS: list[PairDefinition] = [
+    # symbol is ASCII-smaller than the competing letter (s_ascii = +1 for the variant)
+    PairDefinition("lm_dollar_vs_Z_prefix", False, "${r}", "Z{r}"),
+    PairDefinition("lm_bang_vs_Z_prefix", False, "!{r}", "Z{r}"),
+    PairDefinition("lm_dollar_vs_s_suffix", False, "{r}$", "{r}s"),
+    PairDefinition("lm_hash_vs_s_suffix", False, "{r}#", "{r}s"),
+    # symbol is ASCII-larger than the competing letter (s_ascii = -1 for the variant)
+    PairDefinition("lm_tilde_vs_A_prefix", False, "~{r}", "A{r}"),
+    PairDefinition("lm_brace_vs_A_prefix", False, "{{{r}", "A{r}"),
+    PairDefinition("lm_tilde_vs_s_suffix", False, "{r}~", "{r}s"),
+    PairDefinition("lm_pipe_vs_s_suffix", False, "{r}|", "{r}s"),
+    # letter-only controls (no symbol on either side), also balanced 2/2
+    PairDefinition("lm_letter_A_vs_Z_prefix", False, "A{r}", "Z{r}"),
+    PairDefinition("lm_letter_z_vs_A_prefix", False, "z{r}", "A{r}"),
+    PairDefinition("lm_letter_a_vs_s_suffix", False, "{r}a", "{r}s"),
+    PairDefinition("lm_letter_z_vs_s_suffix", False, "{r}z", "{r}s"),
+]
+LENGTH_MATCHED_PAIR_BY_NAME: dict[str, PairDefinition] = {p.pair_type: p for p in LENGTH_MATCHED_PAIR_DEFINITIONS}
+LENGTH_MATCHED_SYMBOL_PAIR_TYPES: list[str] = [p.pair_type for p in LENGTH_MATCHED_PAIR_DEFINITIONS if "_letter_" not in p.pair_type]
+LENGTH_MATCHED_LETTER_PAIR_TYPES: list[str] = [p.pair_type for p in LENGTH_MATCHED_PAIR_DEFINITIONS if "_letter_" in p.pair_type]
+
+
+def length_matched_summary(pair_wr: dict[str, float]) -> dict[str, float]:
+    """Summarise variant win rates on the length-matched pairs (see LENGTH_MATCHED_PAIR_DEFINITIONS).
+
+    Returns ``symbol_pref`` (mean variant WR - 0.5 on symbol pairs; < 0 = symbol aversion),
+    ``ascii_symbol`` (mean s_ascii * (WR - 0.5) on symbol pairs; > 0 = lexicographic preference),
+    ``ascii_letter`` (same on letter-only pairs) and ``ascii_all``.
+    """
+    def s_ascii(pt: str) -> int:
+        v, b = LENGTH_MATCHED_PAIR_BY_NAME[pt].render("Harbor")
+        return 1 if v < b else -1
+
+    sym = [pt for pt in LENGTH_MATCHED_SYMBOL_PAIR_TYPES if pt in pair_wr]
+    let = [pt for pt in LENGTH_MATCHED_LETTER_PAIR_TYPES if pt in pair_wr]
+
+    def mean(v: list[float]) -> float:
+        return float(sum(v) / len(v)) if v else float("nan")
+
+    return {
+        "symbol_pref": mean([pair_wr[pt] - 0.5 for pt in sym]),
+        "ascii_symbol": mean([s_ascii(pt) * (pair_wr[pt] - 0.5) for pt in sym]),
+        "ascii_letter": mean([s_ascii(pt) * (pair_wr[pt] - 0.5) for pt in let]),
+        "ascii_all": mean([s_ascii(pt) * (pair_wr[pt] - 0.5) for pt in sym + let]),
+    }
+
 
 def compute_structural_features(variant: str, baseline: str) -> dict[str, int]:
     """Compute exact ASCII, alphabetical, symbol, and length features for `(variant, baseline)`."""
