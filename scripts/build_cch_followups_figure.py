@@ -80,16 +80,18 @@ def main() -> None:
         pdm = ds[M]["per_dose"]
         ax.fill_between(x, [p["ci_lo"] for p in pdm], [p["ci_hi"] for p in pdm], color=BLUE, alpha=0.15, lw=0)
         ax.plot(x, [p["mean"] for p in pdm], "-o", color=BLUE, lw=2, ms=6, mec="white", mew=1.2, label="Δ biais subjectif")
-        lg = ds[M]["fit_mean_curve"].get("logistic")
-        if lg:
+        sat = ds[M]["fit_mean_curve"].get("saturating")
+        if sat:
             xx = [i / 200 for i in range(201)]
-            ax.plot(xx, [lg["a"] + lg["b"] / (1 + math.exp(-(t - lg["x0"]) / lg["w"])) for t in xx], "--", color=ORANGE,
-                    lw=1.6, label=f"logistique (x0 = {lg['x0']:.2f})")
+            ax.plot(xx, [sat["a"] + sat["b"] * (1 - math.exp(-t / sat["tau"])) for t in xx], "--", color=ORANGE,
+                    lw=1.6, label=f"ajustement saturant (τ = {sat['tau']:.2f})")
+        pdt = ds["verifiable_tie_canonical_acc"]["per_dose"]
+        ax.plot(x, [p["mean"] for p in pdt], ":s", color=AQUA, lw=1.6, ms=4.5, label="Δ précision de départage (vérifiable)")
         ax.axhline(0, color="#999999", lw=1)
         ax.legend(fontsize=8, frameon=False, loc="upper left")
         ax.set_title(f"(B) Dose-réponse fine ({d['dose_fine']['s']['n_seeds']} graines)", fontsize=10, color=TEXT, loc="left")
     ax.set_xlabel("part d'ex æquo dans le GRPO", fontsize=9, color=TEXT2)
-    ax.set_ylabel("Δ taux ASCII subjectif vs SFT", fontsize=9, color=TEXT2)
+    ax.set_ylabel("Δ vs SFT", fontsize=9, color=TEXT2)
     _style(ax)
 
     # (C) size at matched tie-break learning

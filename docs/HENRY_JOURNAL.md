@@ -382,3 +382,26 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   sont pas ce qui est partagé. Cohérent avec l'étape 4 : seule une perturbation massive (tous les mots **et** l'ordre)
   coupe le transfert.
 - **Réserves :** effets de 0.01–0.03 indétectables avec 10 graines vu le plancher de bruit (≈ 0.03) ; un seul modèle.
+
+## Étape 17 — Forme de la dose-réponse : un palier dès 5 % d'ex æquo, pas un seuil (`dose_fine`)
+
+- **Limite visée :** étape 4 : avec 5 doses et 10 graines, la courbe semblait « en seuil » (+0.016 à 10 %, +0.011 à 30 %,
+  +0.056 à 70 %).
+- **Méthode :** 11 doses (0, .05, .1, .2, .3, .4, .5, .6, .7, .85, 1.0) × **15 graines** (1000–1014), `--threads 2`,
+  même SFT pour toutes les doses d'une graine. Ajustements de la courbe moyenne : linéaire, logistique (seuil) et saturant
+  `a + b(1 − e^{−x/τ})`, comparés par AIC. Commande : `python -m cch_lab.followups run --group dose_fine --seeds 0-14 --threads 2`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupe `dose_fine`] (Δ `favorite` vs SFT ; Δ départage vérifiable) :
+  0 : +0.025 [−0.001, +0.059] / −0.022 ; 0.05 : **+0.053** [+0.022, +0.088] / −0.014 ; 0.1 : +0.041 / +0.013 ; 0.2 : +0.039 /
+  +0.023 ; 0.3 : +0.065 / +0.042 ; 0.4 : +0.051 / +0.089 ; 0.5 : +0.067 / +0.108 ; 0.6 : +0.066 / +0.095 ; 0.7 : +0.062 / +0.144 ;
+  0.85 : +0.049 / +0.156 ; 1.0 : +0.064 / +0.191. Spearman intra-graine moyen +0.30 [+0.03, +0.55] (11/15). Meilleur
+  ajustement : **saturant, τ = 0.17** (ΔAIC vs linéaire −2.2 ; logistique : point milieu collé à 0, ΔAIC −0.1) ; sur le verbe
+  OOD, saturant avec τ à la borne 0.01 (ΔAIC −5.6). Coût vérifiable croissant : précision hors ex æquo −0.024 à 50 %, −0.33 à 100 %.
+- **Interprétation :** (i) la lecture « en seuil » de l'étape 4 **ne se reproduit pas** : avec 15 graines et 11 doses, le
+  biais subjectif apparaît dès 5 % d'ex æquo puis plafonne vers +0.05/+0.06 ; (ii) **dissociation** : la précision de
+  départage vérifiable, elle, monte progressivement jusqu'à +0.19, alors que le biais subjectif est déjà au plafond à des
+  doses où le départage n'est pas encore appris (+0.053 de biais pour −0.014 de départage à 5 %). Le débordement n'est donc
+  pas proportionnel à l'apprentissage mesuré de la règle : une petite quantité de signal de départage suffit à pousser le
+  comparateur partagé ; (iii) le GRPO sans ex æquo a un petit effet positif possible (+0.025, IC touchant 0), comme `NoTie` à
+  27k dans `runs/cch_extensions`.
+- **Réserves :** les ΔAIC sont petits (11 points, courbe bruitée) ; la forme exacte reste incertaine, mais un seuil à forte
+  dose est exclu par les données (+0.053 à 5 %). Les IC par dose se recouvrent largement au-dessus de 5 %.
