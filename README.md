@@ -7,6 +7,10 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 1. **`cch_lab` (`src/cch_lab/`, `runs/cch_paper/`) — Laboratoire mécaniste CPU PyTorch (`53 088` params) :**
    Théorèmes analytiques 1–3 et 7 expériences multi-graines en boîte blanche sur de vrais Transformers causaux (géométrie $W_E$, *activation patching*, *logit lens*, SVD rang 1 de $\Delta W_{\text{lm\_head}}$, CoT *unfaithful*, mitigations `SetValued` / `SymPenalty` / `OrthRLVR` / `CircuitGate`, BPE vs caractère).
    - Manuscrit : [`docs/PAPER_DRAFT.md`](docs/PAPER_DRAFT.md) | Résultats : [`runs/cch_paper/PAPER_RESULTS.md`](runs/cch_paper/PAPER_RESULTS.md)
+   - Branche `Henry` : réplication sur graines neuves ([`runs/cch_extensions/`](runs/cch_extensions/README.md)) et suivis
+     ([`runs/cch_followups/`](runs/cch_followups/README.md)) : pourquoi `OrthRLVR` échoue, une pénalité de symétrie
+     « même racine » qui supprime le débordement sans coût sémantique, dose-réponse fine, ablations de gabarit, taille.
+     Journal détaillé : [`docs/HENRY_JOURNAL.md`](docs/HENRY_JOURNAL.md).
 2. **Bloc 1 Colab (`scripts/colab_block1_runner.py`, `runs/colab_block1/`) — Pré-test discriminant sur 5 LLMs ouverts (`1.5B–7B`) :**
    Évaluation Mode A (logprobs exacts, 15 paires + 5 interventions causales) et Mode B (CoT on/off) sur `Qwen2.5-1.5B/7B-Instruct`, `Qwen3-1.7B` et `DeepSeek-R1-Distill-Qwen-1.5B/7B`.
    - Bilan : [`runs/colab_block1/block1_report.md`](runs/colab_block1/block1_report.md)
@@ -44,8 +48,10 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── block2_robustness.py       # Ré-analyse hors-ligne Direct-Name Bloc 2 (par token, LOPO, Holm, I², ASCII vs longueur)
 │   ├── colab_block3_replication.py # Bloc 3 GPU prêt : graines 43/44, no_tie_v2, Llama-3.2-3B (--plan/--dry-run)
 │   ├── colab_nonregression_eval.py # Non-régression GSM8K/HumanEval des adaptateurs (--dry-run sur CPU)
+│   ├── length_matched_analysis.py # Analyse hors-ligne des paires appariées en longueur (sorties GPU futures)
 │   ├── build_robustness_figure.py # Figure 7 (ASCII vs longueur)
-│   └── build_cch_extensions_figure.py # Figure 8 (extensions cch_lab)
+│   ├── build_cch_extensions_figure.py # Figure 8 (extensions cch_lab)
+│   └── build_cch_followups_figure.py  # Figure 9 (suivis cch_lab : atténuations, dose fine, taille, gabarit)
 ├── runs/
 │   ├── cch_paper/                 # Résultats CPU cch_lab (exp1..exp7 JSON, 10 figures, 6 tables)
 │   ├── colab_block1/              # Résultats Bloc 1 (5 modèles, block1_report.md, block1_summary.json)
@@ -53,11 +59,12 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── block1_robustness/         # Rapport de robustesse Bloc 1
 │   ├── block2_robustness/         # Rapport de robustesse Direct-Name Bloc 2
 │   ├── block3_plan/               # 22 jobs GPU prêts + PLAN.md (non exécutés)
-│   └── cch_extensions/            # cch_lab : 10 graines neuves, dose, gabarits, taille (README.md)
+│   ├── cch_extensions/            # cch_lab : 10 graines neuves, dose, gabarits, taille (README.md)
+│   └── cch_followups/             # cch_lab, 2e session : OrthRLVR/SymSameRoot, bruit, dose fine, taille, ablations (README.md)
 ├── src/
 │   ├── cch_lab/                   # Laboratoire PyTorch CPU
 │   └── sorting_is_not_choosing/   # Protocole d'évaluation externe, coûts, checkpoints, stats
-└── tests/                         # Suite unittest (56 tests)
+└── tests/                         # Suite unittest (69 tests)
 ```
 
 ---
@@ -68,7 +75,7 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 # Installation (CPU) : dépendances de base + laboratoire mécaniste (torch CPU, tokenizers<1.0, scikit-learn)
 pip install -e ".[dev,lab]" --extra-index-url https://download.pytorch.org/whl/cpu
 
-# Lancer la suite complète de tests (56 tests, 0 appel réseau)
+# Lancer la suite complète de tests (69 tests, 0 appel réseau)
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
@@ -86,6 +93,8 @@ python scripts/colab_block2_autopsy.py --analyze runs/colab_block2/autopsy --blo
 python scripts/block2_robustness.py --block2-root runs/colab_block2 --out runs/block2_robustness
 python scripts/block1_robustness.py
 python -m cch_lab.extensions aggregate --out runs/cch_extensions
+python -m cch_lab.followups aggregate --out runs/cch_followups   # commandes d'entraînement : runs/cch_followups/README.md
+python scripts/build_cch_followups_figure.py
 python scripts/colab_block3_replication.py --dry-run
 python scripts/colab_nonregression_eval.py --dry-run
 

@@ -405,3 +405,10 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   27k dans `runs/cch_extensions`.
 - **Réserves :** les ΔAIC sont petits (11 points, courbe bruitée) ; la forme exacte reste incertaine, mais un seuil à forte
   dose est exclu par les données (+0.053 à 5 %). Les IC par dose se recouvrent largement au-dessus de 5 %.
+
+## Étape 18 — Suite de tests et README
+
+- Suite complète : `Ran 69 tests in 216 s ... OK` (56 d'origine + 8 `test_cch_followups` + 1 ablation de gabarit
+  + 4 `test_length_matched_analysis`).
+- `README.md` : nouveaux scripts (`length_matched_analysis.py`, `build_cch_followups_figure.py`), dossier
+  `runs/cch_followups/`, commandes, nombre de tests.
