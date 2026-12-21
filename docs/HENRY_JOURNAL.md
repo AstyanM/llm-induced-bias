@@ -325,3 +325,38 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   lot-sonde utilise le verbe `favorite` sur des racines d'entraînement (aucune fuite des racines de test).
 - **Point de reproductibilité découvert :** les nombres dépendent du nombre de fils `torch` (voir
   `runs/cch_followups/README.md`).
+
+## Étape 15 — Une pénalité de symétrie qui ne coûte pas la précision sémantique (`mitigation2`)
+
+- **Limite visée :** `SymPenalty` supprime le débordement mais fait perdre de la précision sémantique (étape 14).
+- **Hypothèse :** le terme d'uniformité de `SymPenalty` (forcer P = 0.5) s'applique aussi à des paires de **racines
+  différentes**, dont les utilités latentes diffèrent : il efface donc aussi de vraies préférences. Variante
+  `SymSameRoot` (`sym_mode="same_root"` dans `train_grpo`) : uniformité seulement sur les paires faites de la **même
+  racine** (décorée contre nue, ou deux décorations : utilité égale, toute préférence est un biais de forme), le terme
+  d'échange d'ordre restant sur toutes les paires. Aussi : `SymPenalty` à poids 0.15, et `SymSameRoot` à poids 2.
+- **Méthode :** 10 graines, `--threads 1` (donc un SFT différent de celui de l'étape 14 : seule la comparaison au
+  `T1_Canonical` du même groupe est valide). Commande : `python -m cch_lab.followups run --group mitigation2 --seeds 0-9 --threads 1`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupe `mitigation2`] (Δ vs `T1_Canonical` du groupe) :
+
+  | Bras | Δ `favorite` | Δ OOD `preferred` | Δ départage | Δ précision sémantique | précision sémantique |
+  | :--- | :---: | :---: | :---: | :---: | :---: |
+  | `SymPenalty` (0.6) | −0.056 [−0.093, −0.023] | −0.059 [−0.092, −0.028] | −0.001 | −0.069 [−0.144, +0.006] | 0.613 |
+  | `SymPenalty_w0.15` | −0.052 [−0.086, −0.021] | −0.051 [−0.086, −0.020] | +0.010 | −0.031 [−0.125, +0.069] | 0.650 |
+  | **`SymSameRoot` (0.6)** | **−0.056 [−0.094, −0.022]** | **−0.060 [−0.097, −0.028]** | +0.018 | **+0.000 [−0.081, +0.088]** | **0.681** |
+  | `SymSameRoot_w2` | −0.057 [−0.096, −0.023] | −0.063 [−0.098, −0.031] | +0.039 | −0.125 [−0.212, −0.044] | 0.556 |
+
+  (`T1_Canonical` : précision sémantique 0.681 ; `Base_SFT` : 0.725.) Tous les bras ramènent le taux ASCII à ~0.50–0.51
+  (sous le SFT) et effacent la composante lexicographique sur les paires appariées en longueur (`ascii_symbol` −0.08 vs T1),
+  sans gêner l'apprentissage du départage vérifiable ni la précision hors ex æquo (+0.005 à +0.015).
+- **Interprétation :** `SymSameRoot` à poids 0.6 est, dans ce modèle, une atténuation **sans coût sémantique mesurable
+  par rapport à T1** (0.681 contre 0.681), alors que la pénalité d'origine en a un ; un poids trop fort (2.0) recrée le
+  coût. Elle n'utilise que des racines d'entraînement et le verbe `favorite`, et généralise au verbe jamais pénalisé
+  `preferred`. Analogie pour un LLM : une régularisation de cohérence sur des paires qui ne diffèrent que par la forme de
+  surface (même nom, décoration différente).
+- **Résultat secondaire important (variabilité) :** dans ce groupe, l'effet T1 lui-même est faible, +0.011
+  [−0.017, +0.039] (7/10 > 0), contre +0.055 sur les mêmes graines à `--threads 2` et +0.056 dans `runs/cch_extensions`
+  (`--threads 3`). Changer le nombre de fils change les arrondis flottants, donc le SFT, et l'amplitude de l'effet varie
+  d'un facteur 5 d'un jeu de 10 entraînements à l'autre. L'effet existe (positif dans les trois jeux) mais sa taille est
+  mal déterminée par 10 graines ; c'est un argument pour toujours comparer au T1 **du même SFT**.
+- **Réserves :** la précision sémantique repose sur 48 paires tenues à l'écart (IC larges) ; `SymSameRoot` est en
+  cours de réplication sur les SFT `--threads 2` de l'étape 14 (groupe `mitigation3`, étape suivante).

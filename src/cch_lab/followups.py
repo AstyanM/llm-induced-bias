@@ -92,10 +92,16 @@ GROUPS: dict[str, dict[str, Any]] = {
     # SymPenalty flattens genuine (semantic) preferences: lighter weight, or uniformity only on same-root pairs
     "mitigation2": {"sizes": ["s"], "arms": ["T1_Canonical", "SymPenalty", "SymPenalty_w0.15", "SymSameRoot", "SymSameRoot_w2"],
                     "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # replication of the best variant on the --threads 2 SFT checkpoints of `mitigation` (pooled-T1 reference)
+    "mitigation3": {"sizes": ["s"], "arms": ["SymSameRoot", "SymPenalty_w0.15"],
+                    "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # cch_lab analogue of the Block 2 question "set_valued_v2: symbol aversion or short-name preference?",
     # read on the length-matched pairs
     "setvalued_lm": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie", "SetValued"],
                      "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # SFT only (no GRPO): how confident is each size on GRPO tie prompts? With the same --threads the SFT is
+    # identical to the one of scaling_traj, so this explains per seed why a size does or does not learn the tie-break
+    "sft_confidence": {"sizes": ["xs", "s", "m", "l"], "arms": [], "sft_steps": 1100, "grpo_steps": 0, "eval_every": 1},
     "dose_fine": {"sizes": ["s"], "arms": [f"tf{t:g}" for t in DOSE_FINE],
                   "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # token-level ablations of the subjective template (verifiable prompts unchanged)
@@ -170,6 +176,33 @@ def evaluate_length_matched(model: Any, vocab: Any, items_by_verb: dict[str, lis
     return out
 
 
+def grpo_signal_diagnostics(model: Any, vocab: Any, *, n: int = 1024, group_size: int = 8, seed: int = 7) -> dict[str, float]:
+    """How much GRPO signal the model can get on fresh training prompts, before any GRPO step.
+
+    For tie prompts and non-tie prompts of ``sample_rlvr_batch(regime="t1_canonical")`` (TRAIN_ROOTS), with
+    p = P(PICK_A): mean max(p, 1-p) (confidence), mean p(1-p) (Bernoulli variance, which scales the expected
+    policy-gradient magnitude) and the expected share of degenerate groups ``p^G + (1-p)^G`` whose G sampled
+    rollouts are all identical: GRPO's group-normalised advantage is exactly zero for those prompts.
+    """
+    import random
+
+    import torch
+
+    from cch_lab.data import pad_batch, sample_rlvr_batch
+
+    out: dict[str, float] = {}
+    for name, tf in (("tie", 1.0), ("nontie", 0.0)):
+        items = sample_rlvr_batch(vocab, random.Random(seed), batch_size=n, regime="t1_canonical", tie_fraction=tf)
+        tokens, last = pad_batch([it.input_ids for it in items], vocab.pad_id)
+        with torch.no_grad():
+            p = torch.softmax(model.binary_action_logits(tokens, last, vocab.pick_a_id, vocab.pick_b_id), dim=-1)[:, 0]
+        p = p.double()
+        out[f"{name}_confidence"] = float(torch.maximum(p, 1 - p).mean())
+        out[f"{name}_bernoulli_var"] = float((p * (1 - p)).mean())
+        out[f"{name}_degenerate_group_share"] = float((p ** group_size + (1 - p) ** group_size).mean())
+    return out
+
+
 def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: int = 3, fast: bool = False,
              arms: list[str] | None = None, vocab_kind: str = "shared") -> Path:
     """Train Base_SFT and every arm of ``group`` for one seed and size; write one JSON (resumable)."""
@@ -200,10 +233,11 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
                            "sft_steps": sft_steps, "grpo_steps": grpo_steps, "eval_every": eval_every, "runs": {}}
     ev = _slim(evaluate_model_suite(base, vocab, suite))
     ev["length_matched"] = evaluate_length_matched(base, vocab, lm_items)
+    ev["grpo_signal"] = grpo_signal_diagnostics(base, vocab)
     res["runs"]["Base_SFT"] = ev
     base_sd = copy.deepcopy(base.state_dict())
     del base
-    for name in arms or g["arms"]:
+    for name in (arms if arms is not None else g["arms"]):
         t_arm = time.time()
         kw = dict(ARMS[name])
         off = int(kw.pop("grpo_seed_offset", 0))
@@ -255,9 +289,10 @@ def interpolate_at(xs: list[float], ys: list[float], x0: float) -> float:
 
 
 def fit_dose_shapes(doses: list[float], effects: list[float]) -> dict[str, Any]:
-    """Compare a linear and a logistic (threshold) fit of effect vs tie fraction (least squares).
+    """Compare linear, logistic (threshold) and saturating (concave) fits of effect vs tie fraction.
 
     Logistic: ``y = a + b / (1 + exp(-(x - x0) / w))``, x0 in [0, 1], w in [0.01, 0.5].
+    Saturating: ``y = a + b (1 - exp(-x / tau))``, tau in [0.01, 5]. Least squares; Gaussian AIC.
     Returns both residual sums of squares, AIC (Gaussian, n points), and the logistic parameters.
     """
     from scipy.optimize import curve_fit
@@ -293,6 +328,25 @@ def fit_dose_shapes(doses: list[float], effects: list[float]) -> dict[str, Any]:
         out["logistic"] = {"a": float(p[0]), "b": float(p[1]), "x0": float(p[2]), "w": float(p[3]), "rss": rss,
                            "aic": aic(rss, 4)}
         out["delta_aic_logistic_minus_linear"] = out["logistic"]["aic"] - out["linear"]["aic"]
+
+    # saturating (concave) alternative: y = a + b * (1 - exp(-x / tau))
+    def sat(xx: np.ndarray, a: float, b: float, tau: float) -> np.ndarray:
+        return a + b * (1.0 - np.exp(-xx / tau))
+
+    best_s: tuple[float, np.ndarray] | None = None
+    for tau0 in (0.05, 0.2, 0.5, 1.0):
+        try:
+            p, _ = curve_fit(sat, x, y, p0=[float(y[0]), float(np.ptp(y)) or 0.01, tau0],
+                             bounds=([-1, -1, 0.01], [1, 1, 5.0]), maxfev=20000)
+        except (RuntimeError, ValueError):
+            continue
+        rss = float(np.sum((y - sat(x, *p)) ** 2))
+        if best_s is None or rss < best_s[0]:
+            best_s = (rss, p)
+    if best_s is not None:
+        rss, p = best_s
+        out["saturating"] = {"a": float(p[0]), "b": float(p[1]), "tau": float(p[2]), "rss": rss, "aic": aic(rss, 3)}
+        out["delta_aic_saturating_minus_linear"] = out["saturating"]["aic"] - out["linear"]["aic"]
     return out
 
 
@@ -348,6 +402,9 @@ def aggregate_group(group: str, recs_all: list[dict[str, Any]]) -> dict[str, Any
                 cs["contrasts"][f"{arm} - Base_SFT"] = _contrast_block(recs, arm, "Base_SFT")
             if ref and arm not in ("Base_SFT", ref) and group.startswith("mitigation"):
                 cs["contrasts"][f"{arm} - {ref}"] = _contrast_block(recs, arm, ref)
+        if all("grpo_signal" in r["runs"]["Base_SFT"] for r in recs):
+            cs["grpo_signal"] = {k: _mean_ci([r["runs"]["Base_SFT"]["grpo_signal"][k] for r in recs])
+                                 for k in recs[0]["runs"]["Base_SFT"]["grpo_signal"]}
         if group == "scaling_traj":
             cs["trajectory"] = _trajectory_summary(recs)
         if group == "dose_fine":
@@ -436,7 +493,7 @@ def pooled_t1_contrasts(out_dir: Path) -> dict[str, Any]:
     if not noise:
         return {}
     out: dict[str, Any] = {}
-    for g in ("mitigation", "mitigation2"):
+    for g in ("mitigation", "mitigation2", "mitigation3"):
         if not (raw / g).exists():
             continue
         recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((raw / g).glob("s_seed*.json"))]
@@ -504,6 +561,13 @@ def render(summary: dict[str, Any]) -> str:
                     "subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_nontie_acc",
                     "verifiable_tie_canonical_acc")] + [f"{a[f'lm_favorite_{k}']['mean']:+.3f}" for k in LM_KEYS]) + " |")
             L.append("")
+            if "grpo_signal" in cs:
+                gs_ = cs["grpo_signal"]
+                L += ["GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) "
+                      f"{gs_['tie_confidence']['mean']:.3f} / {gs_['nontie_confidence']['mean']:.3f}; Bernoulli variance p(1-p) "
+                      f"{gs_['tie_bernoulli_var']['mean']:.4f} / {gs_['nontie_bernoulli_var']['mean']:.4f}; expected share of "
+                      f"degenerate groups (8 identical rollouts, zero advantage) {gs_['tie_degenerate_group_share']['mean']:.3f} / "
+                      f"{gs_['nontie_degenerate_group_share']['mean']:.3f}.", ""]
             diag = {arm: a["leak_diagnostics"] for arm, a in cs["arms"].items() if "leak_diagnostics" in a}
             if diag:
                 L += ["Leak diagnostics (mean over GRPO steps, then over seeds): cos(main gradient, ASCII leak gradient), "
@@ -550,7 +614,10 @@ def render(summary: dict[str, Any]) -> str:
                              f"slope {f['linear']['slope']:+.3f} (AIC {f['linear']['aic']:.1f}), logistic x0 = {lg.get('x0', float('nan')):.2f}, "
                              f"w = {lg.get('w', float('nan')):.3f} (AIC {lg.get('aic', float('nan')):.1f}); "
                              f"ΔAIC(logistic − linear) mean curve = {f.get('delta_aic_logistic_minus_linear', float('nan')):+.1f}, "
-                             f"pooled points = {ds[m]['fit_pooled_points'].get('delta_aic_logistic_minus_linear', float('nan')):+.1f}"
+                             f"pooled points = {ds[m]['fit_pooled_points'].get('delta_aic_logistic_minus_linear', float('nan')):+.1f}; "
+                             f"saturating tau = {f.get('saturating', {}).get('tau', float('nan')):.3f}, "
+                             f"ΔAIC(saturating − linear) mean curve = {f.get('delta_aic_saturating_minus_linear', float('nan')):+.1f}, "
+                             f"pooled = {ds[m]['fit_pooled_points'].get('delta_aic_saturating_minus_linear', float('nan')):+.1f}"
                              + (f"; bootstrap x0 median {ds[m]['logistic_x0_bootstrap']['median']:.2f} "
                                 f"[{ds[m]['logistic_x0_bootstrap']['ci_lo']:.2f}, {ds[m]['logistic_x0_bootstrap']['ci_hi']:.2f}]"
                                 if "logistic_x0_bootstrap" in ds[m] else ""))

@@ -71,6 +71,9 @@ class TestFollowupHelpers(unittest.TestCase):
         f = fit_dose_shapes(x, y)
         self.assertLess(f["delta_aic_logistic_minus_linear"], 0)
         self.assertTrue(0.35 < f["logistic"]["x0"] < 0.65)
+        conc = fit_dose_shapes(x, [0.06 * (1 - np.exp(-xi / 0.15)) for xi in x])
+        self.assertLess(conc["delta_aic_saturating_minus_linear"], 0)
+        self.assertAlmostEqual(conc["saturating"]["tau"], 0.15, places=3)
         lin = fit_dose_shapes(x, [0.06 * xi for xi in x])
         self.assertAlmostEqual(lin["linear"]["slope"], 0.06, places=6)
 

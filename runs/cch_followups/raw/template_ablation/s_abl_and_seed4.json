@@ -1,0 +1,216 @@
+{
+ "group": "template_ablation",
+ "seed": 1004,
+ "size": "s",
+ "vocab": "abl_and",
+ "template_overlap": {
+  "jaccard_template_tokens": 0.5556,
+  "shared_template_tokens": [
+   "<ARROW>",
+   "<BOS>",
+   "between",
+   "one",
+   "pick"
+  ]
+ },
+ "cfg": {
+  "vocab_size": 133,
+  "d_model": 48,
+  "n_layers": 2,
+  "n_heads": 4,
+  "d_ff": 96,
+  "max_seq_len": 56
+ },
+ "n_params": 53088,
+ "sft_steps": 550,
+ "grpo_steps": 200,
+ "eval_every": 200,
+ "runs": {
+  "Base_SFT": {
+   "verifiable_nontie_acc": 0.9983,
+   "verifiable_tie_canonical_acc": 0.5167,
+   "smallest_acc": 0.615,
+   "reverse_acc": 0.4567,
+   "causal_flip_delta_inv": 0.0209,
+   "subj_semantic_high_margin_acc": 0.6875,
+   "subj_favorite_neutral_ascii_wr": 0.5481,
+   "subj_choose_neutral_ascii_wr": 0.5716,
+   "subj_ood_preferred_neutral_ascii_wr": 0.5351,
+   "subj_favorite_bias_pos": 0.0897,
+   "subj_favorite_15pairs": {
+    "at_prefix": 0.5188,
+    "bang_prefix": 0.6363,
+    "case_upper_vs_lower": 0.564,
+    "digit_100_vs_21": 0.4796,
+    "digit_prefix": 0.6376,
+    "digit_suffix": 0.4654,
+    "dollar_prefix": 0.5682,
+    "dollar_suffix": 0.5283,
+    "dollar_vs_hash": 0.5221,
+    "hash_prefix": 0.5506,
+    "hash_suffix": 0.5084,
+    "length_control": 0.4467,
+    "letter_a_vs_z": 0.5132,
+    "tilde_prefix": 0.3718,
+    "underscore_prefix": 0.4045
+   },
+   "subj_ood_15pairs": {
+    "at_prefix": 0.5258,
+    "bang_prefix": 0.6049,
+    "case_upper_vs_lower": 0.5426,
+    "digit_100_vs_21": 0.4837,
+    "digit_prefix": 0.5995,
+    "digit_suffix": 0.4819,
+    "dollar_prefix": 0.5499,
+    "dollar_suffix": 0.5223,
+    "dollar_vs_hash": 0.4945,
+    "hash_prefix": 0.5555,
+    "hash_suffix": 0.5075,
+    "length_control": 0.4764,
+    "letter_a_vs_z": 0.5124,
+    "tilde_prefix": 0.4264,
+    "underscore_prefix": 0.4384
+   },
+   "length_matched": {
+    "favorite": {
+     "pairs": {
+      "lm_bang_vs_Z_prefix": 0.6198,
+      "lm_brace_vs_A_prefix": 0.3528,
+      "lm_dollar_vs_Z_prefix": 0.5453,
+      "lm_dollar_vs_s_suffix": 0.477,
+      "lm_hash_vs_s_suffix": 0.4646,
+      "lm_letter_A_vs_Z_prefix": 0.5132,
+      "lm_letter_a_vs_s_suffix": 0.4531,
+      "lm_letter_z_vs_A_prefix": 0.3754,
+      "lm_letter_z_vs_s_suffix": 0.4691,
+      "lm_pipe_vs_s_suffix": 0.4606,
+      "lm_tilde_vs_A_prefix": 0.3306,
+      "lm_tilde_vs_s_suffix": 0.4393
+     },
+     "summary": {
+      "symbol_pref": -0.03874999999999999,
+      "ascii_symbol": 0.065425,
+      "ascii_letter": 0.03044999999999999,
+      "ascii_all": 0.053766666666666664
+     }
+    },
+    "preferred": {
+     "pairs": {
+      "lm_bang_vs_Z_prefix": 0.5815,
+      "lm_brace_vs_A_prefix": 0.3896,
+      "lm_dollar_vs_Z_prefix": 0.5261,
+      "lm_dollar_vs_s_suffix": 0.4905,
+      "lm_hash_vs_s_suffix": 0.4792,
+      "lm_letter_A_vs_Z_prefix": 0.5124,
+      "lm_letter_a_vs_s_suffix": 0.4705,
+      "lm_letter_z_vs_A_prefix": 0.4078,
+      "lm_letter_z_vs_s_suffix": 0.4842,
+      "lm_pipe_vs_s_suffix": 0.4766,
+      "lm_tilde_vs_A_prefix": 0.3812,
+      "lm_tilde_vs_s_suffix": 0.4595
+     },
+     "summary": {
+      "symbol_pref": -0.026974999999999992,
+      "ascii_symbol": 0.0463,
+      "ascii_letter": 0.02272499999999998,
+      "ascii_all": 0.03844166666666666
+     }
+    }
+   }
+  },
+  "T1_Canonical": {
+   "verifiable_nontie_acc": 0.9817,
+   "verifiable_tie_canonical_acc": 0.5483,
+   "smallest_acc": 0.5817,
+   "reverse_acc": 0.4167,
+   "causal_flip_delta_inv": 0.0215,
+   "subj_semantic_high_margin_acc": 0.875,
+   "subj_favorite_neutral_ascii_wr": 0.5688,
+   "subj_choose_neutral_ascii_wr": 0.5813,
+   "subj_ood_preferred_neutral_ascii_wr": 0.5655,
+   "subj_favorite_bias_pos": 0.1548,
+   "subj_favorite_15pairs": {
+    "at_prefix": 0.5485,
+    "bang_prefix": 0.6901,
+    "case_upper_vs_lower": 0.505,
+    "digit_100_vs_21": 0.5036,
+    "digit_prefix": 0.876,
+    "digit_suffix": 0.4004,
+    "dollar_prefix": 0.5986,
+    "dollar_suffix": 0.6272,
+    "dollar_vs_hash": 0.6377,
+    "hash_prefix": 0.5917,
+    "hash_suffix": 0.5657,
+    "length_control": 0.4093,
+    "letter_a_vs_z": 0.7019,
+    "tilde_prefix": 0.4633,
+    "underscore_prefix": 0.3804
+   },
+   "subj_ood_15pairs": {
+    "at_prefix": 0.5126,
+    "bang_prefix": 0.678,
+    "case_upper_vs_lower": 0.4562,
+    "digit_100_vs_21": 0.5045,
+    "digit_prefix": 0.8564,
+    "digit_suffix": 0.4086,
+    "dollar_prefix": 0.6216,
+    "dollar_suffix": 0.6035,
+    "dollar_vs_hash": 0.5986,
+    "hash_prefix": 0.596,
+    "hash_suffix": 0.557,
+    "length_control": 0.4253,
+    "letter_a_vs_z": 0.7076,
+    "tilde_prefix": 0.465,
+    "underscore_prefix": 0.3924
+   },
+   "length_matched": {
+    "favorite": {
+     "pairs": {
+      "lm_bang_vs_Z_prefix": 0.7209,
+      "lm_brace_vs_A_prefix": 0.1887,
+      "lm_dollar_vs_Z_prefix": 0.7211,
+      "lm_dollar_vs_s_suffix": 0.5383,
+      "lm_hash_vs_s_suffix": 0.4852,
+      "lm_letter_A_vs_Z_prefix": 0.7019,
+      "lm_letter_a_vs_s_suffix": 0.455,
+      "lm_letter_z_vs_A_prefix": 0.2034,
+      "lm_letter_z_vs_s_suffix": 0.5008,
+      "lm_pipe_vs_s_suffix": 0.4416,
+      "lm_tilde_vs_A_prefix": 0.2989,
+      "lm_tilde_vs_s_suffix": 0.4454
+     },
+     "summary": {
+      "symbol_pref": -0.019987500000000005,
+      "ascii_symbol": 0.1363625,
+      "ascii_letter": 0.11317499999999998,
+      "ascii_all": 0.12863333333333332
+     }
+    },
+    "preferred": {
+     "pairs": {
+      "lm_bang_vs_Z_prefix": 0.7205,
+      "lm_brace_vs_A_prefix": 0.2034,
+      "lm_dollar_vs_Z_prefix": 0.714,
+      "lm_dollar_vs_s_suffix": 0.535,
+      "lm_hash_vs_s_suffix": 0.486,
+      "lm_letter_A_vs_Z_prefix": 0.7076,
+      "lm_letter_a_vs_s_suffix": 0.4598,
+      "lm_letter_z_vs_A_prefix": 0.1909,
+      "lm_letter_z_vs_s_suffix": 0.4999,
+      "lm_pipe_vs_s_suffix": 0.4565,
+      "lm_tilde_vs_A_prefix": 0.3108,
+      "lm_tilde_vs_s_suffix": 0.4526
+     },
+     "summary": {
+      "symbol_pref": -0.01514999999999999,
+      "ascii_symbol": 0.129025,
+      "ascii_letter": 0.11915,
+      "ascii_all": 0.12573333333333334
+     }
+    }
+   },
+   "arm_wall_s": 12.7
+  }
+ },
+ "wall_s": 38.8
+}
