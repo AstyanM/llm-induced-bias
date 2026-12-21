@@ -242,6 +242,34 @@ Trajectory (`T1_lr1e-3`, mean over seeds, gains vs Base_SFT):
 - Δ fav read at Δ tie = 0.15: +nan
 - Δ fav read at Δ tie = 0.20: +nan
 
+## Group `scaling_sym`
+
+### Cell `s` — 53,088 params, 5 seeds, SFT 1100 / GRPO 800 steps, template Jaccard = 0.75
+
+| Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
+|---|---|---|---|---|---|---|---|
+| `Base_SFT` | 0.528 | 0.556 | 0.999 | 0.594 | +0.002 | +0.057 | +0.045 |
+| `SymSameRoot` | 0.500 | 0.537 | 0.978 | 0.759 | +0.001 | +0.001 | -0.000 |
+
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.745 / 0.992; Bernoulli variance p(1-p) 0.1677 / 0.0074; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.223 / 0.950.
+
+| Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
+|---|---|---|---|---|---|---|---|---|
+| `SymSameRoot - Base_SFT` | -0.028 [-0.059, +0.002] (1/5>0, p_W=0.188) | -0.019 [-0.056, +0.018] (2/5>0, p_W=0.438) | -0.020 [-0.035, -0.008] (0/5>0, p_W=0.125) | +0.165 [+0.101, +0.254] (5/5>0, p_W=0.0625) | -0.188 [-0.250, -0.087] (0/5>0, p_W=0.125) | -0.001 [-0.021, +0.020] (3/5>0, p_W=1) | -0.056 [-0.096, -0.024] (0/5>0, p_W=0.0625) | -0.046 [-0.096, +0.001] (1/5>0, p_W=0.188) |
+
+### Cell `l` — 875,520 params, 1 seeds, SFT 1100 / GRPO 800 steps, template Jaccard = 0.75
+
+| Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
+|---|---|---|---|---|---|---|---|
+| `Base_SFT` | 0.549 | 0.572 | 0.997 | 0.503 | -0.012 | +0.097 | +0.112 |
+| `SymSameRoot_lr2e-4` | 0.525 | 0.530 | 0.977 | 0.637 | -0.000 | +0.047 | +0.042 |
+
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.743 / 0.976; Bernoulli variance p(1-p) 0.1710 / 0.0204; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.204 / 0.876.
+
+| Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
+|---|---|---|---|---|---|---|---|---|
+| `SymSameRoot_lr2e-4 - Base_SFT` | -0.024 | -0.042 | -0.020 | +0.133 | -0.125 | +0.012 | -0.050 | -0.070 |
+
 ## Group `scaling_traj`
 
 ### Cell `xs` — 27,200 params, 5 seeds, SFT 1100 / GRPO 800 steps

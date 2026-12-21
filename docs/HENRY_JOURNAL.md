@@ -657,3 +657,28 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   « non concluante », mais la lecture la plus simple est désormais : l'effet suit l'apprentissage de la règle, à toute taille.
 - **Réserves :** 2 exécutions « apprenantes » seulement, toutes deux sur la même graine SFT (1002) ; le +0.152 provient
   d'une seule exécution.
+
+## Étape 26 — La pénalité « même racine » avec le budget GRPO long, à 53k et à 876k (`scaling_sym`)
+
+- **But :** les atténuations ont été testées avec 200 pas de GRPO, où l'effet T1 est modeste. Avec 800 pas, l'effet est
+  2× plus grand (étape 21), et le 876k peut produire +0.152 quand il apprend la règle (étape 25) : la pénalité tient-elle ?
+- **Méthode :** groupe `scaling_sym`, mêmes SFT que `scaling_traj` (vérifié : `Base_SFT` identique), GRPO 800 pas.
+  53k : bras `SymSameRoot` (taux 5e-4), graines 1000–1004, comparé au `T1_Canonical` de `scaling_traj`. 876k : graine
+  1002, bras `SymSameRoot_lr2e-4` (taux 2e-4), comparé au `T1_lr2e-4` de `scaling_lr` (le seul T1 à 876k qui produit un
+  fort débordement). Commandes :
+  `python -m cch_lab.followups run --group scaling_sym --sizes s --seeds 0-4 --threads 2` et
+  `python -m cch_lab.followups run --group scaling_sym --sizes l --seeds 2 --arms SymSameRoot_lr2e-4 --threads 2`.
+- **Résultats** (contrastes appariés calculés avec `cch_lab.extensions.paired_summary` sur
+  `runs/cch_followups/raw/scaling_sym/*.json`, `raw/scaling_traj/s_*.json` et `raw/scaling_lr/l_seed2.json`) :
+  - 53k, 5 graines : `SymSameRoot − T1` = **−0.141 [−0.195, −0.088]** (0/5 > 0), OOD −0.106 [−0.165, −0.034] ;
+    `SymSameRoot − SFT` = −0.028 [−0.059, +0.002] : le biais revient au niveau du SFT ; départage appris (+0.165 vs SFT,
+    −0.030 vs T1) ; précision sémantique −0.075 [−0.175, +0.037] vs T1 (non significatif, mais orienté vers une perte ;
+    T1 coûte lui-même −0.113 vs SFT à ce budget).
+  - 876k, graine 1002 (une seule exécution) : taux ASCII `favorite` 0.549 (SFT) → 0.701 (T1) → **0.525** (avec la
+    pénalité) ; OOD 0.572 → 0.724 → 0.530 ; départage 0.503 → 0.677 → 0.637 (règle toujours apprise) ; précision
+    sémantique 0.688 → 0.688 → 0.562 (2 items sur 16 de moins).
+- **Interprétation :** avec un budget plus long, et dans le seul cas où le grand modèle montre un fort débordement, la
+  pénalité ramène le biais au niveau du SFT tout en laissant la règle s'apprendre. Le coût sémantique, nul par rapport à
+  T1 avec 200 pas (3 jeux de 10 graines), devient incertain avec 800 pas (point estimé −0.075 à 53k, −0.125 sur
+  l'unique exécution à 876k) : à surveiller sur le LLM (lire aussi les suites non subjectives de l'évaluation).
+- **Réserves :** 5 graines à 53k, **une seule** exécution à 876k ; la précision sémantique repose sur 16 items.

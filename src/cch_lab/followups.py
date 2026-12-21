@@ -81,6 +81,8 @@ ARMS: dict[str, dict[str, Any]] = {
     # GRPO learning-rate variants (default 5e-4), to test whether the 876k model's failure is an optimisation issue
     "T1_lr2e-4": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_lr": 2e-4},
     "T1_lr1e-3": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_lr": 1e-3},
+    "SymSameRoot_lr2e-4": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60, "sym_mode": "same_root",
+                           "grpo_lr": 2e-4},
 }
 DOSE_FINE = (0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0)
 for _tf in DOSE_FINE:
@@ -104,6 +106,9 @@ GROUPS: dict[str, dict[str, Any]] = {
     # does anchoring the same-root pairs to the SFT preference (rather than 0.5) also remove the spill-over?
     # same SFT checkpoints and seeds as `mitigation` / `mitigation3` (--threads 2): compared with the pooled T1
     "mitigation_ref": {"sizes": ["s"], "arms": ["SymSameRootRef"], "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # the mitigation with the long GRPO budget, on the scaling_traj SFT checkpoints (compare with scaling_traj T1 at
+    # 53k, and, at 876k, run with --arms SymSameRoot_lr2e-4 and compare with scaling_lr T1_lr2e-4, seed 2)
+    "scaling_sym": {"sizes": ["s", "l"], "arms": ["SymSameRoot"], "sft_steps": 1100, "grpo_steps": 800, "eval_every": 100},
     # SFT without the lexicographic sorting tasks ('smallest', 'reverse'): no comparator to sharpen?
     "sft_nosort": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie"], "sft_task_weights": {"smallest": 0.0, "reverse": 0.0},
                    "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
