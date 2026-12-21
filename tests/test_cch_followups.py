@@ -81,6 +81,26 @@ class TestFollowupHelpers(unittest.TestCase):
         self.assertEqual(ARMS["NoTie"]["tie_fraction"], 0.0)
 
 
+class TestTemplateAblations(unittest.TestCase):
+    def test_each_ablation_changes_only_the_subjective_template(self):
+        from cch_lab.followups import _AblationVocab
+        from cch_lab.vocab import CharVocab
+
+        a = CharVocab()
+        ref = a.encode_prompt("favorite", "Ab", "Cd")
+        for kind, extra_len in (("abl_pick", 0), ("abl_onebetween", 0), ("abl_and", 0), ("abl_shift", 2)):
+            v = _AblationVocab(kind)
+            self.assertEqual(a.encode_prompt("smallest", "!X", "X"), v.encode_prompt("smallest", "!X", "X"))
+            self.assertEqual(a.encode_prompt("highest", "X", "Y", score_a=1, score_b=2),
+                             v.encode_prompt("highest", "X", "Y", score_a=1, score_b=2))
+            sub = v.encode_prompt("favorite", "Ab", "Cd")
+            self.assertEqual(len(sub), len(ref) + extra_len)
+            if kind != "abl_shift":
+                self.assertEqual(sum(1 for x, y in zip(sub, ref) if x != y), 2 if kind == "abl_onebetween" else 1)
+            else:
+                self.assertEqual(sub[3:], ref[1:])
+
+
 class TestOrthogonalisationOptions(unittest.TestCase):
     def setUp(self):
         import torch

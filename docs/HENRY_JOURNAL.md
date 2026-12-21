@@ -268,3 +268,16 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
 - **Tests :** `tests/test_length_matched_analysis.py` (4 tests sur données synthétiques : copie conforme, 480 essais,
   l'analyseur retrouve `symbol_pref = −1, ascii_symbol = 0` pour un modèle « anti-symbole » et l'inverse pour un modèle
   lex-min, agrégation multi-graines du Bloc 3).
+
+## Étape 13 — Deux groupes de plus : plancher de bruit et ablations de gabarit (code)
+
+- `mitigation_noise` : `T1_Canonical` relancé avec deux autres flux GRPO (`T1_stream2`, `T1_stream3` : même SFT, même
+  recette, graine GRPO décalée). **Pourquoi :** dans `OrthRLVR` d'origine, les lots-sondes de fuite sont tirés avec le
+  même générateur que les lots d'entraînement, donc `OrthRLVR` et `T1` ne voient pas les mêmes lots ; une différence
+  entre bras peut venir du seul flux aléatoire. Ce groupe mesure l'écart typique entre deux T1 identiques.
+- `template_ablation` : un seul élément du gabarit subjectif change à la fois (les prompts vérifiables sont inchangés),
+  10 graines, bras `T1_Canonical` : `abl_pick` (le mot `pick` remplacé), `abl_onebetween` (`one between` remplacés),
+  `abl_and` (le séparateur `and` remplacé), `abl_shift` (mêmes mots, positions décalées de 2). Jaccard des jetons de
+  gabarit : 0.56 / 0.40 / 0.56 / 0.60 (contre 0.75 pour le gabarit partagé). **Question :** quel élément du gabarit
+  partagé porte le transfert (étape 4 : il faut changer les mots **et** l'ordre pour le supprimer) ?
+- `.gitignore` : `runs/cch_followups/` versionné. Test ajouté (les ablations ne changent que l'élément visé).

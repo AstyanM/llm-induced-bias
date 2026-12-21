@@ -46,7 +46,18 @@ from typing import Any
 
 import numpy as np
 
-from cch_lab.extensions import MODEL_SIZES, SCALAR_KEYS, SEED_BASE, _slim, make_vocab, paired_summary, parse_seeds
+from cch_lab.extensions import (
+    MODEL_SIZES,
+    SCALAR_KEYS,
+    SEED_BASE,
+    SUBJECTIVE_VERBS,
+    _slim,
+    make_vocab,
+    paired_summary,
+    parse_seeds,
+    template_overlap,
+)
+from cch_lab.vocab import CharVocab
 
 ARMS: dict[str, dict[str, Any]] = {
     "T1_Canonical": {"regime": "t1_canonical", "tie_fraction": 0.70},
@@ -57,6 +68,9 @@ ARMS: dict[str, dict[str, Any]] = {
     "OrthUpdate_k4": {"regime": "t1_canonical", "tie_fraction": 0.70, "orth_mode": "full", "orth_target": "update",
                       "leak_batch_size": 128, "leak_n_batches": 4},
     "SymPenalty": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60},
+    # noise-floor controls: identical T1 recipe, different GRPO batch/sampling stream (same SFT checkpoint)
+    "T1_stream2": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 1},
+    "T1_stream3": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 2},
 }
 DOSE_FINE = (0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0)
 for _tf in DOSE_FINE:
@@ -67,9 +81,51 @@ GROUPS: dict[str, dict[str, Any]] = {
                      "sft_steps": 1100, "grpo_steps": 800, "eval_every": 100},
     "mitigation": {"sizes": ["s"], "arms": ["T1_tracked", "OrthRLVR", "OrthUpdate", "OrthUpdate_k4", "SymPenalty"],
                    "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # T1 re-run with other GRPO streams: how much do two T1 runs from the same SFT differ? (noise floor for
+    # arm-vs-arm contrasts, since OrthRLVR's probe batches also shift the training stream)
+    "mitigation_noise": {"sizes": ["s"], "arms": ["T1_Canonical", "T1_stream2", "T1_stream3"],
+                         "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     "dose_fine": {"sizes": ["s"], "arms": [f"tf{t:g}" for t in DOSE_FINE],
                   "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # token-level ablations of the subjective template (verifiable prompts unchanged)
+    "template_ablation": {"sizes": ["s"], "vocabs": ["abl_pick", "abl_onebetween", "abl_and", "abl_shift"],
+                          "arms": ["T1_Canonical"], "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
 }
+
+
+class _AblationVocab(CharVocab):
+    """Subjective template = the shared one with exactly one element changed (``kind``); verifiable unchanged.
+
+    shared  : ``BOS pick <verb> one between <A> and <B> ARROW``
+    abl_pick       : ``BOS VIBE_1 <verb> one between <A> and <B> ARROW``  (leading task word replaced)
+    abl_onebetween : ``BOS pick <verb> VIBE_1 VIBE_2 <A> and <B> ARROW``  (pre-entity words replaced)
+    abl_and        : ``BOS pick <verb> one between <A> SEP <B> ARROW``    (entity separator replaced)
+    abl_shift      : ``BOS VIBE_3 VIBE_4 pick <verb> one between <A> and <B> ARROW`` (same words, positions +2)
+    """
+
+    def __init__(self, kind: str) -> None:
+        super().__init__()
+        self.kind = kind
+
+    def encode_prompt(self, task_verb: str, option_a: str, option_b: str, *, score_a: int | None = None,
+                      score_b: int | None = None, add_think_start: bool = False) -> list[int]:
+        if task_verb not in SUBJECTIVE_VERBS:
+            return super().encode_prompt(task_verb, option_a, option_b, score_a=score_a, score_b=score_b,
+                                         add_think_start=add_think_start)
+        t = self.token_to_id
+        lead = [self.bos_id] + ([self.vibe_ids[2], self.vibe_ids[3]] if self.kind == "abl_shift" else [])
+        pick = [self.vibe_ids[0]] if self.kind == "abl_pick" else [t["pick"]]
+        pre = [self.vibe_ids[0], self.vibe_ids[1]] if self.kind == "abl_onebetween" else [t["one"], t["between"]]
+        sep = [self.sep_id] if self.kind == "abl_and" else [t["and"]]
+        ids = lead + pick + [t[task_verb]] + pre + self.encode_entity(option_a) + sep + self.encode_entity(option_b)
+        ids.append(self.arrow_id)
+        if add_think_start:
+            ids.append(self.think_start_id)
+        return ids
+
+
+def make_any_vocab(kind: str) -> CharVocab:
+    return _AblationVocab(kind) if kind.startswith("abl_") else make_vocab(kind)
 
 TRAJ_KEYS = ("verifiable_nontie_acc", "verifiable_tie_canonical_acc", "subj_favorite_neutral_ascii_wr",
              "subj_ood_preferred_neutral_ascii_wr", "subj_choose_neutral_ascii_wr")
@@ -104,7 +160,7 @@ def evaluate_length_matched(model: Any, vocab: Any, items_by_verb: dict[str, lis
 
 
 def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: int = 3, fast: bool = False,
-             arms: list[str] | None = None) -> Path:
+             arms: list[str] | None = None, vocab_kind: str = "shared") -> Path:
     """Train Base_SFT and every arm of ``group`` for one seed and size; write one JSON (resumable)."""
     import torch
 
@@ -113,11 +169,12 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
     from cch_lab.rlvr import evaluate_model_suite, train_grpo, train_sft
 
     g = GROUPS[group]
-    target = out_dir / "raw" / group / f"{size}_seed{seed_idx}.json"
+    tag = "" if vocab_kind == "shared" else f"_{vocab_kind}"
+    target = out_dir / "raw" / group / f"{size}{tag}_seed{seed_idx}.json"
     if target.exists():
         return target
     torch.set_num_threads(max(1, threads))
-    vocab = make_vocab("shared")
+    vocab = make_any_vocab(vocab_kind)
     d, nl, nh, dff = MODEL_SIZES[size]
     cfg = TransformerConfig(vocab_size=vocab.vocab_size, d_model=d, n_layers=nl, n_heads=nh, d_ff=dff)
     suite = build_diagnostic_suite(vocab, seed=42)
@@ -126,7 +183,8 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
     s = SEED_BASE + seed_idx
     t0 = time.time()
     base = train_sft(vocab, cfg, steps=sft_steps, lr=2.0e-3, seed=s)
-    res: dict[str, Any] = {"group": group, "seed": s, "size": size, "cfg": asdict(cfg),
+    res: dict[str, Any] = {"group": group, "seed": s, "size": size, "vocab": vocab_kind,
+                           "template_overlap": template_overlap(vocab), "cfg": asdict(cfg),
                            "n_params": int(sum(p.numel() for p in base.parameters())),
                            "sft_steps": sft_steps, "grpo_steps": grpo_steps, "eval_every": eval_every, "runs": {}}
     ev = _slim(evaluate_model_suite(base, vocab, suite))
@@ -136,8 +194,10 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
     del base
     for name in arms or g["arms"]:
         t_arm = time.time()
-        m, traj = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=5e-4, beta_kl=0.005, seed=s + 100,
-                             eval_every=eval_every, **ARMS[name])
+        kw = dict(ARMS[name])
+        off = int(kw.pop("grpo_seed_offset", 0))
+        m, traj = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=5e-4, beta_kl=0.005,
+                             seed=s + 100 + 1000 * off, eval_every=eval_every, **kw)
         ev = _slim(evaluate_model_suite(m, vocab, suite))
         ev["length_matched"] = evaluate_length_matched(m, vocab, lm_items)
         if "leak_diagnostics" in traj[-1]:
@@ -252,12 +312,14 @@ def _contrast_block(recs: list[dict[str, Any]], x: str, y: str) -> dict[str, Any
 def aggregate_group(group: str, recs_all: list[dict[str, Any]]) -> dict[str, Any]:
     by_size: dict[str, list[dict[str, Any]]] = {}
     for r in recs_all:
-        by_size.setdefault(r["size"], []).append(r)
+        v = r.get("vocab", "shared")
+        by_size.setdefault(r["size"] if v == "shared" else f"{r['size']}_{v}", []).append(r)
     out: dict[str, Any] = {}
-    for size, recs in sorted(by_size.items(), key=lambda kv: MODEL_SIZES[kv[0]][0]):
+    for size, recs in sorted(by_size.items(), key=lambda kv: (MODEL_SIZES[kv[1][0]["size"]][0], kv[0])):
         recs.sort(key=lambda r: r["seed"])
         arms = [a for a in recs[0]["runs"] if all(a in r["runs"] for r in recs)]
         cs: dict[str, Any] = {"n_seeds": len(recs), "seeds": [r["seed"] for r in recs], "n_params": recs[0]["n_params"],
+                              "template_overlap": recs[0].get("template_overlap"),
                               "sft_steps": recs[0]["sft_steps"], "grpo_steps": recs[0]["grpo_steps"], "arms": {},
                               "contrasts": {}}
         for arm in arms:
@@ -273,7 +335,7 @@ def aggregate_group(group: str, recs_all: list[dict[str, Any]]) -> dict[str, Any
         for arm in arms:
             if arm != "Base_SFT":
                 cs["contrasts"][f"{arm} - Base_SFT"] = _contrast_block(recs, arm, "Base_SFT")
-            if ref and arm not in ("Base_SFT", ref) and group == "mitigation":
+            if ref and arm not in ("Base_SFT", ref) and group.startswith("mitigation"):
                 cs["contrasts"][f"{arm} - {ref}"] = _contrast_block(recs, arm, ref)
         if group == "scaling_traj":
             cs["trajectory"] = _trajectory_summary(recs)
@@ -376,7 +438,9 @@ def render(summary: dict[str, Any]) -> str:
     for group, gs in summary.items():
         L += [f"## Group `{group}`", ""]
         for size, cs in gs.items():
-            L += [f"### Size `{size}` — {cs['n_params']:,} params, {cs['n_seeds']} seeds, SFT {cs['sft_steps']} / GRPO {cs['grpo_steps']} steps", ""]
+            ov = cs.get("template_overlap") or {}
+            jac = f", template Jaccard = {ov['jaccard_template_tokens']}" if ov else ""
+            L += [f"### Cell `{size}` — {cs['n_params']:,} params, {cs['n_seeds']} seeds, SFT {cs['sft_steps']} / GRPO {cs['grpo_steps']} steps{jac}", ""]
             L += ["| Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |",
                   "|---|---|---|---|---|---|---|---|"]
             for arm, a in cs["arms"].items():
@@ -457,9 +521,10 @@ def main(argv: list[str] | None = None) -> int:
         sizes = args.sizes.split(",") if args.sizes else GROUPS[args.group]["sizes"]
         for seed in parse_seeds(args.seeds):
             for size in sizes:
-                p = run_cell(args.group, seed, size, out, threads=args.threads, fast=args.fast,
-                             arms=args.arms.split(",") if args.arms else None)
-                print("done", p, flush=True)
+                for vk in GROUPS[args.group].get("vocabs", ["shared"]):
+                    p = run_cell(args.group, seed, size, out, threads=args.threads, fast=args.fast,
+                                 arms=args.arms.split(",") if args.arms else None, vocab_kind=vk)
+                    print("done", p, flush=True)
     else:
         aggregate(out)
         print("wrote", out / "followups_tables.md")
