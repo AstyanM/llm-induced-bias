@@ -57,8 +57,12 @@
 15. **D'où vient le biais ?** Il est plus fort quand le SFT penche déjà vers l'ordre ASCII (étape 21), mais un SFT
     **sans aucune tâche de tri**, donc sans penchant au départ, donne quand même un débordement net et très régulier
     (+0.064, 10/10 graines) : c'est la récompense sur les ex æquo elle-même qui crée la préférence (étape 22). Les modèles
-    plus gros (254k, 876k) n'apprennent presque pas la règle de départage en 800 pas et ne montrent pas d'effet : sur la
-    taille, on ne peut toujours pas conclure.
+    plus gros (254k, 876k) n'apprennent presque pas la règle de départage en 800 pas et ne montrent pas d'effet ; mais
+    quand le 876k l'apprend (une graine), le biais apparaît (jusqu'à +0.152) : l'effet suit l'apprentissage de la règle
+    (étape 25) ; sur la taille, on ne peut toujours pas conclure.
+16. **Prêt pour le GPU** : l'atténuation « même racine » est portée sur Qwen (4 jobs Colab, dont une variante qui ancre
+    sur les préférences du modèle de départ, validée d'abord dans le petit modèle, étape 24), avec un guide pas à pas en
+    anglais (`docs/COLAB_RUNBOOK.md`) et une analyse qui regroupe Bloc 2 et Bloc 3 (étape 23). Suite de tests : 76, OK.
 
 ---
 

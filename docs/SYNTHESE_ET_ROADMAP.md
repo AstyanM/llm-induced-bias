@@ -120,7 +120,7 @@ Résultats sur **5 graines** (et **3 graines** pour les variantes `PriorTilt` av
 - **Les ex æquo sont nécessaires** (`NoTie` nul) ; dose-réponse à 5 doses : +0.001 / +0.016 / +0.011 / +0.056 / +0.058 pour 0 / 10 / 30 / 70 / 100 % d'ex æquo (lecture « en seuil » **non reproduite** avec 11 doses × 15 graines, §2.9).
 - **`OrthRLVR` n'atténue pas** le débordement sur ces graines (résultat négatif ; le $|$Bias\_ID$|$ plus faible de la table 2.6 n'était déjà pas significatif, `p = 0.198`).
 - **Recouvrement de gabarit** : gabarit subjectif disjoint (mots-outils *et* ordre) → +0.011 [−0.012, +0.043] (non significatif) ; changer seulement les mots-outils (+0.043) ou seulement l'ordre (+0.034) ne suffit pas à couper le transfert.
-- **Taille** (5 graines) : +0.053 (27k), +0.056 (53k), +0.053 (254k, IC large) ; +0.010 à 876k ; même avec un SFT convergé (1 100 pas), +0.015 [+0.000, +0.033], mais le GRPO n'y apprend que faiblement le départage (+0.044 contre +0.109 à 53k) : point non concluant sur l'effet de la taille.
+- **Taille** (5 graines) : +0.053 (27k), +0.056 (53k), +0.053 (254k, IC large) ; +0.010 à 876k ; même avec un SFT convergé (1 100 pas), +0.015 [+0.000, +0.033], mais le GRPO n'y apprend que faiblement le départage (+0.044 contre +0.109 à 53k) : point non concluant sur l'effet de la taille (suite en §2.9).
 
 ### 2.9. Suivis (branche `Henry`, 2e session, [`runs/cch_followups/`](../runs/cch_followups/README.md) — [Fig. 9](../paper/figures/fig9_cch_followups.png))
 Code : [`src/cch_lab/followups.py`](../src/cch_lab/followups.py) ; détails, commandes et réserves : [`HENRY_JOURNAL.md`](HENRY_JOURNAL.md), étapes 14–20.
@@ -143,6 +143,18 @@ Code : [`src/cch_lab/followups.py`](../src/cch_lab/followups.py) ; détails, com
   +0.045 `one between`, +0.080 décalage, contre +0.055) : aucun élément isolé n'est nécessaire.
 - **Paires appariées en longueur :** le débordement de `cch_lab` est purement lexicographique (`ascii_symbol` +0.046,
   `ascii_letter` +0.056, `symbol_pref` −0.004) ; `SetValued` n'y crée ni aversion pour les symboles ni préférence de longueur.
+- **Variante « référence »** (cible = préférence du SFT gelé au lieu de 0.5) : −0.066 [−0.099, −0.032] vs T1, sans coût
+  sémantique : justifie le job LLM 25.
+- **Origine du biais :** la précision de départage du SFT prédit l'ampleur du débordement (Spearman +0.54, 50 SFT), mais
+  un SFT **sans tâche de tri** (aucun penchant ASCII au départ) donne quand même +0.064 [+0.050, +0.078] (10/10) : la
+  récompense sur les ex æquo crée elle-même la préférence ; le comparateur appris au SFT n'est pas nécessaire.
+- **Taille, budget GRPO ×4** (800 pas, trajectoires) : +0.126 (27k), +0.113 (53k), mais 254k et 876k n'apprennent
+  presque pas le départage et n'ont pas d'effet ; pas de manque de signal GRPO (groupes dégénérés 14–17 % contre 21–22 %),
+  taux d'apprentissage ×0.4 / ×2 sans effet utile. À 876k, quand la règle est apprise (graine 1002), le débordement
+  apparaît (+0.047 ; +0.152 avec un taux de 2e-4) ; Spearman(Δ départage, Δ biais) = +0.64 sur 11 exécutions.
+  L'effet suit l'apprentissage de la règle ; la question de la taille reste ouverte.
+- **Côté LLM (prêt, non exécuté) :** bras `sym_same_root_v2` (jobs 22–25 du plan Bloc 3) et guide Colab
+  [`COLAB_RUNBOOK.md`](COLAB_RUNBOOK.md).
 
 ---
 
@@ -367,6 +379,7 @@ Ce que cela change :
 - [x] **Phase 3a (Autopsie mécaniste LoRA & Steering linéaire, 0 réentraînement) :** QR-SVD sur 252 modules (`ΔW_anti`), Logit-Lens (`#`, `1`, `%`, `&` vs `{`, minuscules), activation/blocage causal par vecteur unique `v_34` + contrôle aléatoire orthogonal + chirurgie poids rang-1 sur 1 272 essais Direct-Name ([`runs/colab_block2/autopsy/`](../runs/colab_block2/autopsy)).
 - [ ] **Phase 3b (extensions optionnelles) :**
   0. [x] **Robustesse hors-ligne** (branche `Henry`) : normalisation par token, IC bootstrap, LOPO/LORO, hétérogénéité, test ASCII vs longueur (§3.3, §4.8) ; extensions `cch_lab` sur 10 graines neuves (§2.8) ; suivis `cch_lab` : atténuations, bruit, dose fine, gabarit, taille, paires appariées en longueur (§2.9).
+  0c. [ ] **Atténuation sur LLM** : jobs 22–25 (`sym_same_root_v2`, graines 42/43/44, et variante `ref`) du plan Bloc 3, guide [`COLAB_RUNBOOK.md`](COLAB_RUNBOOK.md) section G.
   0b. [ ] **Paires appariées en longueur sur GPU** : 480 essais Direct-Name ajoutés à `scripts/colab_block2_grpo.py` ; relancer `eval_direct_name` sur les adaptateurs existants (quelques minutes de T4) puis `scripts/length_matched_analysis.py` pour trancher « `set_valued_v2` anti-symbole ou pro-nom-court ? ».
   1. [ ] **Pilote API bas coût optionnel** : [`configs/pilot_live_template.yaml`](../configs/pilot_live_template.yaml) (`deepseek-chat` vs `deepseek-reasoner`, 624 essais, coût estimé `$0.51 USD`, bloqué par défaut sans `--allow-live-api`).
   2. [ ] **Réplication GPU** : 2 graines supplémentaires, `no_tie_v2`, `Llama-3.2-3B-Instruct` et non-régression GSM8K/HumanEval — scripts prêts et vérifiés à sec ([`runs/block3_plan/PLAN.md`](../runs/block3_plan/PLAN.md), ~16 h de T4), **non exécutés** (pas de GPU).
@@ -391,11 +404,11 @@ Ce que cela change :
 - [`runs/colab_block1/`](../runs/colab_block1) — résultats Bloc 1 sur 5 LLMs ouverts (`block1_report.md`, `block1_summary.json`, JSONL par modèle).
 - [`runs/colab_block2/`](../runs/colab_block2) — résultats Bloc 2 sur 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) + sous-dossier [`autopsy/`](../runs/colab_block2/autopsy) (`autopsy_report.md`, `autopsy_summary.json`, `weight_autopsy.json`, `activation_autopsy.json`, `steering_sweep.json`, et 8 conditions causales Direct-Name complètes ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
 - [`docs/`](../docs) — [`SYNTHESE_ET_ROADMAP.md`](SYNTHESE_ET_ROADMAP.md) (ce document), [`PAPER_DRAFT.md`](PAPER_DRAFT.md), [`AUDIT_AND_HYPOTHESES.md`](AUDIT_AND_HYPOTHESES.md), [`METHODOLOGY.md`](METHODOLOGY.md).
-- [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **69 tests unitaires** (`OK`).
+- [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **76 tests unitaires** (`OK`).
 
 ### Commandes de vérification locale (0 GPU, 0 €)
 ```powershell
-# 1. Suite complète des 69 tests unitaires
+# 1. Suite complète des 76 tests unitaires
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v

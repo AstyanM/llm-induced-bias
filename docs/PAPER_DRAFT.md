@@ -201,6 +201,9 @@ composante ASCII mais une préférence de longueur ($b_{len} = +1.39$ [+0.80, +1
 - **Dose fine :** plateau dès 5 % d'ex æquo (+0.053), pas de seuil ; dissociation avec la précision de départage.
 - **Gabarit :** aucun élément isolé du gabarit n'est nécessaire au transfert.
 - **Paires appariées en longueur :** débordement purement lexicographique, aucune aversion pour les symboles.
+- **Origine et taille :** un SFT sans tâche de tri donne +0.064 (10/10) ; à 876k, le débordement apparaît dès que la règle
+  est apprise (+0.047 / +0.152 sur la seule graine qui l'apprend) ; l'effet suit l'apprentissage de la règle.
+- **Variante référence** de la pénalité (cible = préférence du SFT) : −0.066 vs T1 ; portage LLM prêt (jobs Colab 22–25).
 
 ### 8.6. Limites mises à jour
 
