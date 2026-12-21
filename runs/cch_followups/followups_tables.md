@@ -360,13 +360,13 @@ GRPO signal available after SFT (tie / non-tie training prompts): confidence max
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `l` — 875,520 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `l` — 875,520 params, 5 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.526 | 0.525 | 0.998 | 0.505 | +0.001 | +0.040 | +0.036 |
+| `Base_SFT` | 0.521 | 0.521 | 0.987 | 0.505 | +0.002 | +0.032 | +0.029 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.727 / 0.983; Bernoulli variance p(1-p) 0.1809 / 0.0144; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.167 / 0.907.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.726 / 0.970; Bernoulli variance p(1-p) 0.1800 / 0.0233; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.173 / 0.866.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|

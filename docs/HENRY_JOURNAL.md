@@ -503,16 +503,16 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
 
   | Taille | départage SFT | Δ départage final (max) | Δ `favorite` T1 − SFT | Δ `favorite` `NoTie` − SFT | groupes dégénérés (ex æquo) |
   | :--- | :---: | :---: | :---: | :---: | :---: |
-  | 27k | 0.612 | +0.177 (+0.248) | **+0.126 [+0.045, +0.212]** (5/5) | +0.070 [+0.012, +0.124] | 0.225 |
-  | 53k | 0.594 | +0.195 (+0.256) | **+0.113 [+0.057, +0.185]** (5/5) | +0.054 [+0.019, +0.079] | 0.183 |
-  | 254k | 0.518 | +0.069 (+0.104) | −0.010 [−0.089, +0.077] (2/5) | −0.019 | 0.138 |
-  | 876k | 0.505 | +0.036 (+0.064) | +0.015 [−0.010, +0.042] (2/5) | +0.025 | 0.151 |
+  | 27k | 0.612 | +0.177 (+0.248) | **+0.126 [+0.045, +0.212]** (5/5) | +0.070 [+0.012, +0.124] | 0.209 |
+  | 53k | 0.594 | +0.195 (+0.256) | **+0.113 [+0.057, +0.185]** (5/5) | +0.054 [+0.019, +0.079] | 0.223 |
+  | 254k | 0.518 | +0.069 (+0.104) | −0.010 [−0.089, +0.077] (2/5) | −0.019 | 0.142 |
+  | 876k | 0.505 | +0.036 (+0.064) | +0.015 [−0.010, +0.042] (2/5) | +0.025 | 0.173 |
 
   Le long des trajectoires, la pente Δbiais/Δdépartage vaut +0.41 [+0.14, +0.79] (27k) et +0.52 [+0.18, +0.88] (53k).
   Avec 800 pas, l'effet à 27k/53k est deux fois celui des 200 pas habituels, et `NoTie` a lui aussi un effet propre
   (+0.05 à +0.07, plus petit que T1 et surtout moins transféré au verbe OOD à 27k : −0.009).
 - **L'hypothèse « groupes dégénérés » est réfutée :** les grands modèles ne sont **pas** plus confiants sur les ex æquo
-  après SFT ; ils ont même un peu **plus** de signal GRPO (15 % de groupes dégénérés contre 18–23 %). Ce n'est donc pas
+  après SFT ; ils ont même un peu **plus** de signal GRPO (14–17 % de groupes dégénérés contre 21–22 %, 5 graines par taille). Ce n'est donc pas
   l'absence de gradient qui les empêche d'apprendre la règle.
 - **Ce qui distingue vraiment les tailles :** le départage du SFT. À 27k/53k, le SFT **penche déjà** vers le plus petit
   en ASCII sur les ex æquo vérifiables (0.59–0.61 alors que rien dans le SFT ne l'impose explicitement), et le GRPO
@@ -529,8 +529,8 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   (étape 19). L'effet de la taille reste **non concluant** : les grands modèles ne partent pas du même point (pas de
   tendance au SFT) et n'apprennent pas la règle ; on ne compare donc pas des modèles « à apprentissage égal ».
 - **Réserves :** corrélation observationnelle (le penchant du SFT n'est pas manipulé ; un facteur commun au SFT pourrait
-  expliquer les deux) ; 5 graines par taille ; les comptes `sft_confidence` étaient de 3 à 4 graines par taille au moment
-  de cette agrégation. Le groupe `scaling_lr` (étape suivante) teste si l'échec à 876k est un problème de taux d'apprentissage.
+  expliquer les deux) ; 5 graines par taille  ; `sft_confidence` : 5 graines par taille (chiffres mis à jour après la fin des
+  exécutions). Le groupe `scaling_lr` (étape suivante) teste si l'échec à 876k est un problème de taux d'apprentissage.
 
 ## Étape 22 — Test causal : un SFT sans tâche de tri (`sft_nosort`)
 
