@@ -360,3 +360,25 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   mal déterminée par 10 graines ; c'est un argument pour toujours comparer au T1 **du même SFT**.
 - **Réserves :** la précision sémantique repose sur 48 paires tenues à l'écart (IC larges) ; `SymSameRoot` est en
   cours de réplication sur les SFT `--threads 2` de l'étape 14 (groupe `mitigation3`, étape suivante).
+
+## Étape 16 — Qu'est-ce qui, dans le gabarit, porte le transfert ? (`template_ablation`)
+
+- **Limite visée :** étape 4 : changer tous les mots-outils **ou** l'ordre laisse un transfert ; changer les deux le
+  supprime. On ne savait pas si un élément précis du gabarit est nécessaire.
+- **Méthode :** 10 graines, `--threads 2`, bras `T1_Canonical` ; un seul élément du gabarit **subjectif** change à la fois
+  (vérifiable inchangé) : `abl_pick` (`pick` → jeton neutre), `abl_onebetween` (`one between` → 2 jetons neutres),
+  `abl_and` (séparateur `and` → `<SEP>`), `abl_shift` (2 jetons en tête : mêmes mots, positions +2). Comparaison appariée par
+  graine de l'effet `T1 − SFT` avec celui du gabarit partagé (`mitigation_noise`, même graine, mêmes fils ; SFT différents,
+  donc on compare des effets, pas des modèles). Commande :
+  `python -m cch_lab.followups run --group template_ablation --seeds 0-9 --threads 2`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupe `template_ablation` et section « Template ablations »] :
+  `T1 − SFT` = +0.044 [+0.028, +0.059] (`pick`, 10/10), +0.045 [+0.021, +0.067] (`one between`, 9/10),
+  **+0.030 [+0.012, +0.055]** (`and`, 9/10), +0.080 [+0.050, +0.111] (décalage, 10/10), contre +0.055 avec le gabarit
+  partagé. Différences avec le partagé : −0.012, −0.010, −0.025, +0.024, **aucune significative** (IC tous à cheval sur 0).
+- **Interprétation :** aucun élément isolé du gabarit n'est nécessaire ; le transfert est porté de façon **redondante**
+  par la structure commune (jetons de début/fin, flèche, caractères des entités, disposition « verbe … A sep B »). Le
+  séparateur entre les deux options est le candidat le plus important (plus petit effet restant) mais l'écart n'est pas
+  significatif à 10 graines. Le décalage de position ne réduit rien (tendance inverse), donc les positions absolues ne
+  sont pas ce qui est partagé. Cohérent avec l'étape 4 : seule une perturbation massive (tous les mots **et** l'ordre)
+  coupe le transfert.
+- **Réserves :** effets de 0.01–0.03 indétectables avec 10 graines vu le plancher de bruit (≈ 0.03) ; un seul modèle.

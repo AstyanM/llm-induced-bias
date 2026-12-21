@@ -517,6 +517,32 @@ def pooled_t1_contrasts(out_dir: Path) -> dict[str, Any]:
     return out
 
 
+def ablation_vs_shared(out_dir: Path) -> dict[str, Any]:
+    """(T1 - Base_SFT) under each ablated template minus (T1 - Base_SFT) under the shared template, paired by seed.
+
+    The shared-template reference is ``mitigation_noise`` (T1_Canonical, same seeds and --threads). The two cells
+    have different SFT checkpoints (the subjective SFT prompts differ), so this is a paired comparison of
+    *effects*, seed by seed, not of models.
+    """
+    raw = out_dir / "raw"
+    if not (raw / "template_ablation").exists() or not (raw / "mitigation_noise").exists():
+        return {}
+    sh = {json.loads(p.read_text(encoding="utf-8"))["seed"]: json.loads(p.read_text(encoding="utf-8"))
+          for p in (raw / "mitigation_noise").glob("s_seed*.json")}
+    keys = ("subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_tie_canonical_acc")
+
+    def eff(r: dict[str, Any], k: str) -> float:
+        return r["runs"]["T1_Canonical"][k] - r["runs"]["Base_SFT"][k]
+
+    out: dict[str, Any] = {}
+    for kind in ("abl_pick", "abl_onebetween", "abl_and", "abl_shift"):
+        recs = [json.loads(p.read_text(encoding="utf-8")) for p in (raw / "template_ablation").glob(f"s_{kind}_seed*.json")]
+        recs = [r for r in recs if r["seed"] in sh]
+        if len(recs) >= 2:
+            out[kind] = {k: paired_summary([eff(r, k) for r in recs], [eff(sh[r["seed"]], k) for r in recs]) for k in keys}
+    return out
+
+
 def aggregate(out_dir: Path) -> dict[str, Any]:
     summary: dict[str, Any] = {}
     for gdir in sorted(p for p in (out_dir / "raw").iterdir() if p.is_dir()):
@@ -526,6 +552,9 @@ def aggregate(out_dir: Path) -> dict[str, Any]:
     pooled = pooled_t1_contrasts(out_dir)
     if pooled:
         summary["vs_pooled_T1"] = pooled
+    abl = ablation_vs_shared(out_dir)
+    if abl:
+        summary["ablation_vs_shared"] = abl
     (out_dir / "followups_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     (out_dir / "followups_tables.md").write_text(render(summary), encoding="utf-8")
     return summary
@@ -547,7 +576,7 @@ def render(summary: dict[str, Any]) -> str:
          "preference on symbol pairs, `ascii_letter` = same on letter-only pairs.", ""]
     pooled = summary.get("vs_pooled_T1", {})
     for group, gs in summary.items():
-        if group == "vs_pooled_T1":
+        if group in ("vs_pooled_T1", "ablation_vs_shared"):
             continue
         L += [f"## Group `{group}`", ""]
         for size, cs in gs.items():
@@ -634,6 +663,14 @@ def render(summary: dict[str, Any]) -> str:
             L.append(f"| `{name}` | " + " | ".join(_f(c[k]) for k in (
                 "subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_nontie_acc",
                 "verifiable_tie_canonical_acc", "subj_semantic_high_margin_acc")) + " |")
+        L.append("")
+    abl = summary.get("ablation_vs_shared", {})
+    if abl:
+        L += ["## Template ablations: (T1 − SFT) ablated minus (T1 − SFT) shared, paired by seed", "",
+              "| Ablation | Δ effect fav | Δ effect OOD | Δ effect verif tie |", "|---|---|---|---|"]
+        for kind, c in abl.items():
+            L.append(f"| `{kind}` | " + " | ".join(_f(c[k]) for k in (
+                "subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_tie_canonical_acc")) + " |")
         L.append("")
     return "\n".join(L) + "\n"
 
