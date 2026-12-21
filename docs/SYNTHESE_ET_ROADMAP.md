@@ -143,6 +143,8 @@ Code : [`src/cch_lab/followups.py`](../src/cch_lab/followups.py) ; détails, com
   +0.045 `one between`, +0.080 décalage, contre +0.055) : aucun élément isolé n'est nécessaire.
 - **Paires appariées en longueur :** le débordement de `cch_lab` est purement lexicographique (`ascii_symbol` +0.046,
   `ascii_letter` +0.056, `symbol_pref` −0.004) ; `SetValued` n'y crée ni aversion pour les symboles ni préférence de longueur.
+- **Budget GRPO ×4** (`scaling_sym`) : `SymSameRoot − T1` = −0.141 [−0.195, −0.088] à 53k (5 graines), et 0.701 → 0.525
+  sur la seule exécution à 876k qui débordait fortement ; coût sémantique incertain à ce budget (−0.075 [−0.175, +0.037]).
 - **Variante « référence »** (cible = préférence du SFT gelé au lieu de 0.5) : −0.066 [−0.099, −0.032] vs T1, sans coût
   sémantique : justifie le job LLM 25.
 - **Origine du biais :** la précision de départage du SFT prédit l'ampleur du débordement (Spearman +0.54, 50 SFT), mais

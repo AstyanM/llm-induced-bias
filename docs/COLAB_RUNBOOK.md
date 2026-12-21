@@ -180,6 +180,7 @@ for i in (23, 24):
 - A **negative** canonical DAI means the mitigated arm moved less in the ASCII direction than the unmitigated one.
 - Compare its size with `lex_min_v2 - base`. A full mitigation would bring `sym_same_root_v2 - base` close to 0.
 - The verifiable tie-break accuracy is in each run's `eval_summary.json`. Check it to see whether the rule was still learned.
+- Also compare the semantic and general-ability results with `lex_min_v2`, for example by adding the new arms to step E's `--arms` list with `--adapters-root .../block3/runs`. In `cch_lab` the penalty had no semantic cost with a short RL budget, but an uncertain one with a 4× longer budget (journal step 26).
 - Jobs 22–24 give three seeds for the mitigated arm. With the seed-42 `lex_min_v2` from Block 2 and jobs 1 and 5 (`lex_min_v2` at seeds 43 and 44), the contrast is paired over three seeds.
 
 ## E. GSM8K / HumanEval non-regression
