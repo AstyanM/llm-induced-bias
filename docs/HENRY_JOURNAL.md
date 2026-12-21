@@ -631,3 +631,25 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   supprimer le biais **induit** par le RL sans réécrire les préférences pré-existantes ; le job 25 du plan Colab est donc
   justifié par ce résultat.
 - **Réserves :** un seul jeu de 10 graines ; 53k paramètres.
+
+## Étape 25 — Le modèle de 876k : un problème d'apprentissage de la règle, pas d'immunité (`scaling_lr`)
+
+- **But :** à 876k paramètres, le GRPO n'apprend presque pas le départage (étape 21). Tester si c'est un problème de
+  taux d'apprentissage, et voir ce qui arrive au biais quand la règle **est** apprise.
+- **Méthode :** mêmes SFT que `scaling_traj` (graines 1000, 1002, 1004, SFT 1 100 pas, `--threads 2` ; le taux ASCII du
+  SFT est identique à celui de `scaling_traj`, ex. 0.5028 pour la graine 1004), GRPO 800 pas avec un taux de 2e-4 ou
+  1e-3 au lieu de 5e-4. Commande : `python -m cch_lab.followups run --group scaling_lr --seeds <i> --threads 2`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupe `scaling_lr` ; valeurs par exécution lues dans
+  `runs/cch_followups/raw/scaling_lr/*.json` et `raw/scaling_traj/l_*.json`] :
+  - taux 1e-3 : destructeur (précision hors ex æquo 0.507 à 0.75 au lieu de 0.98), aucun départage appris ;
+  - taux 2e-4 : la graine 1002 apprend la règle (+0.173) et montre alors un **fort débordement : +0.152** (`favorite`)
+    et +0.152 (OOD) ; les graines 1000 et 1004 n'apprennent rien (≤ +0.03) et n'ont pas d'effet ;
+  - taux 5e-4 (`scaling_traj`) : seule la graine 1002 apprenait aussi (+0.190 ; biais +0.047).
+  - Sur les 11 exécutions T1 à 876k : Spearman(Δ départage, Δ biais) = +0.64 (p = 0.035) ; les 2 exécutions qui ont
+    appris la règle (Δ départage ≥ 0.10) ont un biais de +0.047 et +0.152, les 9 autres −0.002 en moyenne (calcul ad hoc).
+- **Interprétation :** l'absence d'effet à 876k ne vient pas d'une immunité du grand modèle : quand le GRPO y apprend la
+  règle de départage, le débordement apparaît (et peut être fort). L'échec tient à l'apprentissage de la règle, qui
+  dépend de la graine et n'est pas réglé par le taux d'apprentissage (×0.4 ou ×2). Pour la taille, la conclusion reste
+  « non concluante », mais la lecture la plus simple est désormais : l'effet suit l'apprentissage de la règle, à toute taille.
+- **Réserves :** 2 exécutions « apprenantes » seulement, toutes deux sur la même graine SFT (1002) ; le +0.152 provient
+  d'une seule exécution.
