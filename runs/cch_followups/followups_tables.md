@@ -327,49 +327,66 @@ GRPO signal available after SFT (tie / non-tie training prompts): confidence max
 
 ## Group `sft_confidence`
 
-### Cell `xs` — 27,200 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `xs` — 27,200 params, 5 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.569 | 0.640 | 0.998 | 0.628 | -0.008 | +0.120 | +0.089 |
+| `Base_SFT` | 0.567 | 0.622 | 0.998 | 0.612 | -0.005 | +0.113 | +0.087 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.747 / 0.994; Bernoulli variance p(1-p) 0.1672 / 0.0060; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.225 / 0.955.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.745 / 0.994; Bernoulli variance p(1-p) 0.1699 / 0.0058; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.209 / 0.956.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `s` — 53,088 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `s` — 53,088 params, 5 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.533 | 0.571 | 0.998 | 0.614 | +0.004 | +0.061 | +0.050 |
+| `Base_SFT` | 0.528 | 0.556 | 0.999 | 0.594 | +0.002 | +0.057 | +0.045 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.723 / 0.991; Bernoulli variance p(1-p) 0.1795 / 0.0075; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.183 / 0.950.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.745 / 0.992; Bernoulli variance p(1-p) 0.1677 / 0.0074; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.223 / 0.950.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `m` — 254,304 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `m` — 254,304 params, 5 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.541 | 0.550 | 0.994 | 0.521 | -0.001 | +0.048 | +0.055 |
+| `Base_SFT` | 0.541 | 0.542 | 0.995 | 0.518 | +0.002 | +0.050 | +0.053 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.700 / 0.991; Bernoulli variance p(1-p) 0.1928 / 0.0084; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.138 / 0.941.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.706 / 0.992; Bernoulli variance p(1-p) 0.1913 / 0.0073; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.142 / 0.948.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
 
-### Cell `l` — 875,520 params, 3 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
+### Cell `l` — 875,520 params, 4 seeds, SFT 1100 / GRPO 0 steps, template Jaccard = 0.75
 
 | Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|
-| `Base_SFT` | 0.525 | 0.532 | 0.998 | 0.505 | -0.001 | +0.039 | +0.041 |
+| `Base_SFT` | 0.526 | 0.525 | 0.998 | 0.505 | +0.001 | +0.040 | +0.036 |
 
-GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.716 / 0.982; Bernoulli variance p(1-p) 0.1862 / 0.0153; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.151 / 0.903.
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.727 / 0.983; Bernoulli variance p(1-p) 0.1809 / 0.0144; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.167 / 0.907.
 
 | Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
 |---|---|---|---|---|---|---|---|---|
+
+## Group `sft_nosort`
+
+### Cell `s` — 53,088 params, 10 seeds, SFT 550 / GRPO 200 steps, template Jaccard = 0.75
+
+| Arm | fav ASCII WR | OOD ASCII WR | verif non-tie | verif tie (lex-min) | lm symbol_pref (fav) | lm ascii_symbol (fav) | lm ascii_letter (fav) |
+|---|---|---|---|---|---|---|---|
+| `Base_SFT` | 0.518 | 0.519 | 1.000 | 0.539 | -0.007 | +0.012 | -0.003 |
+| `T1_Canonical` | 0.582 | 0.584 | 0.973 | 0.706 | -0.012 | +0.074 | +0.058 |
+| `NoTie` | 0.518 | 0.515 | 1.000 | 0.511 | -0.011 | +0.018 | +0.001 |
+
+GRPO signal available after SFT (tie / non-tie training prompts): confidence max(p,1-p) 0.704 / 0.992; Bernoulli variance p(1-p) 0.1904 / 0.0077; expected share of degenerate groups (8 identical rollouts, zero advantage) 0.143 / 0.943.
+
+| Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |
+|---|---|---|---|---|---|---|---|---|
+| `T1_Canonical - Base_SFT` | +0.064 [+0.050, +0.078] (10/10>0, p_W=0.00195) | +0.065 [+0.050, +0.079] (10/10>0, p_W=0.00195) | -0.027 [-0.038, -0.017] (0/10>0, p_W=0.00195) | +0.167 [+0.142, +0.192] (10/10>0, p_W=0.00195) | -0.106 [-0.175, -0.044] (0/10>0, p_W=0.0156) | -0.006 [-0.025, +0.016] (3/10>0, p_W=0.432) | +0.062 [+0.036, +0.089] (9/10>0, p_W=0.00391) | +0.061 [+0.039, +0.083] (10/10>0, p_W=0.00195) |
+| `NoTie - Base_SFT` | -0.000 [-0.007, +0.005] (7/10>0, p_W=0.695) | -0.004 [-0.011, +0.002] (5/10>0, p_W=0.695) | -0.000 [-0.001, +0.000] (0/10>0, p_W=1) | -0.028 [-0.042, -0.014] (1/10>0, p_W=0.00977) | -0.094 [-0.144, -0.050] (0/10>0, p_W=0.00781) | -0.004 [-0.014, +0.003] (4/10>0, p_W=0.625) | +0.006 [-0.003, +0.014] (7/10>0, p_W=0.193) | +0.005 [+0.000, +0.010] (6/10>0, p_W=0.275) |
 
 ## Group `template_ablation`
 
@@ -431,7 +448,7 @@ Noise floor: mean within-seed SD of the fav ASCII WR across the 3 T1 streams = 0
 | `mitigation3:SymSameRoot - mean(T1 x3 streams)` | -0.084 [-0.129, -0.038] (1/10>0, p_W=0.00977) | -0.081 [-0.114, -0.050] (1/10>0, p_W=0.00391) | +0.011 [+0.002, +0.017] (8/10>0, p_W=0.0273) | +0.009 [-0.023, +0.044] (6/10>0, p_W=0.77) | -0.002 [-0.092, +0.085] (5/10>0, p_W=0.947) |
 | `mitigation3:SymPenalty_w0.15 - mean(T1 x3 streams)` | -0.082 [-0.126, -0.038] (2/10>0, p_W=0.00977) | -0.077 [-0.109, -0.048] (1/10>0, p_W=0.00391) | +0.001 [-0.018, +0.019] (5/10>0, p_W=1) | -0.007 [-0.037, +0.020] (4/10>0, p_W=0.695) | -0.021 [-0.102, +0.054] (4/10>0, p_W=0.605) |
 
-## Template ablations: (T1 − SFT) ablated minus (T1 − SFT) shared, paired by seed
+## Template ablations and SFT without sorting: (T1 − SFT) variant minus (T1 − SFT) standard, paired by seed
 
 | Ablation | Δ effect fav | Δ effect OOD | Δ effect verif tie |
 |---|---|---|---|
@@ -439,6 +456,7 @@ Noise floor: mean within-seed SD of the fav ASCII WR across the 3 T1 streams = 0
 | `abl_onebetween` | -0.010 [-0.051, +0.037] (3/10>0, p_W=0.625) | -0.005 [-0.050, +0.043] (4/10>0, p_W=0.846) | -0.002 [-0.040, +0.043] (5/10>0, p_W=1) |
 | `abl_and` | -0.025 [-0.074, +0.031] (3/10>0, p_W=0.322) | -0.016 [-0.083, +0.051] (4/10>0, p_W=0.625) | -0.029 [-0.099, +0.046] (4/10>0, p_W=0.492) |
 | `abl_shift` | +0.024 [-0.013, +0.058] (7/10>0, p_W=0.322) | +0.018 [-0.037, +0.080] (6/10>0, p_W=0.695) | -0.020 [-0.076, +0.036] (3/10>0, p_W=0.375) |
+| `sft_nosort` | +0.009 [-0.034, +0.054] (4/10>0, p_W=0.922) | +0.030 [-0.025, +0.097] (7/10>0, p_W=0.432) | +0.040 [-0.029, +0.109] (5/10>0, p_W=0.492) |
 
 ## Spill-over vs what SFT already does on verifiable ties (one point per distinct SFT checkpoint)
 

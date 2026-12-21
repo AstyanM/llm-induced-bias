@@ -229,6 +229,7 @@ def train_sft(
     sft_neutral_frac: float = 0.12,
     pretraining_sorted_prior: float = 0.0,
     seed: int = 42,
+    task_weights: dict[str, float] | None = None,
 ) -> CausalTransformer:
     """Stage-1 Supervised Pretraining on disjoint synthetic TRAIN_ROOTS with warmup + cosine decay."""
     torch.manual_seed(seed)
@@ -253,6 +254,7 @@ def train_sft(
             batch_size=batch_size,
             sft_neutral_frac=sft_neutral_frac,
             pretraining_sorted_prior=pretraining_sorted_prior,
+            task_weights=task_weights,
         )
         tokens, last_pos = pad_batch([it.input_ids for it in batch], vocab.pad_id)
         targets = torch.tensor([it.label_side for it in batch], dtype=torch.long)

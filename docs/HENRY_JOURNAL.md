@@ -54,6 +54,11 @@
 14. **Variabilité** : l'amplitude de l'effet change beaucoup d'un jeu de 10 entraînements à l'autre (+0.011 à +0.094,
     selon les graines et même le nombre de fils de calcul) ; l'effet est positif dans tous les jeux. Il faut toujours
     comparer au T1 du même SFT.
+15. **D'où vient le biais ?** Il est plus fort quand le SFT penche déjà vers l'ordre ASCII (étape 21), mais un SFT
+    **sans aucune tâche de tri**, donc sans penchant au départ, donne quand même un débordement net et très régulier
+    (+0.064, 10/10 graines) : c'est la récompense sur les ex æquo elle-même qui crée la préférence (étape 22). Les modèles
+    plus gros (254k, 876k) n'apprennent presque pas la règle de départage en 800 pas et ne montrent pas d'effet : sur la
+    taille, on ne peut toujours pas conclure.
 
 ---
 
@@ -526,3 +531,35 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
 - **Réserves :** corrélation observationnelle (le penchant du SFT n'est pas manipulé ; un facteur commun au SFT pourrait
   expliquer les deux) ; 5 graines par taille ; les comptes `sft_confidence` étaient de 3 à 4 graines par taille au moment
   de cette agrégation. Le groupe `scaling_lr` (étape suivante) teste si l'échec à 876k est un problème de taux d'apprentissage.
+
+## Étape 22 — Test causal : un SFT sans tâche de tri (`sft_nosort`)
+
+- **But :** l'étape 21 suggère que le débordement amplifie un penchant lexicographique déjà présent après SFT. Ce
+  penchant vient vraisemblablement des tâches de **tri** du SFT (`smallest` : choisir le plus petit en ASCII ;
+  `reverse` : le plus grand), qui enseignent un comparateur lexicographique. Si ce comparateur appris au SFT était
+  nécessaire (lecture « détournement d'un comparateur existant »), le retirer devrait supprimer le débordement.
+- **Méthode :** nouveau paramètre `task_weights` de `sample_sft_batch` / `train_sft` (rétro-compatible : `None` garde le
+  mélange et le flux aléatoire d'origine) ; groupe `sft_nosort` : poids de `smallest` et `reverse` mis à 0, le reste du
+  SFT inchangé ; 10 graines (1000–1009), 53k, SFT 550, GRPO 200, `--threads 2`, bras `T1_Canonical` et `NoTie`.
+  Commande : `python -m cch_lab.followups run --group sft_nosort --seeds 0-9 --threads 2`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, groupe `sft_nosort` et section « Template ablations and SFT
+  without sorting »] :
+  - Après SFT sans tri : **aucun penchant** ASCII (taux `favorite` 0.518, paires appariées `ascii_symbol` +0.012,
+    `ascii_letter` −0.003, contre +0.04 avec le SFT standard) et départage au hasard (0.539).
+  - `T1 − SFT` = **+0.064 [+0.050, +0.078], 10/10 graines** (p_W = 0.002), OOD +0.065 [+0.050, +0.079] (10/10) ; le
+    départage est bien appris (+0.167) ; paires appariées : `ascii_symbol` +0.062, `ascii_letter` +0.061, `symbol_pref` −0.006.
+  - `NoTie − SFT` = −0.000 [−0.007, +0.005] : nul.
+  - Différence avec le SFT standard (même graine, appariée) : +0.009 [−0.034, +0.054] : pas de différence.
+  - Dans ce groupe, la précision de départage du SFT ne prédit plus l'effet (Spearman −0.08, 10 points, calcul ad hoc
+    sur `runs/cch_followups/raw/sft_nosort/*.json`).
+- **Interprétation (révise l'étape 21) :** le comparateur lexicographique appris par les tâches de tri du SFT **n'est
+  pas nécessaire** : le GRPO sur les ex æquo crée à lui seul une préférence lexicographique qui déborde sur les choix
+  subjectifs, et l'effet est même plus régulier (10/10 graines, IC étroit) qu'avec le SFT standard. La corrélation de
+  l'étape 21 montre que, quand le SFT penche déjà, l'effet est plus grand (amplification), mais pas qu'un penchant
+  préalable soit requis. Cela ne colle pas non plus avec une explication de l'échec des grands modèles par l'absence de
+  penchant : un 53k sans penchant apprend très bien la règle ; l'échec à 254k/876k tient à l'optimisation à cette
+  taille (testé à l'étape suivante, `scaling_lr`). Le mécanisme proposé (un comparateur **partagé** entre tâches, poussé
+  par la récompense des ex æquo) reste compatible : c'est le GRPO qui le construit ou le renforce, quelle que soit son
+  origine. Côté contrôle, `NoTie` est exactement nul dans ce groupe : sans tri ni ex æquo, rien ne pousse le comparateur.
+- **Réserves :** un seul modèle (53k), 10 graines ; retirer les tâches de tri change aussi la composition du SFT
+  (plus d'exemples `highest`/`favorite`/`choose`).

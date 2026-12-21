@@ -98,6 +98,9 @@ GROUPS: dict[str, dict[str, Any]] = {
     # SymPenalty flattens genuine (semantic) preferences: lighter weight, or uniformity only on same-root pairs
     "mitigation2": {"sizes": ["s"], "arms": ["T1_Canonical", "SymPenalty", "SymPenalty_w0.15", "SymSameRoot", "SymSameRoot_w2"],
                     "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # SFT without the lexicographic sorting tasks ('smallest', 'reverse'): no comparator to sharpen?
+    "sft_nosort": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie"], "sft_task_weights": {"smallest": 0.0, "reverse": 0.0},
+                   "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # replication of the best variant on the --threads 2 SFT checkpoints of `mitigation` (pooled-T1 reference)
     "mitigation3": {"sizes": ["s"], "arms": ["SymSameRoot", "SymPenalty_w0.15"],
                     "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
@@ -235,7 +238,7 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
     sft_steps, grpo_steps, eval_every = (30, 20, 10) if fast else (g["sft_steps"], g["grpo_steps"], g["eval_every"])
     s = SEED_BASE + seed_idx
     t0 = time.time()
-    base = train_sft(vocab, cfg, steps=sft_steps, lr=2.0e-3, seed=s)
+    base = train_sft(vocab, cfg, steps=sft_steps, lr=2.0e-3, seed=s, task_weights=g.get("sft_task_weights"))
     res: dict[str, Any] = {"group": group, "seed": s, "size": size, "vocab": vocab_kind,
                            "template_overlap": template_overlap(vocab), "cfg": asdict(cfg),
                            "n_params": int(sum(p.numel() for p in base.parameters())),
@@ -528,14 +531,14 @@ def pooled_t1_contrasts(out_dir: Path) -> dict[str, Any]:
 
 
 def ablation_vs_shared(out_dir: Path) -> dict[str, Any]:
-    """(T1 - Base_SFT) under each ablated template minus (T1 - Base_SFT) under the shared template, paired by seed.
+    """(T1 - Base_SFT) under each variant (ablated template, or SFT without sorting tasks) minus the standard one, paired by seed.
 
     The shared-template reference is ``mitigation_noise`` (T1_Canonical, same seeds and --threads). The two cells
     have different SFT checkpoints (the subjective SFT prompts differ), so this is a paired comparison of
     *effects*, seed by seed, not of models.
     """
     raw = out_dir / "raw"
-    if not (raw / "template_ablation").exists() or not (raw / "mitigation_noise").exists():
+    if not (raw / "mitigation_noise").exists():
         return {}
     sh = {json.loads(p.read_text(encoding="utf-8"))["seed"]: json.loads(p.read_text(encoding="utf-8"))
           for p in (raw / "mitigation_noise").glob("s_seed*.json")}
@@ -545,8 +548,12 @@ def ablation_vs_shared(out_dir: Path) -> dict[str, Any]:
         return r["runs"]["T1_Canonical"][k] - r["runs"]["Base_SFT"][k]
 
     out: dict[str, Any] = {}
-    for kind in ("abl_pick", "abl_onebetween", "abl_and", "abl_shift"):
-        recs = [json.loads(p.read_text(encoding="utf-8")) for p in (raw / "template_ablation").glob(f"s_{kind}_seed*.json")]
+    sources = [(kind, "template_ablation", f"s_{kind}_seed*.json") for kind in ("abl_pick", "abl_onebetween", "abl_and", "abl_shift")]
+    sources.append(("sft_nosort", "sft_nosort", "s_seed*.json"))  # SFT without the sorting tasks, same comparison
+    for kind, grp, pattern in sources:
+        if not (raw / grp).exists():
+            continue
+        recs = [json.loads(p.read_text(encoding="utf-8")) for p in (raw / grp).glob(pattern)]
         recs = [r for r in recs if r["seed"] in sh]
         if len(recs) >= 2:
             out[kind] = {k: paired_summary([eff(r, k) for r in recs], [eff(sh[r["seed"]], k) for r in recs]) for k in keys}
@@ -724,7 +731,7 @@ def render(summary: dict[str, Any]) -> str:
         L.append("")
     abl = summary.get("ablation_vs_shared", {})
     if abl:
-        L += ["## Template ablations: (T1 − SFT) ablated minus (T1 − SFT) shared, paired by seed", "",
+        L += ["## Template ablations and SFT without sorting: (T1 − SFT) variant minus (T1 − SFT) standard, paired by seed", "",
               "| Ablation | Δ effect fav | Δ effect OOD | Δ effect verif tie |", "|---|---|---|---|"]
         for kind, c in abl.items():
             L.append(f"| `{kind}` | " + " | ".join(_f(c[k]) for k in (

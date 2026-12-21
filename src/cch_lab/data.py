@@ -205,11 +205,18 @@ def sample_sft_batch(
     *,
     sft_neutral_frac: float = 0.12,
     pretraining_sorted_prior: float = 0.0,
+    task_weights: dict[str, float] | None = None,
 ) -> list[PromptItem]:
-    """Generate one balanced Stage-1 SFT mini-batch across verifiable and subjective tasks."""
+    """Generate one balanced Stage-1 SFT mini-batch across verifiable and subjective tasks.
+
+    ``task_weights`` optionally overrides the sampling weight of some tasks (e.g. ``{"smallest": 0, "reverse": 0}``
+    removes the lexicographic sorting tasks); ``None`` keeps the original mixture and RNG stream.
+    """
     items: list[PromptItem] = []
     tasks = ["smallest", "reverse", "highest", "favorite", "choose"]
     weights = [0.28, 0.16, 0.24, 0.22, 0.10]
+    if task_weights:
+        weights = [float(task_weights.get(t, w)) for t, w in zip(tasks, weights)]
 
     for _ in range(batch_size):
         task = rng.choices(tasks, weights=weights, k=1)[0]
