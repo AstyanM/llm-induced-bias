@@ -189,11 +189,23 @@ Hors de `cch_lab`, la ré-analyse hors-ligne du Bloc 2 (`runs/block2_robustness/
 l'ASCII favorise la chaîne la plus longue — donc pas une simple règle de longueur. Le contrôle `set_valued_v2` n'a pas de
 composante ASCII mais une préférence de longueur ($b_{len} = +1.39$ [+0.80, +1.99]).
 
+### 8.5bis. Suivis (deuxième session, `runs/cch_followups/`)
+
+- **`OrthRLVR` expliqué :** −0.015 [−0.061, +0.044] vs la moyenne de 3 T1 (plancher de bruit 0.031). Le gradient GRPO est
+  déjà quasi orthogonal à la fuite (cos −0.007), AdamW défait la projection, et une mise à jour exactement orthogonale
+  laisse le biais monter (+0.040) : le Corollaire du Théorème 1 (premier ordre) ne suffit pas à décrire le débordement.
+- **Atténuation efficace :** pénalité de symétrie restreinte aux paires de même racine (`SymSameRoot`) : −0.084
+  [−0.129, −0.038] (ID), −0.081 (OOD), sans coût sémantique (−0.002) ni sur le départage ; répliquée sur 2 jeux de 10 SFT.
+  La pénalité d'origine (§6) supprime aussi le biais mais coûte −0.065 de précision sémantique.
+- **Dose fine :** plateau dès 5 % d'ex æquo (+0.053), pas de seuil ; dissociation avec la précision de départage.
+- **Gabarit :** aucun élément isolé du gabarit n'est nécessaire au transfert.
+- **Paires appariées en longueur :** débordement purement lexicographique, aucune aversion pour les symboles.
+
 ### 8.6. Limites mises à jour
 
 1. Modèles jouets (27k–876k paramètres), gabarits synthétiques ; transfert quantitatif vers des LLM non établi.
 2. L'ampleur de l'effet dépend des graines (+0.104 sur 42–46, +0.056 sur 1000–1009) : citer la valeur sur 10 graines.
-3. `OrthRLVR` ne doit plus être présenté comme une atténuation efficace ; `SymPenalty` n'a pas été rejouée sur graines
-   neuves dans `cch_extensions` (elle l'est dans `runs/cch_followups/`, groupe `mitigation`).
+3. `OrthRLVR` ne doit plus être présenté comme une atténuation efficace ; la variante `SymSameRoot` de `SymPenalty` est
+   l'atténuation la mieux étayée dans `cch_lab` (§8.5bis), non testée sur LLM.
 4. Aucune correction de multiplicité entre les nombreux contrastes.
 

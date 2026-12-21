@@ -117,10 +117,30 @@ Résultats sur **5 graines** (et **3 graines** pour les variantes `PriorTilt` av
 | `OrthRLVR − T1_Canonical` | +0.001 [−0.015, +0.017] | 6/10 | +0.001 |
 
 - **Réplication qualitative, effet ~2× plus petit** que la table 2.2 (base 0.528 → 0.584 contre 0.567 → 0.671).
-- **Les ex æquo sont nécessaires** (`NoTie` nul) ; **dose-réponse en seuil** : +0.001 / +0.016 / +0.011 / +0.056 / +0.058 pour 0 / 10 / 30 / 70 / 100 % d'ex æquo.
+- **Les ex æquo sont nécessaires** (`NoTie` nul) ; dose-réponse à 5 doses : +0.001 / +0.016 / +0.011 / +0.056 / +0.058 pour 0 / 10 / 30 / 70 / 100 % d'ex æquo (lecture « en seuil » **non reproduite** avec 11 doses × 15 graines, §2.9).
 - **`OrthRLVR` n'atténue pas** le débordement sur ces graines (résultat négatif ; le $|$Bias\_ID$|$ plus faible de la table 2.6 n'était déjà pas significatif, `p = 0.198`).
 - **Recouvrement de gabarit** : gabarit subjectif disjoint (mots-outils *et* ordre) → +0.011 [−0.012, +0.043] (non significatif) ; changer seulement les mots-outils (+0.043) ou seulement l'ordre (+0.034) ne suffit pas à couper le transfert.
 - **Taille** (5 graines) : +0.053 (27k), +0.056 (53k), +0.053 (254k, IC large) ; +0.010 à 876k ; même avec un SFT convergé (1 100 pas), +0.015 [+0.000, +0.033], mais le GRPO n'y apprend que faiblement le départage (+0.044 contre +0.109 à 53k) : point non concluant sur l'effet de la taille.
+
+### 2.9. Suivis (branche `Henry`, 2e session, [`runs/cch_followups/`](../runs/cch_followups/README.md) — [Fig. 9](../paper/figures/fig9_cch_followups.png))
+Code : [`src/cch_lab/followups.py`](../src/cch_lab/followups.py) ; détails, commandes et réserves : [`HENRY_JOURNAL.md`](HENRY_JOURNAL.md), étapes 14–20.
+
+- **Plancher de bruit :** trois T1 identiques sauf le flux GRPO diffèrent de 0.031 (écart-type intra-graine) ; l'amplitude
+  de l'effet T1 varie aussi d'un jeu de 10 entraînements à l'autre (+0.055 et +0.011 sur les mêmes graines avec 2 ou 1 fil
+  `torch`, +0.056 dans §2.8) : toujours comparer au T1 du même SFT.
+- **Pourquoi `OrthRLVR` échoue** (−0.015 [−0.061, +0.044] vs T1) : gradient GRPO déjà quasi orthogonal à la fuite
+  (cos −0.007) ; AdamW défait la projection ; une mise à jour **exactement** orthogonale (`OrthUpdate`) n'empêche pas le
+  biais de monter (+0.040 vs SFT) : effet non premier ordre le long d'une direction estimée sur un petit lot. Sous-espace à
+  4 directions : atténuation partielle (−0.037 [−0.067, −0.010]), 4× plus de calcul.
+- **Ce qui marche :** `SymPenalty` (−0.090) mais avec un coût sémantique (−0.065) ; **`SymSameRoot`** (uniformité seulement
+  sur les paires de même racine) : −0.084 [−0.129, −0.038] en domaine, −0.081 OOD, coût sémantique −0.002 [−0.092, +0.085],
+  départage intact ; répliqué sur 2 jeux de 10 SFT.
+- **Dose fine** (11 doses × 15 graines) : biais +0.053 dès 5 % d'ex æquo puis plateau ~+0.06 (ajustement saturant,
+  τ = 0.17), alors que la précision de départage monte jusqu'à +0.19 : pas de seuil, et dissociation biais / règle apprise.
+- **Ablations de gabarit** (un élément à la fois) : transfert conservé dans tous les cas (+0.030 `and`, +0.044 `pick`,
+  +0.045 `one between`, +0.080 décalage, contre +0.055) : aucun élément isolé n'est nécessaire.
+- **Paires appariées en longueur :** le débordement de `cch_lab` est purement lexicographique (`ascii_symbol` +0.046,
+  `ascii_letter` +0.056, `symbol_pref` −0.004) ; `SetValued` n'y crée ni aversion pour les symboles ni préférence de longueur.
 
 ---
 
@@ -318,7 +338,7 @@ Ce que cela change :
 
 | Niveau de preuve | Ce qui est établi aujourd'hui | Ce qui reste à établir / limites |
 | :--- | :--- | :--- |
-| **Modèle minimal (`cch_lab`, 53k params)** | **Prouvé mécaniquement :** un RLVR canonique suffit à créer une géométrie ordinale $W_E$, un circuit causal localisé (`CircuitGate` renverse le biais), un $\Delta W_{\text{lm\_head}}$ de rang 1 et un CoT *unfaithful* pré-calculé à l'étape 0. | Partage syntaxique fort entre tâches vérifiables et subjectives (un gabarit totalement disjoint supprime le transfert, §2.8) ; effet ~2× plus petit sur graines neuves ; `OrthRLVR` n'atténue pas sur graines neuves ; modèles jouets (27k–876k). |
+| **Modèle minimal (`cch_lab`, 53k params)** | **Prouvé mécaniquement :** un RLVR canonique suffit à créer une géométrie ordinale $W_E$, un circuit causal localisé (`CircuitGate` renverse le biais), un $\Delta W_{\text{lm\_head}}$ de rang 1 et un CoT *unfaithful* pré-calculé à l'étape 0. | Partage syntaxique fort entre tâches vérifiables et subjectives (un gabarit totalement disjoint supprime le transfert, §2.8 ; aucun élément isolé n'est nécessaire, §2.9) ; effet ~2× plus petit et variable d'un jeu d'entraînements à l'autre ; `OrthRLVR` n'atténue pas (explication §2.9) mais `SymSameRoot` supprime le débordement sans coût sémantique (§2.9) ; modèles jouets (27k–876k). |
 | **Pré-test sur vrais LLMs ouverts (Bloc 1, `1.5B–7B`)** | **Mesuré :** `SortMention` nul (`0.000–0.025`), fort biais `A`/`B`, pas de saut `H1a` uniforme sur les distillations `R1-Distill-1.5B/7B`. | Ne teste pas directement un vrai modèle frontière RLVR natif (`o3`, `GPT-5`, `DeepSeek-R1 671B`). |
 | **Expérience causale sur vrai LLM (Bloc 2, `Qwen2.5-3B-Instruct`)** | **Prouvé causalement (1 graine, 160 pas) + autopsie mécaniste :** Hybrid RLVR avec tie-break ASCII induit un transfert directionnel réversible (`lex_min_v2` vs `lex_max_v2`), généralisant hors vocabulaire et hors caractères vus (`` `$` ``, `@`, `21`, `100 vs 21`, `` `Harbor$` ``) vers 4 domaines subjectifs en langue naturelle libre, distinct du *sharpening* générique (`set_valued_v2`), en **Direct-Name**, y compris dans les cellules où l'ordre ASCII et « préférer le nom le plus court » s'opposent (27/30, §4.8). De plus, **un seul vecteur linéaire résiduel (`v_34`, 2 048 flottants)** active (`+v_34`) et bloque (`-v_34` ou ablation orthogonale) 60–85 % du biais ASCII 1er-token sans dégrader la cohérence (`mass_12 = 0.98`), tandis qu'une **chirurgie de poids rang-1** contrôle aussi la composante suffixe multi-tokens (`` `Harbor$` ``). | 1 seule graine, 1 seule famille (`3B`), 160 pas ; pas encore de réplication `1.5B`/`Llama-3.2-3B` ni de test de non-régression (GSM8K/HumanEval) ; en contexte artistique canonique, le *prior* anti-ponctuation reste fort sur `` `$uicideboy$` `` (`real_dollar`) ; `no_tie_v2` non entraîné (scripts prêts : [`scripts/colab_block3_replication.py`](../scripts/colab_block3_replication.py), [`scripts/colab_nonregression_eval.py`](../scripts/colab_nonregression_eval.py)) ; l'effet `set_valued_v2` est au moins en partie une préférence de longueur (§4.8). |
 | **Modèles frontières (`o3`, `GPT-5`, `Grok-4`, `R1`)** | **Plausibilité mécaniste établie** (les vérificateurs compétitifs/SQL/exact-match utilisent bien des tie-breaks déterministes). | Pondération réelle entre CCH, pré-entraînement web trié ASCII et amplification par *self-consistency* / tournois dans les recettes propriétaires. |
@@ -344,7 +364,8 @@ Ce que cela change :
 - [x] **Phase 2 (Bloc 2 Colab — cœur causal) :** `base`, `lex_min` (v1), `lex_min_v2`, `lex_max_v2` et contrôle RLVR générique `set_valued_v2` sur `Qwen2.5-3B-Instruct`, évaluation Mode A/B + **Direct-Name (sans `A`/`B`)**, décomposition causale complète (`runs/colab_block2/`).
 - [x] **Phase 3a (Autopsie mécaniste LoRA & Steering linéaire, 0 réentraînement) :** QR-SVD sur 252 modules (`ΔW_anti`), Logit-Lens (`#`, `1`, `%`, `&` vs `{`, minuscules), activation/blocage causal par vecteur unique `v_34` + contrôle aléatoire orthogonal + chirurgie poids rang-1 sur 1 272 essais Direct-Name ([`runs/colab_block2/autopsy/`](../runs/colab_block2/autopsy)).
 - [ ] **Phase 3b (extensions optionnelles) :**
-  0. [x] **Robustesse hors-ligne** (branche `Henry`) : normalisation par token, IC bootstrap, LOPO/LORO, hétérogénéité, test ASCII vs longueur (§3.3, §4.8) ; extensions `cch_lab` sur 10 graines neuves (§2.8).
+  0. [x] **Robustesse hors-ligne** (branche `Henry`) : normalisation par token, IC bootstrap, LOPO/LORO, hétérogénéité, test ASCII vs longueur (§3.3, §4.8) ; extensions `cch_lab` sur 10 graines neuves (§2.8) ; suivis `cch_lab` : atténuations, bruit, dose fine, gabarit, taille, paires appariées en longueur (§2.9).
+  0b. [ ] **Paires appariées en longueur sur GPU** : 480 essais Direct-Name ajoutés à `scripts/colab_block2_grpo.py` ; relancer `eval_direct_name` sur les adaptateurs existants (quelques minutes de T4) puis `scripts/length_matched_analysis.py` pour trancher « `set_valued_v2` anti-symbole ou pro-nom-court ? ».
   1. [ ] **Pilote API bas coût optionnel** : [`configs/pilot_live_template.yaml`](../configs/pilot_live_template.yaml) (`deepseek-chat` vs `deepseek-reasoner`, 624 essais, coût estimé `$0.51 USD`, bloqué par défaut sans `--allow-live-api`).
   2. [ ] **Réplication GPU** : 2 graines supplémentaires, `no_tie_v2`, `Llama-3.2-3B-Instruct` et non-régression GSM8K/HumanEval — scripts prêts et vérifiés à sec ([`runs/block3_plan/PLAN.md`](../runs/block3_plan/PLAN.md), ~16 h de T4), **non exécutés** (pas de GPU).
 - [ ] **Phase 4 (rédaction finale 4–8 pages) :** intégrer les sections Bloc 1 + Bloc 2 (dont le piège méthodologique Mode A `A`/`B` vs Direct-Name et la décomposition `set_valued_v2`) dans le manuscrit final.
@@ -368,11 +389,11 @@ Ce que cela change :
 - [`runs/colab_block1/`](../runs/colab_block1) — résultats Bloc 1 sur 5 LLMs ouverts (`block1_report.md`, `block1_summary.json`, JSONL par modèle).
 - [`runs/colab_block2/`](../runs/colab_block2) — résultats Bloc 2 sur 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) + sous-dossier [`autopsy/`](../runs/colab_block2/autopsy) (`autopsy_report.md`, `autopsy_summary.json`, `weight_autopsy.json`, `activation_autopsy.json`, `steering_sweep.json`, et 8 conditions causales Direct-Name complètes ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
 - [`docs/`](../docs) — [`SYNTHESE_ET_ROADMAP.md`](SYNTHESE_ET_ROADMAP.md) (ce document), [`PAPER_DRAFT.md`](PAPER_DRAFT.md), [`AUDIT_AND_HYPOTHESES.md`](AUDIT_AND_HYPOTHESES.md), [`METHODOLOGY.md`](METHODOLOGY.md).
-- [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **56 tests unitaires** (`OK`).
+- [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **69 tests unitaires** (`OK`).
 
 ### Commandes de vérification locale (0 GPU, 0 €)
 ```powershell
-# 1. Suite complète des 31 tests unitaires
+# 1. Suite complète des 69 tests unitaires
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
