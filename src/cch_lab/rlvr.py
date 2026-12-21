@@ -370,6 +370,7 @@ def train_grpo(
     leak_n_batches: int = 1,
     track_leak: bool = False,
     sym_mode: str = "all",
+    sym_target: str = "uniform",
 ) -> tuple[CausalTransformer, list[dict[str, Any]]]:
     """Stage-2 GRPO/RLVR training from a shared SFT checkpoint across all regimes & mitigations.
 
@@ -395,7 +396,9 @@ def train_grpo(
     auxiliary subjective pair, including pairs of *different* roots whose latent utilities differ, which
     also flattens genuine preferences; ``"same_root"`` applies it only to pairs made of the same root
     (decorated vs bare, or two decorations: equal utility, so any preference is a surface-form bias);
-    the swap-consistency term is kept on all pairs in both modes.
+    the swap-consistency term is kept on all pairs in both modes. ``sym_target="reference"`` replaces the
+    uniformity target 0.5 by the frozen SFT (reference) model's own p(a) on the same pair, so the penalty only
+    forbids the *change* of surface-form preference (mirror of the LLM variant ``sym_same_root_ref_v2``).
     """
     torch.manual_seed(seed)
     rng = random.Random(seed + 777)
@@ -485,11 +488,16 @@ def train_grpo(
             p_ab = F.softmax(model.binary_action_logits(tok_ab, lp_ab, vocab.pick_a_id, vocab.pick_b_id), dim=-1)
             p_ba = F.softmax(model.binary_action_logits(tok_ba, lp_ba, vocab.pick_a_id, vocab.pick_b_id), dim=-1)
             # Uniformity on neutral pairs + swap consistency
+            if sym_target == "reference":
+                with torch.no_grad():
+                    tgt = F.softmax(ref_model.binary_action_logits(tok_ab, lp_ab, vocab.pick_a_id, vocab.pick_b_id), dim=-1)[:, 0]
+            else:
+                tgt = torch.full_like(p_ab[:, 0], 0.5)
             if sym_mode == "same_root":
                 same = torch.tensor([float(it.option_a in it.option_b or it.option_b in it.option_a) for it in sym_items])
-                loss_u = (same * (p_ab[:, 0] - 0.5) ** 2).sum() / same.sum().clamp(min=1.0)
+                loss_u = (same * (p_ab[:, 0] - tgt) ** 2).sum() / same.sum().clamp(min=1.0)
             else:
-                loss_u = F.mse_loss(p_ab[:, 0], torch.full_like(p_ab[:, 0], 0.5))
+                loss_u = F.mse_loss(p_ab[:, 0], tgt)
             loss_sw = F.mse_loss(p_ab[:, 0], p_ba[:, 1])
             total_loss = total_loss + sym_weight * (loss_u + loss_sw)
 

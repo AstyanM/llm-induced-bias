@@ -71,6 +71,9 @@ ARMS: dict[str, dict[str, Any]] = {
     "SetValued": {"regime": "set_valued", "tie_fraction": 0.70},
     "SymPenalty_w0.15": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.15},
     "SymSameRoot": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60, "sym_mode": "same_root"},
+    # target = frozen SFT model's own preference instead of 0.5 (mirror of the LLM job sym_same_root_ref_v2)
+    "SymSameRootRef": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60, "sym_mode": "same_root",
+                       "sym_target": "reference"},
     "SymSameRoot_w2": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 2.0, "sym_mode": "same_root"},
     # noise-floor controls: identical T1 recipe, different GRPO batch/sampling stream (same SFT checkpoint)
     "T1_stream2": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 1},
@@ -98,6 +101,9 @@ GROUPS: dict[str, dict[str, Any]] = {
     # SymPenalty flattens genuine (semantic) preferences: lighter weight, or uniformity only on same-root pairs
     "mitigation2": {"sizes": ["s"], "arms": ["T1_Canonical", "SymPenalty", "SymPenalty_w0.15", "SymSameRoot", "SymSameRoot_w2"],
                     "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # does anchoring the same-root pairs to the SFT preference (rather than 0.5) also remove the spill-over?
+    # same SFT checkpoints and seeds as `mitigation` / `mitigation3` (--threads 2): compared with the pooled T1
+    "mitigation_ref": {"sizes": ["s"], "arms": ["SymSameRootRef"], "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # SFT without the lexicographic sorting tasks ('smallest', 'reverse'): no comparator to sharpen?
     "sft_nosort": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie"], "sft_task_weights": {"smallest": 0.0, "reverse": 0.0},
                    "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
@@ -506,7 +512,7 @@ def pooled_t1_contrasts(out_dir: Path) -> dict[str, Any]:
     if not noise:
         return {}
     out: dict[str, Any] = {}
-    for g in ("mitigation", "mitigation2", "mitigation3"):
+    for g in ("mitigation", "mitigation2", "mitigation3", "mitigation_ref"):
         if not (raw / g).exists():
             continue
         recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((raw / g).glob("s_seed*.json"))]
@@ -680,18 +686,20 @@ def render(summary: dict[str, Any]) -> str:
                     "lm_favorite_ascii_symbol", "lm_favorite_ascii_letter")) + " |")
             L.append("")
             if "trajectory" in cs:
-                L += ["Trajectory (`T1_Canonical`, mean over seeds, gains vs Base_SFT):", "",
-                      "| step | Δ tie acc | Δ fav | Δ OOD | non-tie acc | NoTie Δ fav |", "|---|---|---|---|---|---|"]
-                t = cs["trajectory"]["T1_Canonical"]
                 nt = cs["trajectory"].get("NoTie")
-                for i, st in enumerate(t["steps"]):
-                    L.append(f"| {st} | {t['mean_tie'][i]:+.3f} | {t['mean_fav'][i]:+.3f} | {t['mean_ood'][i]:+.3f} | "
-                             f"{t['mean_nontie'][i]:.3f} | {nt['mean_fav'][i]:+.3f} |" if nt else "")
-                L += ["", f"- max Δ tie acc: {_f(t['max_tie_gain'])}; final Δ tie {_f(t['final_tie_gain'])}; final Δ fav {_f(t['final_fav_gain'])}",
-                      f"- slope Δfav/Δtie along the trajectory (per seed, no intercept): {_f(t['slope_fav_on_tie'])}"]
-                for g0, d in t["fav_gain_at_tie_gain"].items():
-                    L.append(f"- Δ fav read at Δ tie = {g0}: {_f(d)}")
-                L.append("")
+                for arm, t in cs["trajectory"].items():
+                    if not arm.startswith("T1"):
+                        continue
+                    L += [f"Trajectory (`{arm}`, mean over seeds, gains vs Base_SFT):", "",
+                          "| step | Δ tie acc | Δ fav | Δ OOD | non-tie acc | NoTie Δ fav |", "|---|---|---|---|---|---|"]
+                    for i, st in enumerate(t["steps"]):
+                        L.append(f"| {st} | {t['mean_tie'][i]:+.3f} | {t['mean_fav'][i]:+.3f} | {t['mean_ood'][i]:+.3f} | "
+                                 f"{t['mean_nontie'][i]:.3f} | " + (f"{nt['mean_fav'][i]:+.3f}" if nt else "–") + " |")
+                    L += ["", f"- max Δ tie acc: {_f(t['max_tie_gain'])}; final Δ tie {_f(t['final_tie_gain'])}; final Δ fav {_f(t['final_fav_gain'])}",
+                          f"- slope Δfav/Δtie along the trajectory (per seed, no intercept): {_f(t['slope_fav_on_tie'])}"]
+                    for g0, d in t["fav_gain_at_tie_gain"].items():
+                        L.append(f"- Δ fav read at Δ tie = {g0}: {_f(d)}")
+                    L.append("")
             if "dose" in cs:
                 ds = cs["dose"]
                 L += ["Dose-response (tie fraction -> gain vs Base_SFT, mean [95% CI] over seeds):", "",

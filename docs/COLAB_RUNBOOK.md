@@ -140,7 +140,7 @@ The jobs:
 | 22 | `qwen3b_s42_sym_same_root_v2` | Run this first |
 | 23 | `qwen3b_s43_sym_same_root_v2` | |
 | 24 | `qwen3b_s44_sym_same_root_v2` | |
-| 25 | `qwen3b_s42_sym_same_root_ref_v2` | Optional variant: the target on same-root pairs is the frozen base model's own preference instead of 50/50, so the penalty only forbids the change caused by RL. Use it if job 22 shows that forcing 50/50 distorts the model. |
+| 25 | `qwen3b_s42_sym_same_root_ref_v2` | Optional variant: the target on same-root pairs is the frozen base model's own preference instead of 50/50, so the penalty only forbids the change caused by RL. Use it if job 22 shows that forcing 50/50 distorts the model. In `cch_lab` this variant also removed the spill-over (−0.066 vs T1 instead of −0.084, no semantic cost; journal step 24). |
 
 **The weight is not calibrated for the LLM.** Run job 22 alone first, then look at its training log before spending GPU time on 23–24.
 

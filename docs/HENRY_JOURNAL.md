@@ -609,3 +609,25 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   échelle) ; le coût en temps (+35 % estimé, ~62 min par job) n'est pas mesuré ; la pénalité en espace de probabilité
   a des gradients faibles sur les paires où le modèle est très tranché (p proche de 0 ou 1), fidèle à `cch_lab` mais
   peut-être moins efficace sur un LLM ; c'est la raison d'être de la variante `reference`.
+
+## Étape 24 — La variante « référence » de la pénalité, testée d'abord dans `cch_lab` (`mitigation_ref`)
+
+- **But :** le job LLM 25 (`sym_same_root_ref_v2`, étape 23) remplace la cible 0.5 des paires de même racine par la
+  préférence du modèle de départ gelé (sur un LLM, forcer 50/50 entre `!Cedar` et `Cedar` contredit un fort penchant
+  pré-existant). Avant de dépenser du GPU, tester l'idée dans `cch_lab`.
+- **Méthode :** nouveau paramètre `sym_target="reference"` de `train_grpo` (cible = p(a) du modèle de référence SFT,
+  déjà présent pour le KL) ; bras `SymSameRootRef` (poids 0.6, même racine) ; groupe `mitigation_ref`, 10 graines,
+  `--threads 2`, donc mêmes SFT que `mitigation` / `mitigation3` ; référence = moyenne des 3 flux T1.
+  Commande : `python -m cch_lab.followups run --group mitigation_ref --seeds 0-9 --threads 2`.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, section « Mitigations vs the mean of 3 T1 streams » et groupe
+  `mitigation_ref`] : `SymSameRootRef − T1` = **−0.066 [−0.099, −0.032]** (`favorite`, 1/10 > 0, p_W = 0.006), OOD
+  −0.055 [−0.081, −0.031] ; précision sémantique +0.004 [−0.073, +0.073] ; départage +0.001 ; hors ex æquo −0.001.
+  Par rapport au SFT : −0.010 [−0.021, +0.001] (le biais reste au niveau du SFT au lieu de descendre en dessous) ;
+  départage appris (+0.119).
+  Pour comparaison, `SymSameRoot` (cible 0.5), mêmes SFT : −0.084 / −0.081.
+- **Interprétation :** ancrer les paires de même racine sur la préférence du modèle de départ suffit à empêcher le
+  débordement : un peu moins fort que la cible 0.5 (qui efface aussi le petit penchant du SFT), mais sans rien imposer
+  de plus que « ne change pas tes préférences de forme ». C'est la version la plus naturelle pour un LLM, où l'on veut
+  supprimer le biais **induit** par le RL sans réécrire les préférences pré-existantes ; le job 25 du plan Colab est donc
+  justifié par ce résultat.
+- **Réserves :** un seul jeu de 10 graines ; 53k paramètres.
