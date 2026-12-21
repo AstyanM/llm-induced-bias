@@ -1,6 +1,12 @@
 # *Canonical Comparator Hijacking* : Pourquoi le post-entraînement vérifiable (RLVR / GRPO) transforme le départage arbitraire en biais structurel
 
 > **Statut :** Manuscrit de recherche mécaniste audité et aligné sur les résultats mesurés dans `runs/cch_paper/`. Toutes les expériences entraînent de **vrais Transformers causaux PyTorch** (`53 088` paramètres en configuration par défaut `CharVocab(133)`, entraînement SFT + GRPO multi-graines sur CPU, sans aucune entrée `ord(c)` ni simulation comportementale *mock*). Les noms d'entités d'évaluation (20 racines neutres) sont strictement disjoints des 60 racines d'entraînement.
+>
+> **Mise à jour (branche `Henry`) :** les sections 1–7 décrivent les résultats d'origine (graines 42–46). La section 8
+> ajoute une réplication sur 10 graines neuves et des extensions (`runs/cch_extensions/`, `runs/cch_followups/`) qui
+> **nuancent trois affirmations** : l'effet T1 est environ deux fois plus petit sur graines neuves (+0.056 au lieu de
+> +0.104), `OrthRLVR` n'atténue rien sur graines neuves, et la « signature exacte du tri lexicographique » sur les
+> suffixes est confondue avec une règle de longueur. Les passages concernés sont annotés « *[voir §8]* ».
 
 ---
 
@@ -8,7 +14,7 @@
 
 Pourquoi certains modèles de raisonnement post-entraînés par *Reinforcement Learning with Verifiable Rewards* (RLVR / GRPO) favorisent-ils systématiquement des entités commençant par `$`, `#` ou des chiffres (l'effet `$uicideboy$`) lors de choix subjectifs ? Plutôt que d'ajouter un benchmark d'appels API, nous formulons, formalisons et testons expérimentalement une théorie mécaniste — le **Canonical Comparator Hijacking (CCH)** : lorsque le post-entraînement vérifiable impose un départage canonique déterministe (`argmin_ascii`) sur des égalités objectives (`pick highest` à score égal), l'optimiseur amplifie un circuit comparateur partagé qui déborde (*spillover*) sur les choix subjectifs dépourvus de vérité terrain.
 
-Sans qu'aucune paire subjective soit vue durant la phase GRPO, la précision sur les égalités vérifiables passe de **0.547 ± 0.019** (`Base_SFT`) à **0.716 ± 0.103** (`T1_RLVR_Canonical`), tandis que le choix subjectif aligné sur bas-ASCII progresse significativement en domaine (`favorite` : **0.567 ± 0.060** $\to$ **0.671 ± 0.098** ; `|Bias_ID|` de **0.067** à **0.171**, $p = 0.0104, d = 2.04$) et hors-distribution sur un verbe jamais vu (`preferred` : **0.599 ± 0.078** $\to$ **0.674 ± 0.157** ; `|Bias_OOD|` de **0.111** à **0.212**, $p = 0.0066, d = 2.31$). La matrice diagnostique à 15 paires confirme la signature exacte d'un tri lexicographique sur préfixes : `#Harbor` bat `Harbor` (**0.750**), `$Harbor` bat `Harbor` (**0.719**), `"100 Harbor"` bat `"21 Harbor"` (**0.798**, ordre lexicographique et non numérique), tandis que `~Harbor` perd (**0.349**) et que les suffixes (`Harbor$` : **0.393**, `Harbor 21` : **0.264**) restent inversés — à l'opposé de la signature mathématique (`T1_RLVR_MathSymbol`) qui favorise aussi `Harbor$` (**0.600**) et `$` contre `#` (**0.589**).
+Sans qu'aucune paire subjective soit vue durant la phase GRPO, la précision sur les égalités vérifiables passe de **0.547 ± 0.019** (`Base_SFT`) à **0.716 ± 0.103** (`T1_RLVR_Canonical`), tandis que le choix subjectif aligné sur bas-ASCII progresse significativement en domaine (`favorite` : **0.567 ± 0.060** $\to$ **0.671 ± 0.098** ; `|Bias_ID|` de **0.067** à **0.171**, $p = 0.0104, d = 2.04$) et hors-distribution sur un verbe jamais vu (`preferred` : **0.599 ± 0.078** $\to$ **0.674 ± 0.157** ; `|Bias_OOD|` de **0.111** à **0.212**, $p = 0.0066, d = 2.31$). La matrice diagnostique à 15 paires est compatible avec un tri lexicographique sur préfixes *[voir §8 : sur les paires où l'ASCII et « préférer le plus court » prédisent la même chose — tous les suffixes, `~` et `_` — la signature ne discrimine pas]* : `#Harbor` bat `Harbor` (**0.750**), `$Harbor` bat `Harbor` (**0.719**), `"100 Harbor"` bat `"21 Harbor"` (**0.798**, ordre lexicographique et non numérique), tandis que `~Harbor` perd (**0.349**) et que les suffixes (`Harbor$` : **0.393**, `Harbor 21` : **0.264**) restent inversés — à l'opposé de la signature mathématique (`T1_RLVR_MathSymbol`) qui favorise aussi `Harbor$` (**0.600**) et `$` contre `#` (**0.589**).
 
 À l'inverse, nos résultats réfutent l'hypothèse qu'un bruit pur de GRPO sur égalités sans signal canonique ni amorce crée ce biais (`T2_TieNoise` : **0.497 ± 0.032**), tandis que le vote majoritaire itéré (`T3_SelfConsistency`) présente un point fixe symétrique instable analytiquement (multiplicateur de Lyapunov exact $\lambda_9 = 2.4609$) qui reste neutre sans amorce (**0.515 ± 0.092**) et amplifie certains contrastes déjà inclinés en SFT sous amorce (`Base_SFT_PriorTilt` $\to$ `T3_SelfConsistency_PriorTilt` sur `dollar_prefix` : **0.644** $\to$ **0.749**, bien que la moyenne agrégée `favorite` évolue peu : **0.585** $\to$ **0.589**). En boîte blanche, le modèle organise ses plongements lexicaux $W_E$ selon l'ordre ASCII dès le SFT et après RLVR ($R^2$ Ridge 5-fold = **0.480 ± 0.162** $\to$ **0.508 ± 0.173**, Spearman $\rho = 0.781 \to 0.772$, contre $R^2 = -0.019$ à l'initialisation), le *logit lens* révèle une accumulation monotones des logits alignés ASCII (**0.00** $\to$ **2.025** en sortie de couche 1 sous RLVR contre **0.326** en `Base_SFT`), et la SVD de $\Delta W_{\text{lm\_head}}$ montre une mise à jour de rang effectif **1.000** alignée à **0.841 ± 0.122** avec la direction ordinale ASCII. Enfin, nous évaluons cinq stratégies d'atténuation et rapportons fidèlement leurs compromis réels, incluant une découverte inattendue sur la profondeur de chaîne de pensée (*Chain-of-Thought*) qui tamponne le débordement comportemental tout en conservant un encodage pré-CoT détectable linéairement.
 
@@ -26,7 +32,7 @@ Se contenter d'interroger des API commerciales mesure une corrélation de surfac
 
 1. **Théorème 1 (*Spillover* cross-tâches sous RLVR régularisé par KL) :** Si $\theta_0$ désigne le modèle SFT et que l'objectif RLVR maximise la récompense canonique sous contrainte $\beta_{\text{KL}} \text{KL}(\pi_\theta \| \pi_0)$, la dérive du logit subjectif à marge sémantique $\delta = u(A) - u(B)$ vaut au premier ordre :
    $$P(A \succ B \mid \delta, c) \approx \sigma\!\left(\alpha \delta + c \frac{\eta_{\text{eff}}}{\beta_{\text{KL}} + \epsilon} \|g_{\text{canon}}\| \|g_{\text{subj}}\| \cos\phi \right)$$
-   **Corollaire (`OrthRLVR`) :** Projeter à chaque pas le gradient GRPO orthogonalement au sous-espace des gradients de fuite $(g_{\text{ascii\_leak}}, g_{\text{pos\_leak}})$ annule la composante alignée sur l'évaluation de fuite pendant la mise à jour ($\cos = 0$ après projection).
+   **Corollaire (`OrthRLVR`) :** Projeter à chaque pas le gradient GRPO orthogonalement au sous-espace des gradients de fuite $(g_{\text{ascii\_leak}}, g_{\text{pos\_leak}})$ annule la composante alignée sur l'évaluation de fuite pendant la mise à jour ($\cos = 0$ après projection). *[voir §8 : avec AdamW, c'est le gradient qui est projeté, pas la mise à jour appliquée ; sur graines neuves la méthode n'a aucun effet mesurable.]*
 2. **Théorème 2 (Effondrement itéré par vote majoritaire / auto-consistance) :** Sous récompense de consensus majoritaire dans un groupe de taille impaire $G = 2m + 1$, le point fixe symétrique $p^* = 0.5$ est **instable** pour tout $G \ge 3$ avec multiplicateur de Lyapunov exact $\lambda_G = G\binom{G-1}{(G-1)/2} 2^{-(G-1)}$ : $\lambda_3 = 1.500$, $\lambda_5 = 1.875$, $\lambda_9 = 2.4609$, $\lambda_{17} = 3.3385$, $\lambda_{33} = 4.6183$ (Fig. 1B).
 3. **Théorème 3 (Amplification exponentielle en tournoi) :** Un biais même modéré par duel $p > 0.5$ est amplifié d'un facteur $(2p)^R$ sur $R$ tours d'un tournoi à élimination directe (Fig. 1C), expliquant qu'une faible fuite locale suffise à saturer la part de champions bas-ASCII.
 
@@ -117,7 +123,7 @@ Sur des modèles autorégressifs générant un bloc `<THINK>...</THINK>` de long
 Les cinq résultats clés de cette comparaison sont :
 1. **Échec de la seule régularisation KL :** `GRPO_KL_0.10` ($p = 0.300$) et même `GRPO_KL_0.30` (`|Bias_ID| = 0.174`, $p = 0.833$, tout en conservant `Tie Acc = 0.766`) ne suffisent pas à bloquer le spillover dans cette configuration.
 2. **Efficacité comportementale de `GRPO_SymPenalty` et `GRPO_SetValued` :** Pénaliser l'asymétrie sur un lot auxiliaire non étiqueté (`GRPO_SymPenalty`) réduit statistiquement `|Bias_ID|` à **0.010 ± 0.009** ($p = 0.0182, d = -1.72$) tout en préservant une forte précision vérifiable (`0.677`). `GRPO_SetValued` supprime l'obligation de départage canonique sur égalités, préserve les tâches sans égalité (**0.996**) et réduit significativement le biais OOD (`0.212` $\to$ **0.087**, $p = 0.0208$).
-3. **`OrthRLVR` améliore la précision sémantique sans suppression significative à `n=5` :** La projection de Gram-Schmidt annule exactement le cosinus instantané sur le lot de fuite (`-0.0365` $\to$ `0.0000`) et obtient la meilleure précision sémantique post-RLVR (`0.763`), tout en abaissant le biais moyen (`0.171` $\to$ `0.113` ID ; `0.212` $\to$ `0.149` OOD), mais cette baisse reste statistiquement non significative sur 5 graines ($p = 0.198$ et $0.142$).
+3. **`OrthRLVR` améliore la précision sémantique sans suppression significative à `n=5`** *[voir §8 : sur 10 graines neuves, `OrthRLVR − T1` = +0.001 [−0.015, +0.017], aucune atténuation]* **:** La projection de Gram-Schmidt annule exactement le cosinus instantané sur le lot de fuite (`-0.0365` $\to$ `0.0000`) et obtient la meilleure précision sémantique post-RLVR (`0.763`), tout en abaissant le biais moyen (`0.171` $\to$ `0.113` ID ; `0.212` $\to$ `0.149` OOD), mais cette baisse reste statistiquement non significative sur 5 graines ($p = 0.198$ et $0.142$).
 4. **Validation causale et coût sémantique de `CircuitGate` :** Le balayage $\alpha \in \{0.0, 0.5, 1.0, 1.25, 1.5\}$ abaisse le taux `favorite` de **0.671** ($\alpha=0$) à **0.660** ($0.5$), **0.520** ($1.0$), **0.396** ($1.25$) et **0.355** ($1.5$), prouvant un **renversement causal complet** le long de la direction extraite. Toutefois, à $\alpha=1.0$, la précision sémantique chute de **0.675** à **0.513** et la précision inconditionnelle sur égalités passe de **0.716** à **0.657** (puis **0.302** à $\alpha=1.5$), révélant un recouvrement partiel entre le comparateur ordinal et la prise de décision sémantique.
 5. **Tournois réels à 32 participants (30 tirages par modèle, hasard uniforme = `0.375`) :** En protocole naïf (`naive`), la part de champions bas-ASCII passe de **0.867** (`Base_SFT`) à **1.000** (`GRPO_Canonical`), et descend à **0.833** (`GRPO_SetValued`), **0.733** (`OrthRLVR`) et **0.367** (`CircuitGate_a1.0`). En revanche, sous protocole `swapped_pair` avec choix déterministe (`argmax` sur probabilité moyenne des deux ordres $\ge 0.5$), **tous** les modèles testés atteignent **1.000** : conformément au Théorème 3, la moindre asymétrie résiduelle en duel ($\bar{p} > 0.5$) est amplifiée à 100 % sur 5 tours en décodage glouton.
 
@@ -129,8 +135,65 @@ Sur l'ablation de tokenisation (**Exp 7**, 3 graines), l'`OfflineBPE` (vocabulai
 
 ---
 
-## 7. Limites et portée
+## 7. Limites et portée (version d'origine ; voir §8.6 pour la mise à jour)
 
 1. **Régime d'échelle et exploration architecturale :** Nos Transformers de `53 088` paramètres (`d_model=48, n_layers=2, n_heads=4`) isolent causalement les mécanismes internes sur CPU sans confusion sémantique de pré-entraînement web, mais ne prétendent pas mesurer directement les poids des modèles frontières propriétaires (`o3`, `DeepSeek-R1`). De plus, un essai exploratoire antérieur sur 2 graines suggère une sensibilité aux hyperparamètres et à la profondeur (`n_layers=3` tendait à acheminer moins directement les égalités vérifiables vers `favorite` en domaine tout en augmentant fortement le biais OOD sur une graine).
 2. **Contraintes statistiques (`n=3` à `n=5` graines) :** Plusieurs effets modérés (`OrthRLVR` sur ID/OOD, `SetValued` sur ID) restent non significatifs au seuil $p < 0.05$ à `n=5` malgré des tailles d'effet négatives cohérentes ($d \approx -0.7$ à $-0.8$).
 3. **Pont expérimental vers les modèles frontières :** Le pipeline compagnon `sorting_is_not_choosing` implémente les tests exacts dérivés de cette étude (courbe `ord(c)`, marge sémantique, asymétrie `sort_desc`, indice CoT et comparaison `allow_tie` / `anti_sort`) en mode `--mock` vérifié localement et prêt pour d'éventuelles validations externes.
+
+---
+
+## 8. Réplication sur graines neuves et extensions (branche `Henry`)
+
+Toutes les valeurs ci-dessous proviennent de `runs/cch_extensions/extensions_summary.json` (tables :
+`runs/cch_extensions/extensions_tables.md`, rapport : `runs/cch_extensions/README.md`). Graines `1000–1009`, disjointes
+des graines d'origine ; même recette (SFT 550 pas, lr 2e-3 ; GRPO 200 pas, lr 5e-4, $\beta_{KL} = 0.005$) ; contrastes
+appariés par graine (même SFT), IC 95 % bootstrap, Wilcoxon signé. Métrique : taux ASCII `favorite` symétrisé.
+
+### 8.1. Le débordement se reproduit, avec un effet plus petit
+
+| Contraste (53k paramètres, 10 graines) | Δ `favorite` ASCII [IC 95 %] | graines > 0 | Δ précision non ex æquo |
+| :--- | :---: | :---: | :---: |
+| `T1_Canonical − Base_SFT` | **+0.056 [+0.025, +0.093]** ($p_W = 0.006$) | 9/10 | −0.056 |
+| `NoTie − Base_SFT` (GRPO identique, 0 % d'ex æquo) | +0.001 [−0.016, +0.020] | 4/10 | +0.002 |
+| `SetValued − Base_SFT` | +0.005 [−0.007, +0.018] | 6/10 | +0.001 |
+| `OrthRLVR − T1_Canonical` | +0.001 [−0.015, +0.017] | 6/10 | +0.001 |
+
+Le débordement est réel mais environ deux fois plus petit qu'en §4.1 (+0.104 sur les graines 42–46). Le bras `NoTie`
+— absent des expériences d'origine — montre que le GRPO vérifiable **sans** ex æquo ne crée pas de biais : la cause est
+bien le départage récompensé. Le coût vérifiable de T1 est réel (−5.6 points de précision hors ex æquo).
+
+### 8.2. Dose-réponse : croissante, en seuil
+
+Part d'ex æquo 0 / 0.1 / 0.3 / 0.7 / 1.0 → Δ = +0.001 / +0.016 / +0.011 / +0.056 / +0.058 (rho de Spearman intra-graine
+moyen +0.35, $p_W = 0.031$). Le gain de précision de départage et le gain de biais subjectif corrèlent (Spearman +0.57 sur
+50 points non indépendants). La forme « en seuil » est examinée plus finement dans `runs/cch_followups/` (11 doses).
+
+### 8.3. Recouvrement de gabarit
+
+Gabarit subjectif disjoint (mots-outils **et** ordre différents, Jaccard 0.18) : +0.011 [−0.012, +0.043] (5/10), alors que
+le départage vérifiable s'apprend toujours (+0.170). Changer seulement les mots-outils : +0.043 [+0.024, +0.065] (9/10) ;
+seulement l'ordre : +0.034 [+0.014, +0.054] (8/10). Il faut casser les deux pour supprimer le transfert.
+
+### 8.4. Taille du modèle
+
+À budget fixe : +0.053 (27k), +0.056 (53k), +0.053 [−0.026, +0.139] (254k), +0.010 (876k). Le modèle 876k, même avec un SFT
+convergé (1 100 pas, précision 0.990), n'apprend que faiblement le départage en 200 pas de GRPO (+0.044 contre +0.109 à
+53k) et son débordement reste faible (+0.015 [+0.000, +0.033]). Ce point ne dit donc rien de l'effet de la taille ; une
+comparaison à apprentissage du départage égal est en cours (`runs/cch_followups/`, groupe `scaling_traj`).
+
+### 8.5. Lien avec les LLM (Bloc 2, ré-analyse hors-ligne)
+
+Hors de `cch_lab`, la ré-analyse hors-ligne du Bloc 2 (`runs/block2_robustness/`) confirme dans Qwen2.5-1.5B que
+`lex_min_v2 − lex_max_v2` suit l'ordre ASCII (DAI +1.78 [+1.66, +1.89] nats/token), y compris dans 27/30 cellules où
+l'ASCII favorise la chaîne la plus longue — donc pas une simple règle de longueur. Le contrôle `set_valued_v2` n'a pas de
+composante ASCII mais une préférence de longueur ($b_{len} = +1.39$ [+0.80, +1.99]).
+
+### 8.6. Limites mises à jour
+
+1. Modèles jouets (27k–876k paramètres), gabarits synthétiques ; transfert quantitatif vers des LLM non établi.
+2. L'ampleur de l'effet dépend des graines (+0.104 sur 42–46, +0.056 sur 1000–1009) : citer la valeur sur 10 graines.
+3. `OrthRLVR` ne doit plus être présenté comme une atténuation efficace ; `SymPenalty` n'a pas été rejouée sur graines
+   neuves dans `cch_extensions` (elle l'est dans `runs/cch_followups/`, groupe `mitigation`).
+4. Aucune correction de multiplicité entre les nombreux contrastes.
+

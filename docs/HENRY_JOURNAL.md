@@ -230,3 +230,13 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   - `tests/test_cch_followups.py` (8 tests : appariement/équilibrage des paires, séparation symbole/ASCII sur données
     synthétiques, interpolation de trajectoire, ajustements linéaire/logistique, `track_leak` n'altère pas
     l'entraînement, la projection de la mise à jour annule le cosinus de fuite alors que la projection du gradient non).
+
+## Étape 11 — Mise à jour de `docs/PAPER_DRAFT.md` (priorité 2)
+
+- **Limite visée :** le brouillon de papier `cch_lab` n'avait pas été mis à jour par la première session.
+- **Fait :** encadré de mise à jour en tête ; annotations « *[voir §8]* » sur les trois affirmations nuancées
+  (corollaire `OrthRLVR`, « signature exacte du tri lexicographique », point 3 de la §6) ; nouvelle **§8** (réplication
+  10 graines avec `NoTie`, dose-réponse, recouvrement de gabarit, taille, lien avec la ré-analyse du Bloc 2, limites mises
+  à jour). Aucun nouveau chiffre : tout vient de `runs/cch_extensions/extensions_summary.json` et
+  `runs/block2_robustness/robustness_summary.json` (déjà cités dans les étapes 1 et 4). Les sections 1–7 d'origine sont
+  conservées telles quelles pour la traçabilité.
