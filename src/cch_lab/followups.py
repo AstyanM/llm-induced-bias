@@ -75,6 +75,9 @@ ARMS: dict[str, dict[str, Any]] = {
     # noise-floor controls: identical T1 recipe, different GRPO batch/sampling stream (same SFT checkpoint)
     "T1_stream2": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 1},
     "T1_stream3": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 2},
+    # GRPO learning-rate variants (default 5e-4), to test whether the 876k model's failure is an optimisation issue
+    "T1_lr2e-4": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_lr": 2e-4},
+    "T1_lr1e-3": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_lr": 1e-3},
 }
 DOSE_FINE = (0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0)
 for _tf in DOSE_FINE:
@@ -83,6 +86,9 @@ for _tf in DOSE_FINE:
 GROUPS: dict[str, dict[str, Any]] = {
     "scaling_traj": {"sizes": ["xs", "s", "m", "l"], "arms": ["T1_Canonical", "NoTie"],
                      "sft_steps": 1100, "grpo_steps": 800, "eval_every": 100},
+    # same SFT checkpoints as scaling_traj (same seeds, steps, --threads 2); only the GRPO learning rate changes
+    "scaling_lr": {"sizes": ["l"], "arms": ["T1_lr2e-4", "T1_lr1e-3"],
+                   "sft_steps": 1100, "grpo_steps": 800, "eval_every": 100},
     "mitigation": {"sizes": ["s"], "arms": ["T1_tracked", "OrthRLVR", "OrthUpdate", "OrthUpdate_k4", "SymPenalty"],
                    "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # T1 re-run with other GRPO streams: how much do two T1 runs from the same SFT differ? (noise floor for
@@ -244,13 +250,14 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
         t_arm = time.time()
         kw = dict(ARMS[name])
         off = int(kw.pop("grpo_seed_offset", 0))
-        m, traj = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=5e-4, beta_kl=0.005,
+        grpo_lr = float(kw.pop("grpo_lr", 5e-4))
+        m, traj = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=grpo_lr, beta_kl=0.005,
                              seed=s + 100 + 1000 * off, eval_every=eval_every, **kw)
         ev = _slim(evaluate_model_suite(m, vocab, suite))
         ev["length_matched"] = evaluate_length_matched(m, vocab, lm_items)
         if "leak_diagnostics" in traj[-1]:
             ev["leak_diagnostics"] = traj[-1]["leak_diagnostics"]
-        if group == "scaling_traj":
+        if group in ("scaling_traj", "scaling_lr"):
             ev["trajectory"] = [{"step": t["step"], **{k: t[k] for k in TRAJ_KEYS}} for t in traj]
         ev["arm_wall_s"] = round(time.time() - t_arm, 1)
         res["runs"][name] = ev
@@ -408,7 +415,7 @@ def aggregate_group(group: str, recs_all: list[dict[str, Any]]) -> dict[str, Any
         if all("grpo_signal" in r["runs"]["Base_SFT"] for r in recs):
             cs["grpo_signal"] = {k: _mean_ci([r["runs"]["Base_SFT"]["grpo_signal"][k] for r in recs])
                                  for k in recs[0]["runs"]["Base_SFT"]["grpo_signal"]}
-        if group == "scaling_traj":
+        if group in ("scaling_traj", "scaling_lr"):
             cs["trajectory"] = _trajectory_summary(recs)
         if group == "dose_fine":
             cs["dose"] = _dose_summary(recs)
@@ -419,7 +426,7 @@ def aggregate_group(group: str, recs_all: list[dict[str, Any]]) -> dict[str, Any
 def _trajectory_summary(recs: list[dict[str, Any]]) -> dict[str, Any]:
     """Per arm: mean trajectory (tie gain, bias gain vs Base_SFT) and bias read at matched tie gains."""
     res: dict[str, Any] = {}
-    for arm in ("T1_Canonical", "NoTie"):
+    for arm in ("T1_Canonical", "NoTie", "T1_lr2e-4", "T1_lr1e-3"):
         if arm not in recs[0]["runs"]:
             continue
         steps = [t["step"] for t in recs[0]["runs"][arm]["trajectory"]]
@@ -433,7 +440,7 @@ def _trajectory_summary(recs: list[dict[str, Any]]) -> dict[str, Any]:
             nontie.append([t["verifiable_nontie_acc"] for t in tr])
         A = {k: np.asarray(v, float) for k, v in (("tie", tie_gain), ("fav", fav_gain), ("ood", ood_gain), ("nontie", nontie))}
         arm_res: dict[str, Any] = {"steps": steps, **{f"mean_{k}": A[k].mean(axis=0).tolist() for k in A}}
-        if arm == "T1_Canonical":
+        if arm.startswith("T1"):
             matched = {}
             for g0 in (0.05, 0.10, 0.15, 0.20):
                 matched[f"{g0:.2f}"] = _mean_ci([interpolate_at(tg, fg, g0) for tg, fg in zip(tie_gain, fav_gain)])

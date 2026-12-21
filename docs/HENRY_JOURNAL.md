@@ -25,12 +25,35 @@
    de raisonnement, mais le protocole `A`/`B` y est peu sensible (même une consigne explicite de tri le déplace à peine).
 7. **Petit modèle `cch_lab`, 10 graines neuves** : le débordement se reproduit (+5.6 points de biais ASCII subjectif
    après GRPO avec ex æquo, 9/10 graines) mais il est environ deux fois plus petit que dans le papier original ; il
-   disparaît sans ex æquo (`NoTie`) et croît avec la part d'ex æquo (en seuil). **`OrthRLVR` n'atténue rien** (résultat
+   disparaît sans ex æquo (`NoTie`) et croît avec la part d'ex æquo (la forme « en seuil » vue ici n'a pas résisté à
+   davantage de doses et de graines : voir point 11). **`OrthRLVR` n'atténue rien** (résultat
    négatif). Il faut casser à la fois les mots-outils et l'ordre du gabarit pour supprimer le transfert. Le modèle le
    plus gros (876k) ne montre presque plus d'effet, mais le GRPO y apprend mal la règle de départage (même avec un SFT
    convergé), donc ce point ne dit rien de l'effet de la taille.
 8. **Scripts GPU prêts mais non exécutés** pour la suite (graines supplémentaires, `no_tie_v2`, Llama-3.2-3B,
    non-régression GSM8K/HumanEval), validés sur CPU par des modes `--dry-run` et des tests unitaires.
+
+**Deuxième session (étapes 10 à 21)**
+
+9. **Pourquoi `OrthRLVR` ne marche pas** : la méthode retire du gradient la direction qui ferait « fuir » le biais, mais
+   (a) le gradient ne pointait presque pas dans cette direction de toute façon, (b) l'optimiseur AdamW déforme ensuite
+   le pas et annule la protection, et (c) même un pas parfaitement protégé laisse le biais monter : la fuite ne passe pas
+   par une seule direction mesurable sur un petit lot. Avec 4 directions mieux estimées, on atténue un peu (×4 de calcul).
+10. **Ce qui marche : une pénalité de symétrie « même racine »**. Pendant le GRPO, on demande au modèle d'être
+    indifférent entre deux versions d'un **même** nom qui ne diffèrent que par la forme (`Harbor` contre `Harbor$`).
+    Le débordement disparaît (y compris sur un verbe jamais vu, `preferred`) sans perte de précision sur les vraies
+    préférences par rapport à T1, sur 3 jeux de 10 entraînements. La pénalité d'origine, qui imposait l'indifférence
+    aussi entre noms **différents**, effaçait de vraies préférences.
+11. **Dose-réponse** : 5 % d'ex æquo suffisent pour que le biais apparaisse, puis il plafonne ; la règle de départage,
+    elle, continue d'être apprise de mieux en mieux. Le biais ne suit donc pas la règle apprise.
+12. **Le biais du petit modèle est purement « ordre ASCII »** (mesuré sur des paires de même longueur) : aucune aversion
+    pour les symboles. Le contrôle `SetValued` n'y crée ni aversion pour les symboles ni préférence de longueur.
+    Les mêmes paires appariées sont prêtes pour les LLM (Colab, non exécuté) afin de trancher le point 4.
+13. **Gabarit** : retirer un seul élément commun (un mot, le séparateur, ou décaler les positions) ne coupe pas le
+    transfert : il passe par l'ensemble de la structure partagée.
+14. **Variabilité** : l'amplitude de l'effet change beaucoup d'un jeu de 10 entraînements à l'autre (+0.011 à +0.094,
+    selon les graines et même le nombre de fils de calcul) ; l'effet est positif dans tous les jeux. Il faut toujours
+    comparer au T1 du même SFT.
 
 ---
 
