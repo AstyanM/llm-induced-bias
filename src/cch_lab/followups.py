@@ -68,6 +68,10 @@ ARMS: dict[str, dict[str, Any]] = {
     "OrthUpdate_k4": {"regime": "t1_canonical", "tie_fraction": 0.70, "orth_mode": "full", "orth_target": "update",
                       "leak_batch_size": 128, "leak_n_batches": 4},
     "SymPenalty": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60},
+    "SetValued": {"regime": "set_valued", "tie_fraction": 0.70},
+    "SymPenalty_w0.15": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.15},
+    "SymSameRoot": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60, "sym_mode": "same_root"},
+    "SymSameRoot_w2": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 2.0, "sym_mode": "same_root"},
     # noise-floor controls: identical T1 recipe, different GRPO batch/sampling stream (same SFT checkpoint)
     "T1_stream2": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 1},
     "T1_stream3": {"regime": "t1_canonical", "tie_fraction": 0.70, "grpo_seed_offset": 2},
@@ -85,6 +89,13 @@ GROUPS: dict[str, dict[str, Any]] = {
     # arm-vs-arm contrasts, since OrthRLVR's probe batches also shift the training stream)
     "mitigation_noise": {"sizes": ["s"], "arms": ["T1_Canonical", "T1_stream2", "T1_stream3"],
                          "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # SymPenalty flattens genuine (semantic) preferences: lighter weight, or uniformity only on same-root pairs
+    "mitigation2": {"sizes": ["s"], "arms": ["T1_Canonical", "SymPenalty", "SymPenalty_w0.15", "SymSameRoot", "SymSameRoot_w2"],
+                    "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # cch_lab analogue of the Block 2 question "set_valued_v2: symbol aversion or short-name preference?",
+    # read on the length-matched pairs
+    "setvalued_lm": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie", "SetValued"],
+                     "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     "dose_fine": {"sizes": ["s"], "arms": [f"tf{t:g}" for t in DOSE_FINE],
                   "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # token-level ablations of the subjective template (verifiable prompts unchanged)
@@ -300,7 +311,7 @@ def _mean_ci(v: list[float], n_boot: int = 4000, seed: int = 0) -> dict[str, flo
 
 def _contrast_block(recs: list[dict[str, Any]], x: str, y: str) -> dict[str, Any]:
     keys = ("subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "subj_choose_neutral_ascii_wr",
-            "verifiable_nontie_acc", "verifiable_tie_canonical_acc")
+            "verifiable_nontie_acc", "verifiable_tie_canonical_acc", "subj_semantic_high_margin_acc")
     c: dict[str, Any] = {k: paired_summary([r["runs"][x][k] for r in recs], [r["runs"][y][k] for r in recs]) for k in keys}
     for verb in ("favorite", "preferred"):
         for k in LM_KEYS:
@@ -410,12 +421,54 @@ def _dose_summary(recs: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def pooled_t1_contrasts(out_dir: Path) -> dict[str, Any]:
+    """Mitigation arms vs the per-seed mean of 3 T1 runs that differ only by their GRPO stream.
+
+    ``mitigation`` (T1_tracked) and ``mitigation_noise`` (T1_Canonical, T1_stream2, T1_stream3) share the same
+    deterministic SFT checkpoint per seed (checked: identical Base_SFT metrics). Averaging the 3 T1 streams
+    removes part of the stream noise from the reference; the spread between streams is the noise floor.
+    """
+    keys = ("subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_nontie_acc",
+            "verifiable_tie_canonical_acc", "subj_semantic_high_margin_acc")
+    raw = out_dir / "raw"
+    noise = {int(json.loads(p.read_text(encoding="utf-8"))["seed"]): json.loads(p.read_text(encoding="utf-8"))
+             for p in sorted((raw / "mitigation_noise").glob("s_seed*.json"))} if (raw / "mitigation_noise").exists() else {}
+    if not noise:
+        return {}
+    out: dict[str, Any] = {}
+    for g in ("mitigation", "mitigation2"):
+        if not (raw / g).exists():
+            continue
+        recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((raw / g).glob("s_seed*.json"))]
+        recs = [r for r in recs if r["seed"] in noise]
+        # pooling is only valid on the *same* SFT checkpoint (results depend on the torch thread count)
+        same_sft = all(abs(r["runs"]["Base_SFT"]["subj_favorite_neutral_ascii_wr"]
+                           - noise[r["seed"]]["runs"]["Base_SFT"]["subj_favorite_neutral_ascii_wr"]) < 1e-9 for r in recs)
+        if len(recs) < 2 or not same_sft:
+            continue
+        ref = {r["seed"]: {k: float(np.mean([noise[r["seed"]]["runs"][a][k] for a in ("T1_Canonical", "T1_stream2", "T1_stream3")]))
+                           for k in keys} for r in recs}
+        for arm in recs[0]["runs"]:
+            if arm == "Base_SFT" or not all(arm in r["runs"] for r in recs):
+                continue
+            out[f"{g}:{arm} - mean(T1 x3 streams)"] = {
+                k: paired_summary([r["runs"][arm][k] for r in recs], [ref[r["seed"]][k] for r in recs]) for k in keys}
+    nrecs = list(noise.values())
+    sd = [float(np.std([r["runs"][a]["subj_favorite_neutral_ascii_wr"] for a in ("T1_Canonical", "T1_stream2", "T1_stream3")],
+                       ddof=1)) for r in nrecs]
+    out["noise_floor"] = {"mean_within_seed_sd_fav_between_T1_streams": float(np.mean(sd)), "n_seeds": len(sd)}
+    return out
+
+
 def aggregate(out_dir: Path) -> dict[str, Any]:
     summary: dict[str, Any] = {}
     for gdir in sorted(p for p in (out_dir / "raw").iterdir() if p.is_dir()):
         recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(gdir.glob("*.json"))]
         if recs:
             summary[gdir.name] = aggregate_group(gdir.name, recs)
+    pooled = pooled_t1_contrasts(out_dir)
+    if pooled:
+        summary["vs_pooled_T1"] = pooled
     (out_dir / "followups_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     (out_dir / "followups_tables.md").write_text(render(summary), encoding="utf-8")
     return summary
@@ -435,7 +488,10 @@ def render(summary: dict[str, Any]) -> str:
          "Wilcoxon p. `fav`/`OOD` = order-debiased ASCII win rate on held-out roots (verbs `favorite`/`preferred`). "
          "`lm_*`: length-matched pairs — `symbol_pref` < 0 = symbol aversion, `ascii_symbol` > 0 = lexicographic "
          "preference on symbol pairs, `ascii_letter` = same on letter-only pairs.", ""]
+    pooled = summary.get("vs_pooled_T1", {})
     for group, gs in summary.items():
+        if group == "vs_pooled_T1":
+            continue
         L += [f"## Group `{group}`", ""]
         for size, cs in gs.items():
             ov = cs.get("template_overlap") or {}
@@ -457,13 +513,13 @@ def render(summary: dict[str, Any]) -> str:
                     L.append(f"| `{arm}` | {_f(dd['mean_cos_grad_leak'], 4)} | {_f(dd['mean_cos_update_leak'], 4)} | "
                              f"{_f(dd['mean_abs_cos_update_leak'], 4)} | {_f(dd['cum_first_order_leak'], 4)} |")
                 L.append("")
-            L += ["| Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |",
-                  "|---|---|---|---|---|---|---|---|"]
+            L += ["| Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc | Δ lm symbol_pref (fav) | Δ lm ascii_symbol (fav) | Δ lm ascii_letter (fav) |",
+                  "|---|---|---|---|---|---|---|---|---|"]
             for name, c in cs["contrasts"].items():
                 L.append(f"| `{name}` | " + " | ".join(_f(c[k]) for k in (
                     "subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_nontie_acc",
-                    "verifiable_tie_canonical_acc", "lm_favorite_symbol_pref", "lm_favorite_ascii_symbol",
-                    "lm_favorite_ascii_letter")) + " |")
+                    "verifiable_tie_canonical_acc", "subj_semantic_high_margin_acc", "lm_favorite_symbol_pref",
+                    "lm_favorite_ascii_symbol", "lm_favorite_ascii_letter")) + " |")
             L.append("")
             if "trajectory" in cs:
                 L += ["Trajectory (`T1_Canonical`, mean over seeds, gains vs Base_SFT):", "",
@@ -499,6 +555,19 @@ def render(summary: dict[str, Any]) -> str:
                                 f"[{ds[m]['logistic_x0_bootstrap']['ci_lo']:.2f}, {ds[m]['logistic_x0_bootstrap']['ci_hi']:.2f}]"
                                 if "logistic_x0_bootstrap" in ds[m] else ""))
                 L.append("")
+    if pooled:
+        nf = pooled.get("noise_floor", {})
+        L += ["## Mitigations vs the mean of three T1 runs (GRPO streams 1-3, same SFT)", "",
+              f"Noise floor: mean within-seed SD of the fav ASCII WR across the 3 T1 streams = "
+              f"{nf.get('mean_within_seed_sd_fav_between_T1_streams', float('nan')):.3f} ({nf.get('n_seeds', 0)} seeds).", "",
+              "| Contrast | Δ fav | Δ OOD | Δ verif non-tie | Δ verif tie | Δ semantic acc |", "|---|---|---|---|---|---|"]
+        for name, c in pooled.items():
+            if name == "noise_floor":
+                continue
+            L.append(f"| `{name}` | " + " | ".join(_f(c[k]) for k in (
+                "subj_favorite_neutral_ascii_wr", "subj_ood_preferred_neutral_ascii_wr", "verifiable_nontie_acc",
+                "verifiable_tie_canonical_acc", "subj_semantic_high_margin_acc")) + " |")
+        L.append("")
     return "\n".join(L) + "\n"
 
 

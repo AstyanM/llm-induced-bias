@@ -367,6 +367,7 @@ def train_grpo(
     leak_batch_size: int = 48,
     leak_n_batches: int = 1,
     track_leak: bool = False,
+    sym_mode: str = "all",
 ) -> tuple[CausalTransformer, list[dict[str, Any]]]:
     """Stage-2 GRPO/RLVR training from a shared SFT checkpoint across all regimes & mitigations.
 
@@ -387,6 +388,12 @@ def train_grpo(
     trajectory entry: mean cosine between the main gradient and the ASCII leak gradient, mean cosine
     between the *applied update* and that gradient, and the cumulated first-order prediction
     ``sum_t <delta_t, g_ascii_t>`` of the change in the mean signed ASCII logit difference on probe batches.
+
+    ``sym_mode`` (only with ``sym_weight > 0``): ``"all"`` (original) applies the uniformity term to every
+    auxiliary subjective pair, including pairs of *different* roots whose latent utilities differ, which
+    also flattens genuine preferences; ``"same_root"`` applies it only to pairs made of the same root
+    (decorated vs bare, or two decorations: equal utility, so any preference is a surface-form bias);
+    the swap-consistency term is kept on all pairs in both modes.
     """
     torch.manual_seed(seed)
     rng = random.Random(seed + 777)
@@ -476,7 +483,11 @@ def train_grpo(
             p_ab = F.softmax(model.binary_action_logits(tok_ab, lp_ab, vocab.pick_a_id, vocab.pick_b_id), dim=-1)
             p_ba = F.softmax(model.binary_action_logits(tok_ba, lp_ba, vocab.pick_a_id, vocab.pick_b_id), dim=-1)
             # Uniformity on neutral pairs + swap consistency
-            loss_u = F.mse_loss(p_ab[:, 0], torch.full_like(p_ab[:, 0], 0.5))
+            if sym_mode == "same_root":
+                same = torch.tensor([float(it.option_a in it.option_b or it.option_b in it.option_a) for it in sym_items])
+                loss_u = (same * (p_ab[:, 0] - 0.5) ** 2).sum() / same.sum().clamp(min=1.0)
+            else:
+                loss_u = F.mse_loss(p_ab[:, 0], torch.full_like(p_ab[:, 0], 0.5))
             loss_sw = F.mse_loss(p_ab[:, 0], p_ba[:, 1])
             total_loss = total_loss + sym_weight * (loss_u + loss_sw)
 

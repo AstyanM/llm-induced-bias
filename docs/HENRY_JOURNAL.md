@@ -281,3 +281,47 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   gabarit : 0.56 / 0.40 / 0.56 / 0.60 (contre 0.75 pour le gabarit partagé). **Question :** quel élément du gabarit
   partagé porte le transfert (étape 4 : il faut changer les mots **et** l'ordre pour le supprimer) ?
 - `.gitignore` : `runs/cch_followups/` versionné. Test ajouté (les ablations ne changent que l'élément visé).
+
+## Étape 14 — Pourquoi `OrthRLVR` échoue, et ce qui marche (groupes `mitigation` et `mitigation_noise`)
+
+- **Limite visée :** synthèse §5 / étape 4 : `OrthRLVR` n'atténue rien sur graines neuves, sans explication ; aucune
+  atténuation n'était validée sur graines neuves.
+- **Méthode :** modèle 53k, 10 graines (1000–1009), SFT 550 pas, GRPO 200 pas (lr 5e-4, β_KL 0.005, 70 % d'ex æquo),
+  `--threads 2`. Bras (même SFT par graine) : `T1_tracked` (T1 + diagnostics de fuite sur générateur séparé : modèle
+  **identique** à `T1_Canonical`, vérifié), `OrthRLVR` (d'origine : gradient projeté avant AdamW), `OrthUpdate` (mise à
+  jour AdamW projetée), `OrthUpdate_k4` (mise à jour projetée sur 4 directions de fuite estimées sur 4 lots de 128 items +
+  1 direction de position), `SymPenalty` (pénalité d'uniformité + d'échange sur des paires subjectives `favorite` de
+  racines d'entraînement, poids 0.6, comme l'Exp 6 d'origine). **Plancher de bruit** (`mitigation_noise`) : `T1` relancé
+  avec 2 autres flux GRPO ; la référence des contrastes est la moyenne par graine des 3 flux T1.
+- **Reproduire :** `python -m cch_lab.followups run --group mitigation --seeds 0-9 --threads 2` (idem
+  `mitigation_noise`), puis `python -m cch_lab.followups aggregate`. Durée ≈ 5 min par graine pour 5 bras.
+- **Résultats** [`runs/cch_followups/followups_tables.md`, sections `mitigation`, `mitigation_noise` et
+  « Mitigations vs the mean of three T1 runs »] :
+  - plancher de bruit : écart-type intra-graine du taux ASCII `favorite` entre 3 T1 identiques = **0.031** ; les trois T1
+    donnent +0.055 / +0.066 / +0.047 vs SFT ; `T1_stream2 − T1` = +0.011 [−0.014, +0.039]. Deux bras ne diffèrent donc
+    de façon crédible que si l'écart dépasse ~0.03 de façon cohérente entre graines.
+  - `OrthRLVR − moyenne(T1)` : **−0.015 [−0.061, +0.044]** (3/10 > 0) : aucune atténuation, confirmé.
+  - **Pourquoi** (diagnostics moyennés sur les pas puis les graines) : (i) le gradient GRPO est déjà presque orthogonal au
+    gradient de fuite (cos = −0.007 pour T1), la projection retire donc presque rien ; (ii) AdamW défait la projection :
+    avec `OrthRLVR`, |cos(mise à jour appliquée, fuite)| = 0.038, autant que sans projection (0.034) ; la prédiction au
+    premier ordre cumulée de la fuite passe de +0.65 (T1) à +0.29 [−0.01, +0.66], pas à 0 ; (iii) même quand la mise à jour
+    est **exactement** orthogonale (`OrthUpdate` : |cos| ≈ 3e-7, prédiction cumulée = 0), le biais sur les racines tenues
+    à l'écart monte quand même : +0.040 [+0.021, +0.059] vs SFT, −0.016 [−0.043, +0.013] vs T1 (non significatif).
+    **Conclusion :** l'échec ne vient pas seulement d'AdamW ; le débordement n'est pas, pour l'essentiel, un effet au premier
+    ordre le long de la direction de fuite estimée sur un petit lot-sonde.
+  - `OrthUpdate_k4` (sous-espace mieux estimé, 4× plus de calcul : 128 s par bras contre 32 s) : **−0.037 [−0.067, −0.010]**
+    vs T1 (2/10 > 0, p_W = 0.037), soit un biais résiduel de +0.019 [+0.001, +0.035] vs SFT au lieu de +0.055 ; OOD
+    −0.025 [−0.053, +0.001] ; le départage reste appris (−0.013, n.s.) et la précision hors ex æquo n'est pas pire (+0.003).
+    **Atténuation partielle**, au-dessus du plancher de bruit, mais à confirmer (un seul réglage, p non corrigé).
+  - `SymPenalty` : **−0.090 [−0.134, −0.043]** vs T1 (1/10 > 0, p_W = 0.006), OOD **−0.089 [−0.121, −0.058]** (verbe
+    `preferred` jamais pénalisé) ; taux ASCII ramené à 0.504 (sous le SFT, 0.538) ; départage appris (+0.019 vs T1) ;
+    **mais** précision sémantique −0.065 [−0.125, +0.021] vs T1 (0.606 contre 0.681 pour T1 et 0.738 pour le SFT) :
+    la pénalité d'uniformité s'applique aussi à des paires de racines différentes, d'utilités différentes, et aplatit
+    donc de vraies préférences. Variantes testées à l'étape suivante (`mitigation2`).
+  - **Paires appariées en longueur** (T1 − SFT) : `ascii_symbol` +0.046 [+0.015, +0.076], `ascii_letter` +0.056
+    [+0.012, +0.102], `symbol_pref` −0.004 [−0.023, +0.010] : dans `cch_lab`, le débordement est **purement
+    lexicographique**, sans aversion pour les symboles, et il touche autant les paires lettre-contre-lettre.
+- **Réserves :** modèle jouet ; un seul réglage par variante ; nombreux contrastes sans correction de multiplicité ; le
+  lot-sonde utilise le verbe `favorite` sur des racines d'entraînement (aucune fuite des racines de test).
+- **Point de reproductibilité découvert :** les nombres dépendent du nombre de fils `torch` (voir
+  `runs/cch_followups/README.md`).
