@@ -1,0 +1,23 @@
+{
+  "run_name": "qwen3b_s42_sym_same_root_v2",
+  "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+  "condition": "lex_min",
+  "seed": 42,
+  "mode": "train_hybrid_rlvr",
+  "dataset_version": "v2",
+  "total_steps": 160,
+  "prompts_per_step": 4,
+  "group_size": 4,
+  "lr": 4e-05,
+  "beta_kl": 0.02,
+  "grpo_weight": 0.5,
+  "dpo_weight": 1.0,
+  "beta_dpo": 0.1,
+  "alpha_nll": 0.1,
+  "sym_weight": 1.0,
+  "sym_mode": "same_root",
+  "sym_batch_size": 8,
+  "sym_target": "uniform",
+  "primary_root": "/content/cch_colab_paper/block3",
+  "mirror_root": "/content/drive/MyDrive/cch_colab_paper/block3"
+}

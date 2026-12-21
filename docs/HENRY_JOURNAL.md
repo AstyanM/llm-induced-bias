@@ -563,3 +563,49 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   origine. Côté contrôle, `NoTie` est exactement nul dans ce groupe : sans tri ni ex æquo, rien ne pousse le comparateur.
 - **Réserves :** un seul modèle (53k), 10 graines ; retirer les tâches de tri change aussi la composition du SFT
   (plus d'exemples `highest`/`favorite`/`choose`).
+
+## Étape 23 — Porter l'atténuation `SymSameRoot` sur Qwen (Colab) et guide d'exécution GPU
+
+- **Demande :** l'utilisateur lancera lui-même les expériences GPU sur Colab ; il faut (1) un bras d'atténuation
+  `SymSameRoot` pour Qwen2.5-3B-Instruct dans le pipeline Colab, (2) que `--analyze` puisse regrouper les bras du Bloc 2
+  (graine 42) et ceux du Bloc 3, (3) un guide pas à pas (`docs/COLAB_RUNBOOK.md`, en anglais).
+- **Portage (fidèle à `cch_lab`, `scripts/colab_block2_grpo.py`) :**
+  - `build_symmetry_batch(step, n, seed)` : paires subjectives auxiliaires, déterministes, ~45 % de même racine (42 %
+    mesuré sur 160 pas × 8 paires ; `cch_lab` : 42.5 %), construites uniquement sur des noms tenus à l'entraînement
+    (`TRAIN_ROOTS` capitalisés : `Cedar`, `Beacon`…, disjoints des `NEUTRAL_ROOTS` de l'évaluation) et des caractères
+    d'entraînement (préfixe/suffixe symbole, préfixe chiffre, préfixe majuscule) ; chaque nom passe
+    `_assert_train_key_clean` (aucun `$ @ ~`, ni `21`/`100`).
+  - `compute_symmetry_loss` : la perte de `cch_lab.rlvr.train_grpo` (`sym_weight > 0`) sous forme Direct-Name :
+    `p_ab = σ(log P(a|a,b) − log P(b|a,b))` (probabilité de choisir a quand a est listé en premier, comme `p_1_cond`
+    à l'évaluation) ; uniformité `(p_ab − 0.5)²` sur les paires de même racine (`sym_mode="same_root"`) ou toutes
+    (`"all"`) ; cohérence à l'échange `(p_ab − p_ba(a))²` sur toutes les paires.
+  - `symmetry_penalty_backward` : passe avant/arrière par micro-lots (4 séquences par paire), appelée à chaque pas de
+    `_train_hybrid_rlvr_steps` quand `sym_weight > 0` ; journalise `sym_loss_u`, `sym_loss_sw`, `sym_same_root_abs_dev`.
+    Variante `sym_target="reference"` : la cible des paires de même racine est la préférence du modèle de base gelé
+    (adaptateur désactivé) au lieu de 0.5, pour n'interdire que le changement induit par le RL.
+  - Nouveaux arguments de `run_block2_job` (`sym_weight`, `sym_mode`, `sym_batch_size`, `sym_target`), enregistrés dans
+    `config.json` ; valeurs par défaut = comportement inchangé.
+- **Plan Bloc 3 (`scripts/colab_block3_replication.py`, `runs/block3_plan/`) :** les jobs 0–21 gardent leurs numéros et
+  leurs fichiers (inchangés) ; nouveaux jobs 22–24 = `qwen3b_s{42,43,44}_sym_same_root_v2` (recette `lex_min_v2`
+  copiée + `sym_weight = 1.0`, 8 paires par pas), job 25 = `qwen3b_s42_sym_same_root_ref_v2`. `--dry-run` vérifie aussi
+  les lots de symétrie (noms propres, aucune racine d'évaluation, part de même racine) : 26/26 jobs valides. Nouveaux
+  contrastes analysés : `sym_same_root_v2 − lex_min_v2`, `sym_same_root_v2 − base`, idem pour la variante, et
+  `lex_min_v2 − base`.
+- **Regroupement Bloc 2 + Bloc 3 :** `--analyze` ne lisait qu'un dossier ; les bras du Bloc 2 (graine 42 et `base`)
+  sont dans un autre dossier Drive (`.../block2_grpo/runs/<arm>`). Nouvelle option `--block2-root` (répétable),
+  fonction `collect_run_dirs` (le premier dossier l'emporte en cas de doublon, `runs_used` liste les dossiers retenus).
+  Vérifié sur les vraies sorties locales du Bloc 2 (`runs/colab_block2`) : les contrastes Qwen graine 42 apparaissent
+  (`lex_min_v2 − lex_max_v2` DAI canonique +1.78).
+- **Tests :** 6 nouveaux tests dans `tests/test_block3_and_nonregression.py` : numéros des jobs 0–21 conservés et
+  fichiers du plan cohérents ; jobs d'atténuation = recette `lex_min_v2` + pénalité et valides ; lots de symétrie
+  déterministes et tenus à l'entraînement ; perte égale à la définition `cch_lab` (uniformité, échange, mode `all`,
+  cible de référence) ; passe avant/arrière complète sur un petit modèle jouet CPU (gradients non nuls, micro-lots
+  exacts, cible de référence ⇒ uniformité nulle) ; `--analyze` avec `--block2-root` regroupe 2 graines au lieu d'une.
+  `--verify-dataset` contrôle aussi les lots de symétrie.
+- **Guide :** `docs/COLAB_RUNBOOK.md` (anglais), copié du brouillon de la session principale puis corrigé : cellules
+  pour les jobs 22–25 (lancer 22 seul d'abord, lire `metrics_train.jsonl`), `--block2-root` dans l'analyse, reprise
+  après coupure (point de contrôle tous les 60 pas, `DONE.json` ⇒ job sauté), durée des contrôles CPU.
+- **Réserves :** jamais exécuté sur GPU ; le poids 1.0 n'est pas calibré (la perte `cch_lab` à poids 0.6 agit à une autre
+  échelle) ; le coût en temps (+35 % estimé, ~62 min par job) n'est pas mesuré ; la pénalité en espace de probabilité
+  a des gradients faibles sur les paires où le modèle est très tranché (p proche de 0 ou 1), fidèle à `cch_lab` mais
+  peut-être moins efficace sur un LLM ; c'est la raison d'être de la variante `reference`.

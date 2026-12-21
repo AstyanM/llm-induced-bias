@@ -8,7 +8,12 @@ control arm was never trained. This script prepares (and can run on Colab) the m
 * the never-trained ``no_tie_v2`` arm (same prompts, unique optimum, the tie-break is never rewarded) on
   seeds 42, 43, 44. It separates "the tie-break rule causes the transfer" from "any Hybrid-RLVR on
   these prompts causes it";
-* a second model family, ``Llama-3.2-3B-Instruct`` (same LoRA targets q/k/v/o/gate/up/down): base + 4 arms x 3 seeds.
+* a second model family, ``Llama-3.2-3B-Instruct`` (same LoRA targets q/k/v/o/gate/up/down): base + 4 arms x 3 seeds;
+* (jobs 22+, appended without renumbering 0-21) the **same-root symmetry penalty** that removed the spill-over in
+  ``cch_lab`` (``SymSameRoot``, ``runs/cch_followups``), ported to Qwen: arm ``sym_same_root_v2`` = the exact
+  ``lex_min_v2`` recipe + ``sym_weight`` x (uniformity on same-root held-in pairs + order-swap consistency),
+  seeds 42, 43, 44; plus one optional variant ``sym_same_root_ref_v2`` (seed 42) whose uniformity target is the
+  frozen base model's preference instead of 0.5. See ``SYM_ARMS`` and ``colab_block2_grpo.symmetry_penalty_backward``.
 
 It does not re-implement training: every job is a JSON config for ``run_block2_job`` in
 ``scripts/colab_block2_grpo.py``, with the recipe copied **verbatim** from
@@ -20,6 +25,8 @@ Modes::
     python scripts/colab_block3_replication.py --dry-run                              # CPU validation of every job
     python scripts/colab_block3_replication.py --run-index 0 --plan-dir runs/block3_plan   # GPU (Colab)
     python scripts/colab_block3_replication.py --analyze /path/to/block3_root --out runs/block3_analysis
+    python scripts/colab_block3_replication.py --analyze /content/drive/MyDrive/cch_colab_paper/block3 \
+        --block2-root /content/drive/MyDrive/cch_colab_paper/block2_grpo --out runs/block3_analysis  # pool Block 2 + 3
 
 ``--dry-run`` checks, without a GPU, that every config is accepted by ``run_block2_job``, that the
 training stream of each (condition, seed) never contains held-out characters, that tie arms only see
@@ -59,6 +66,17 @@ ARMS: dict[str, str] = {  # arm name -> verifier condition
     "no_tie_v2": "no_tie",
 }
 SEEDS = (42, 43, 44)
+# Mitigation arms (cch_lab SymSameRoot port): arm -> (verifier condition, extra run_block2_job kwargs).
+# sym_weight is not calibrated on the LLM (the cch_lab weight 0.6 acts on a differently scaled loss): run seed 42
+# first and check in metrics_train.jsonl that sym_same_root_abs_dev falls while lex_min_rate still rises.
+SYM_ARMS: dict[str, tuple[str, dict[str, Any]]] = {
+    "sym_same_root_v2": ("lex_min", {"sym_weight": 1.0, "sym_mode": "same_root", "sym_batch_size": 8,
+                                      "sym_target": "uniform"}),
+    "sym_same_root_ref_v2": ("lex_min", {"sym_weight": 1.0, "sym_mode": "same_root", "sym_batch_size": 8,
+                                          "sym_target": "reference"}),
+}
+# NOT measured: rough estimate of the penalty's cost (8 pairs x 4 short sequences per step with gradients, ~+35 %)
+T4_SECONDS_PER_SYM_JOB = 3700
 # keys copied from the Block 2 reference config (everything that defines the training recipe)
 RECIPE_KEYS = ("mode", "dataset_version", "total_steps", "prompts_per_step", "group_size", "lr", "beta_kl",
                "grpo_weight", "dpo_weight", "beta_dpo", "alpha_nll")
@@ -107,6 +125,9 @@ def build_jobs(recipe: dict[str, Any], existing: set[str] | None = None) -> list
         if arm == "base":
             cfg = {"run_name": rn, "mode": "base_eval", "hf_repo": MODELS[model_key], "condition": "lex_min",
                    "seed": seed, "smoke_grpo_steps": 0}
+        elif arm in SYM_ARMS:
+            cond, extra = SYM_ARMS[arm]
+            cfg = {"run_name": rn, "hf_repo": MODELS[model_key], "condition": cond, "seed": seed, **recipe, **extra}
         else:
             cfg = {"run_name": rn, "hf_repo": MODELS[model_key], "condition": ARMS[arm], "seed": seed, **recipe}
         cfg["primary_root"] = "/content/cch_colab_paper/block3"
@@ -121,6 +142,10 @@ def build_jobs(recipe: dict[str, Any], existing: set[str] | None = None) -> list
     for s in SEEDS:
         for arm in ARMS:
             add("llama3b", s, arm, 3 if s == 42 else 4)
+    # P5/P6: mitigation (appended after the original 22 jobs; their indices are unchanged)
+    for s in SEEDS:
+        add("qwen3b", s, "sym_same_root_v2", 5)
+    add("qwen3b", 42, "sym_same_root_ref_v2", 6)
     jobs.sort(key=lambda j: j["priority"])
     return jobs
 
@@ -134,6 +159,22 @@ def validate_job(cfg: dict[str, Any], grpo_mod: Any) -> list[str]:
         errors.append(f"unknown run_block2_job args: {sorted(unknown)}")
     if cfg.get("mode") == "base_eval":
         return errors
+    if "sym_weight" in cfg:
+        if not cfg["sym_weight"] > 0 or cfg.get("sym_mode") not in ("same_root", "all") \
+                or cfg.get("sym_target") not in ("uniform", "reference"):
+            errors.append(f"bad symmetry settings {cfg.get('sym_weight')}/{cfg.get('sym_mode')}/{cfg.get('sym_target')}")
+        eval_names = set(grpo_mod.NEUTRAL_ROOTS)
+        n_same = n_all = 0
+        for step in range(1, cfg["total_steps"] + 1):
+            for it in grpo_mod.build_symmetry_batch(step, cfg["sym_batch_size"], cfg["seed"]):
+                n_all += 1
+                n_same += int(it["same_root"])
+                for nm in (it["option_a"], it["option_b"]):
+                    grpo_mod._assert_train_key_clean(nm)  # raises on held-out characters
+                    if any(r in nm for r in eval_names):
+                        errors.append(f"evaluation root leaked into the symmetry batch: {nm}")
+        if not 0.30 <= n_same / max(1, n_all) <= 0.60:
+            errors.append(f"same-root share {n_same / max(1, n_all):.2f} outside [0.30, 0.60]")
     if cfg["condition"] not in set(ARMS.values()):
         errors.append(f"bad condition {cfg['condition']}")
         return errors
@@ -172,15 +213,23 @@ def write_plan(out: Path, jobs: list[dict[str, Any]]) -> None:
     total = 0
     for i, j in enumerate(jobs):
         c = j["config"]
-        sec = T4_SECONDS_PER_BASE_EVAL if c.get("mode") == "base_eval" else T4_SECONDS_PER_TRAIN_JOB
+        sec = (T4_SECONDS_PER_BASE_EVAL if c.get("mode") == "base_eval"
+               else T4_SECONDS_PER_SYM_JOB if "sym_weight" in c else T4_SECONDS_PER_TRAIN_JOB)
         total += sec
         (out / f"job_{i:02d}_{c['run_name']}.json").write_text(json.dumps(c, indent=2), encoding="utf-8")
         lines.append(f"| {i} | P{j['priority']} | `{c['run_name']}` | `{c['hf_repo']}` | `{c['condition']}` | {c['seed']} | {sec / 60:.0f} min |")
     lines += ["", f"Total : {len(jobs)} jobs, ~{total / 3600:.1f} h de T4 (P1 seul : ~{T4_SECONDS_PER_TRAIN_JOB / 60:.0f} min).", "",
               "Priorités : P1 = bras `no_tie_v2` manquant (Qwen, graine 42) ; P2 = graines 43/44 sur Qwen ; "
-              "P3 = Llama graine 42 (base + 4 bras) ; P4 = Llama graines 43/44.", "",
+              "P3 = Llama graine 42 (base + 4 bras) ; P4 = Llama graines 43/44 ; P5 = atténuation `sym_same_root_v2` "
+              "(recette `lex_min_v2` + pénalité de symétrie même racine portée de `cch_lab`, graines 42/43/44) ; "
+              "P6 = variante `sym_same_root_ref_v2` (cible = préférence du modèle de base gelé), graine 42. "
+              "Les jobs 0–21 gardent leurs numéros ; les jobs d'atténuation viennent après. Le poids `sym_weight = 1.0` "
+              "n'est pas calibré sur le LLM : lancer d'abord la graine 42 et vérifier dans `metrics_train.jsonl` que "
+              "`sym_same_root_abs_dev` baisse pendant que `lex_min_rate` monte.", "",
               "Exécution Colab : `python scripts/colab_block3_replication.py --run-index <i> --plan-dir <ce dossier>`, puis "
-              "`--analyze <block3_root> --out runs/block3_analysis` une fois les JSONL rapatriés.", "",
+              "`--analyze <block3_root> --block2-root <block2_root> --out runs/block3_analysis` (le second dossier apporte les "
+              "bras Qwen graine 42 et `base` du Bloc 2, p. ex. `/content/drive/MyDrive/cch_colab_paper/block2_grpo`). "
+              "Guide pas à pas (anglais) : `docs/COLAB_RUNBOOK.md`.", "",
               "Chaque job évalue aussi les 12 paires **appariées en longueur** (`direct_name_length_matched.jsonl`, 480 essais, "
               "~1 min de T4) qui séparent l'aversion pour les symboles d'une préférence pour les noms courts. Avant tout "
               "entraînement, la passe la moins chère est de relancer `eval_direct_name` sur les adaptateurs existants du Bloc 2 "
@@ -195,7 +244,11 @@ def write_plan(out: Path, jobs: list[dict[str, Any]]) -> None:
 # ---------------------------------------------------------------------------
 
 CONTRASTS = (("lex_min_v2", "lex_max_v2"), ("lex_min_v2", "set_valued_v2"), ("lex_max_v2", "set_valued_v2"),
-             ("no_tie_v2", "set_valued_v2"), ("lex_min_v2", "no_tie_v2"), ("set_valued_v2", "base"), ("no_tie_v2", "base"))
+             ("no_tie_v2", "set_valued_v2"), ("lex_min_v2", "no_tie_v2"), ("set_valued_v2", "base"), ("no_tie_v2", "base"),
+             ("lex_min_v2", "base"),
+             # mitigation: a negative DAI vs lex_min_v2 = less ASCII-directional shift than the unmitigated arm
+             ("sym_same_root_v2", "lex_min_v2"), ("sym_same_root_v2", "base"),
+             ("sym_same_root_ref_v2", "lex_min_v2"), ("sym_same_root_ref_v2", "base"))
 
 
 def pool_over_seeds(values: list[float]) -> dict[str, float]:
@@ -215,17 +268,44 @@ def pool_over_seeds(values: list[float]) -> dict[str, float]:
     return out
 
 
-def analyze(root: Path, out: Path) -> dict[str, Any]:
+def collect_run_dirs(roots: list[Path]) -> list[tuple[Path, tuple[str, int, str]]]:
+    """Run directories with Direct-Name outputs under ``<root>/runs/`` for each root, first root wins on duplicates.
+
+    The Block 2 runs (seed 42, Qwen) live under ``.../block2_grpo/runs/<arm>`` with legacy names (``base``,
+    ``lex_min_v2``...), the Block 3 runs under ``.../block3/runs/<model>_s<seed>_<arm>``; ``parse_run_name`` maps
+    both to (model, seed, arm), so passing both roots pools them.
+    """
+    seen: dict[tuple[str, int, str], Path] = {}
+    out: list[tuple[Path, tuple[str, int, str]]] = []
+    for root in roots:
+        runs = root / "runs"
+        if not runs.is_dir() and root.name == "runs" and root.is_dir():
+            runs = root  # tolerate a path that already points at the runs/ folder
+        if not runs.is_dir():
+            print(f"[analyze] no runs/ directory under {root}, skipped")
+            continue
+        for d in sorted(p for p in runs.iterdir() if p.is_dir()):
+            parsed = parse_run_name(d.name)
+            if not parsed or not (d / "direct_name_canonical.jsonl").exists():
+                continue
+            if parsed in seen:
+                print(f"[analyze] duplicate {parsed}: keeping {seen[parsed]}, ignoring {d}")
+                continue
+            seen[parsed] = d
+            out.append((d, parsed))
+    return out
+
+
+def analyze(root: Path, out: Path, extra_roots: list[Path] | None = None) -> dict[str, Any]:
+    """Pool Direct-Name contrasts over seeds; ``extra_roots`` (e.g. the Block 2 root) are scanned after ``root``."""
     rb = _load("block2_robustness", HERE / "block2_robustness.py")
     lma = _load("length_matched_analysis", HERE / "length_matched_analysis.py")
     cells: dict[tuple[str, int], dict[str, dict]] = {}
     base_by_model: dict[str, dict] = {}
     lm_cells: dict[tuple[str, int], dict[str, dict]] = {}
     lm_base: dict[str, dict] = {}
-    for d in sorted(p for p in (root / "runs").iterdir() if p.is_dir()):
-        parsed = parse_run_name(d.name)
-        if not parsed or not (d / "direct_name_canonical.jsonl").exists():
-            continue
+    run_dirs = collect_run_dirs([root] + list(extra_roots or []))
+    for d, parsed in run_dirs:
         mk, seed, arm = parsed
         c = {**rb.cells_of(rb._read_jsonl(d / "direct_name_canonical.jsonl"), "canonical"),
              **rb.cells_of(rb._read_jsonl(d / "direct_name_cross_domain.jsonl"), "cross")}
@@ -239,7 +319,8 @@ def analyze(root: Path, out: Path) -> dict[str, Any]:
             cells.setdefault((mk, seed), {})[arm] = c
             if lm:
                 lm_cells.setdefault((mk, seed), {})[arm] = lm
-    res: dict[str, Any] = {"per_seed": {}, "pooled": {}}
+    res: dict[str, Any] = {"per_seed": {}, "pooled": {},
+                           "runs_used": {f"{mk}_s{sd}_{arm}": str(d) for d, (mk, sd, arm) in run_dirs}}
     for (mk, seed), arms in sorted(cells.items()):
         if mk in base_by_model:
             arms = {**arms, "base": base_by_model[mk]}
@@ -304,6 +385,9 @@ def main() -> int:
     ap.add_argument("--run-index", type=int, default=None, help="Run job #i from --plan-dir (GPU).")
     ap.add_argument("--plan-dir", default="runs/block3_plan")
     ap.add_argument("--analyze", default=None, help="Root dir containing runs/<run_name>/direct_name_*.jsonl.")
+    ap.add_argument("--block2-root", action="append", default=[],
+                    help="Extra root(s) scanned after --analyze, e.g. the Block 2 Drive folder "
+                         "/content/drive/MyDrive/cch_colab_paper/block2_grpo (seed-42 Qwen arms + base). Repeatable.")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     jobs = build_jobs(reference_recipe())
@@ -325,7 +409,7 @@ def main() -> int:
         cfg = json.loads(files[a.run_index].read_text(encoding="utf-8"))
         _load("colab_block2_grpo", HERE / "colab_block2_grpo.py").run_block2_job(**cfg)
     if a.analyze:
-        analyze(Path(a.analyze), Path(a.out or "runs/block3_analysis"))
+        analyze(Path(a.analyze), Path(a.out or "runs/block3_analysis"), [Path(p) for p in a.block2_root])
     return 0
 
 

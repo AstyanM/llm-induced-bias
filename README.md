@@ -11,6 +11,8 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
      ([`runs/cch_followups/`](runs/cch_followups/README.md)) : pourquoi `OrthRLVR` échoue, une pénalité de symétrie
      « même racine » qui supprime le débordement sans coût sémantique, dose-réponse fine, ablations de gabarit, taille.
      Journal détaillé : [`docs/HENRY_JOURNAL.md`](docs/HENRY_JOURNAL.md).
+   - **Expériences GPU à lancer sur Colab** (paires appariées en longueur, Bloc 3, atténuation `sym_same_root_v2`,
+     non-régression) : guide pas à pas en anglais [`docs/COLAB_RUNBOOK.md`](docs/COLAB_RUNBOOK.md).
 2. **Bloc 1 Colab (`scripts/colab_block1_runner.py`, `runs/colab_block1/`) — Pré-test discriminant sur 5 LLMs ouverts (`1.5B–7B`) :**
    Évaluation Mode A (logprobs exacts, 15 paires + 5 interventions causales) et Mode B (CoT on/off) sur `Qwen2.5-1.5B/7B-Instruct`, `Qwen3-1.7B` et `DeepSeek-R1-Distill-Qwen-1.5B/7B`.
    - Bilan : [`runs/colab_block1/block1_report.md`](runs/colab_block1/block1_report.md)
@@ -46,7 +48,7 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── colab_block2_autopsy.py    # Autopsie mécaniste LoRA (QR-SVD, Logit-Lens, steering L34, rang-1)
 │   ├── block1_robustness.py       # Ré-analyse hors-ligne Bloc 1 (DAI, IC bootstrap, ASCII vs longueur)
 │   ├── block2_robustness.py       # Ré-analyse hors-ligne Direct-Name Bloc 2 (par token, LOPO, Holm, I², ASCII vs longueur)
-│   ├── colab_block3_replication.py # Bloc 3 GPU prêt : graines 43/44, no_tie_v2, Llama-3.2-3B (--plan/--dry-run)
+│   ├── colab_block3_replication.py # Bloc 3 GPU prêt : graines 43/44, no_tie_v2, Llama-3.2-3B, atténuation sym_same_root_v2 (--plan/--dry-run/--analyze --block2-root)
 │   ├── colab_nonregression_eval.py # Non-régression GSM8K/HumanEval des adaptateurs (--dry-run sur CPU)
 │   ├── length_matched_analysis.py # Analyse hors-ligne des paires appariées en longueur (sorties GPU futures)
 │   ├── build_robustness_figure.py # Figure 7 (ASCII vs longueur)

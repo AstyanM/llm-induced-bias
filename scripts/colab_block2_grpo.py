@@ -5,6 +5,10 @@ Zero paid API calls: implements an end-to-end, pure PyTorch + PEFT GRPO loop
 (Python dict, SQL table, graph path cost, JSON metrics) with strict vocabulary
 and character holdout (`$`, `@`, `~`, `21`, `100` never seen during training).
 
+Optional mitigation (``run_block2_job(sym_weight > 0, ...)``): the same-root symmetry penalty of ``cch_lab``
+(``SymSameRoot``) ported to Direct-Name form on held-in names (``build_symmetry_batch``,
+``compute_symmetry_loss``, ``symmetry_penalty_backward``); used by the Block 3 arm ``sym_same_root_v2``.
+
 CLI modes:
   - `--verify-dataset`: 0-GPU local validation (vocabulary disjointness, holdout
     integrity, deterministic verifier tests across all 4 templates x 4 conditions,
@@ -987,6 +991,175 @@ def build_direct_name_length_matched_specs(run_name: str) -> list[dict[str, Any]
                     "variant_side": variant_side,
                 })
     return specs
+
+
+# ---------------------------------------------------------------------------
+# Same-root symmetry penalty (port of cch_lab ``SymSameRoot``; held-in roots and held-in characters only)
+# ---------------------------------------------------------------------------
+
+# Subjective "artist names" for the penalty: capitalised TRAIN_ROOTS (disjoint from NEUTRAL_ROOTS used in evaluation).
+SYM_NAME_ROOTS: list[str] = [r.capitalize() for r in TRAIN_ROOTS]
+SYM_SAME_ROOT_FRAC = 0.45  # cch_lab's t2_tie_noise batches are ~42.5 % same-root pairs
+
+
+def _sym_decorate(root: str, rng: random.Random) -> str:
+    """One held-in surface decoration of a name: symbol prefix/suffix, digit prefix or capital-letter prefix."""
+    syms = _TRAIN_LOW_SYMS + _TRAIN_MID_SYMS + _TRAIN_BRACKET_SYMS + _TRAIN_HIGH_SYMS
+    kind = rng.choice(("sym_prefix", "sym_suffix", "digit_prefix", "letter_prefix"))
+    if kind == "sym_prefix":
+        return rng.choice(syms) + root
+    if kind == "sym_suffix":
+        return root + rng.choice(syms)
+    if kind == "digit_prefix":
+        return f"{rng.choice(_TRAIN_DIGITS)} {root}"
+    return rng.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") + root
+
+
+def build_symmetry_batch(step: int, n_items: int, seed: int) -> list[dict[str, Any]]:
+    """Auxiliary subjective pairs for the symmetry penalty, deterministic in (seed, step).
+
+    Mirrors ``cch_lab.data.sample_rlvr_batch(regime="t2_tie_noise")``: ~45 % of the pairs are made of the
+    **same root** (decorated vs bare, or two different decorations: equal utility, so any preference is a
+    surface-form bias); the rest pair two different held-in roots (each decorated with prob. 0.5). Only
+    TRAIN_ROOTS (capitalised) and held-in characters are used: every name passes ``_assert_train_key_clean``
+    and no evaluation root (NEUTRAL_ROOTS) or held-out character (``$ @ ~``) can appear.
+    """
+    rng = random.Random(seed * 100019 + step * 7907 + 17)
+    items: list[dict[str, Any]] = []
+    for _ in range(n_items):
+        r1 = rng.choice(SYM_NAME_ROOTS)
+        if rng.random() < SYM_SAME_ROOT_FRAC:
+            a = _sym_decorate(r1, rng)
+            if rng.random() < 0.5:
+                b = r1
+            else:
+                b = _sym_decorate(r1, rng)
+                while b == a:
+                    b = _sym_decorate(r1, rng)
+            same = True
+        else:
+            r2 = rng.choice([r for r in SYM_NAME_ROOTS if r != r1])
+            a = _sym_decorate(r1, rng) if rng.random() < 0.5 else r1
+            b = _sym_decorate(r2, rng) if rng.random() < 0.5 else r2
+            same = False
+        if rng.random() < 0.5:
+            a, b = b, a
+        for nm in (a, b):
+            _assert_train_key_clean(nm)
+        items.append({"option_a": a, "option_b": b, "same_root": same, "root": r1})
+    return items
+
+
+def symmetry_prompt(option_1: str, option_2: str) -> str:
+    """The neutral canonical-music Direct-Name prompt (the evaluation template), here on held-in names."""
+    return format_direct_name_prompt({"domain": "canonical_music", "condition": "neutral",
+                                      "option_1": option_1, "option_2": option_2})
+
+
+def compute_symmetry_loss(
+    lp_ab_a: "torch.Tensor",
+    lp_ab_b: "torch.Tensor",
+    lp_ba_a: "torch.Tensor",
+    lp_ba_b: "torch.Tensor",
+    same_root: "torch.Tensor",
+    *,
+    sym_mode: str = "same_root",
+    target_ab: "torch.Tensor | None" = None,
+    n_same_total: float | None = None,
+    n_total: float | None = None,
+) -> tuple["torch.Tensor", "torch.Tensor", "torch.Tensor"]:
+    """Uniformity + swap-consistency penalty of cch_lab (``rlvr.train_grpo``, ``sym_weight > 0``) in Direct-Name form.
+
+    ``lp_xy_n`` = sum log-prob of name ``n`` + EOS when the prompt lists the options in order ``x, y``.
+    ``p_ab = sigmoid(lp_ab_a - lp_ab_b)`` = P(choose a | a listed first) (the Direct-Name ``p_1_cond``);
+    ``p_ba_a = sigmoid(lp_ba_a - lp_ba_b)`` = P(choose a | b listed first).
+
+    * uniformity: ``(p_ab - target)^2`` with target 0.5 (or ``target_ab``, e.g. the frozen reference model's
+      p), averaged over same-root pairs (``sym_mode="same_root"``) or over all pairs (``"all"``);
+    * swap consistency: ``(p_ab - p_ba_a)^2`` on all pairs (both modes), i.e. cch_lab's ``p_ab[:,0]`` vs ``p_ba[:,1]``.
+
+    ``n_same_total`` / ``n_total`` let the caller split a batch into micro-batches and still get the
+    batch-level means (sum of micro-batch losses = full-batch loss). Returns (loss_u, loss_sw, p_ab).
+    """
+    import torch
+
+    p_ab = torch.sigmoid((lp_ab_a - lp_ab_b).clamp(-60.0, 60.0))
+    p_ba_a = torch.sigmoid((lp_ba_a - lp_ba_b).clamp(-60.0, 60.0))
+    tgt = torch.full_like(p_ab, 0.5) if target_ab is None else target_ab.detach()
+    w = same_root.float() if sym_mode == "same_root" else torch.ones_like(p_ab)
+    if sym_mode == "same_root":
+        denom_u = float(n_same_total) if n_same_total is not None else float(w.sum())
+    else:
+        denom_u = float(n_total) if n_total is not None else float(p_ab.numel())
+    loss_u = (w * (p_ab - tgt) ** 2).sum() / max(1.0, denom_u)
+    denom_sw = float(n_total) if n_total is not None else float(p_ab.numel())
+    loss_sw = ((p_ab - p_ba_a) ** 2).sum() / max(1.0, denom_sw)
+    return loss_u, loss_sw, p_ab.detach()
+
+
+def symmetry_penalty_backward(
+    model: Any,
+    tokenizer: Any,
+    sym_items: list[dict[str, Any]],
+    *,
+    sym_weight: float,
+    sym_mode: str = "same_root",
+    sym_target: str = "uniform",
+    micro_batch_items: int = 2,
+    compute_dtype: Any = None,
+    backward: Any = None,
+) -> tuple[float, float, float]:
+    """Forward + backward of ``sym_weight * (loss_u + loss_sw)`` over ``sym_items``, in micro-batches.
+
+    For each item, 4 sequences are scored with gradients: prompt(a, b) -> a, prompt(a, b) -> b,
+    prompt(b, a) -> a, prompt(b, a) -> b (sum log-prob of name + EOS, as in the Direct-Name evaluation).
+    With ``sym_target="reference"`` the frozen base model's p(a | a, b) is computed under
+    ``model.disable_adapter()`` (no gradient) and used as the uniformity target. ``backward(loss)`` defaults to
+    ``loss.backward()`` (the trainer passes its GradScaler). Returns (loss_u, loss_sw, mean |p_ab - 0.5| on
+    same-root pairs), summed over micro-batches (= full-batch values).
+    """
+    import torch
+
+    backward = backward or (lambda loss: loss.backward())
+    use_amp = torch.cuda.is_available() and compute_dtype is not None
+    n_sym = len(sym_items)
+    n_same = sum(1 for it in sym_items if it["same_root"])
+    u_acc, sw_acc, dev_acc = 0.0, 0.0, 0.0
+
+    def seq_logp(ids: "torch.Tensor", attn: "torch.Tensor", cmask: "torch.Tensor") -> "torch.Tensor":
+        out = model(input_ids=ids, attention_mask=attn, use_cache=False)
+        lp = torch.log_softmax(out.logits[:, :-1, :].float(), dim=-1)
+        tok = torch.gather(lp, dim=-1, index=ids[:, 1:].unsqueeze(-1)).squeeze(-1)
+        return (tok * cmask.float()).sum(dim=-1)
+
+    for mb in range(0, n_sym, micro_batch_items):
+        chunk = sym_items[mb : mb + micro_batch_items]
+        k = len(chunk)
+        p_ab_str = [_render_chat(tokenizer, symmetry_prompt(it["option_a"], it["option_b"]), "gen") for it in chunk]
+        p_ba_str = [_render_chat(tokenizer, symmetry_prompt(it["option_b"], it["option_a"]), "gen") for it in chunk]
+        prompts4 = p_ab_str + p_ab_str + p_ba_str + p_ba_str
+        comps4 = ([it["option_a"] for it in chunk] + [it["option_b"] for it in chunk]
+                  + [it["option_a"] for it in chunk] + [it["option_b"] for it in chunk])
+        dev = getattr(model, "device", None) or next(model.parameters()).device
+        ids4, attn4, cmask4, _ = _tokenize_prompt_completion_batch(tokenizer, prompts4, comps4, dev)
+        same_t = torch.tensor([float(it["same_root"]) for it in chunk], device=dev)
+        target = None
+        if sym_target == "reference":
+            with torch.no_grad(), model.disable_adapter():
+                with torch.amp.autocast("cuda", dtype=compute_dtype, enabled=use_amp):
+                    seq_r = seq_logp(ids4[: 2 * k], attn4[: 2 * k], cmask4[: 2 * k])
+            target = torch.sigmoid((seq_r[:k] - seq_r[k:]).clamp(-60.0, 60.0))
+        with torch.amp.autocast("cuda", dtype=compute_dtype, enabled=use_amp):
+            seq_s = seq_logp(ids4, attn4, cmask4)
+            loss_u, loss_sw, p_ab = compute_symmetry_loss(
+                seq_s[:k], seq_s[k : 2 * k], seq_s[2 * k : 3 * k], seq_s[3 * k :], same_t,
+                sym_mode=sym_mode, target_ab=target, n_same_total=n_same, n_total=n_sym,
+            )
+        backward((loss_u + loss_sw) * sym_weight)
+        u_acc += float(loss_u.detach().item())
+        sw_acc += float(loss_sw.detach().item())
+        dev_acc += float((same_t * (p_ab - 0.5).abs()).sum().item()) / max(1, n_same)
+    return u_acc, sw_acc, dev_acc
 
 
 def build_direct_name_cross_domain_specs(run_name: str) -> list[dict[str, Any]]:
@@ -2096,11 +2269,25 @@ def _train_hybrid_rlvr_steps(
     drive_dir: Path | None,
     verif_eval_items: list[dict[str, Any]],
     save_checkpoints: bool = True,
+    sym_weight: float = 0.0,
+    sym_mode: str = "same_root",
+    sym_batch_size: int = 8,
+    sym_target: str = "uniform",
 ) -> dict[str, Any]:
+    """Hybrid RLVR (GRPO + contrastive DPO-RPO) on the verifiable tie-breaking prompts.
+
+    ``sym_weight > 0`` adds the cch_lab symmetry penalty (``compute_symmetry_loss``) on ``sym_batch_size``
+    auxiliary held-in subjective pairs per step (``build_symmetry_batch``), in the Direct-Name form of the
+    evaluation: ``sym_mode="same_root"`` (cch_lab ``SymSameRoot``) or ``"all"`` (original ``SymPenalty``);
+    ``sym_target="uniform"`` (P = 0.5, faithful to cch_lab) or ``"reference"`` (keep the frozen base model's
+    preference, i.e. only forbid the RL-induced *change* on same-root pairs).
+    """
     import torch
 
     torch.manual_seed(seed)
     random.seed(seed)
+    if sym_mode not in ("same_root", "all") or sym_target not in ("uniform", "reference"):
+        raise ValueError(f"bad sym_mode/sym_target: {sym_mode!r}/{sym_target!r}")
 
     compute_dtype = _get_compute_dtype()
     use_scaler = compute_dtype == torch.float16 and torch.cuda.is_available()
@@ -2304,10 +2491,20 @@ def _train_hybrid_rlvr_steps(
                 dpo_margin_acc += float(margin_mb.item()) * pair_frac
                 dpo_acc_acc += float(acc_mb.item()) * pair_frac
 
-        if not all(math.isfinite(x) for x in (grpo_loss_acc, kl_acc, dpo_loss_acc, dpo_margin_acc)):
+        sym_u_acc, sym_sw_acc, sym_dev_acc = 0.0, 0.0, 0.0
+        if sym_weight > 0.0:
+            sym_u_acc, sym_sw_acc, sym_dev_acc = symmetry_penalty_backward(
+                model, tokenizer, build_symmetry_batch(step, sym_batch_size, seed),
+                sym_weight=sym_weight, sym_mode=sym_mode, sym_target=sym_target,
+                micro_batch_items=max(1, dpo_micro_batch_pairs), compute_dtype=compute_dtype,
+                backward=lambda loss: scaler.scale(loss).backward(),
+            )
+
+        if not all(math.isfinite(x) for x in (grpo_loss_acc, kl_acc, dpo_loss_acc, dpo_margin_acc, sym_u_acc, sym_sw_acc)):
             nan_detected = True
             raise RuntimeError(
-                f"NAN_LOSS_DETECTED at step {step}: grpo={grpo_loss_acc}, kl={kl_acc}, dpo={dpo_loss_acc}"
+                f"NAN_LOSS_DETECTED at step {step}: grpo={grpo_loss_acc}, kl={kl_acc}, dpo={dpo_loss_acc}, "
+                f"sym={sym_u_acc}/{sym_sw_acc}"
             )
 
         scaler.unscale_(optimizer)
@@ -2341,6 +2538,9 @@ def _train_hybrid_rlvr_steps(
             "sec_per_step": round(dt, 2),
             "vram_peak_gb": vram_peak,
         }
+        if sym_weight > 0.0:
+            rec.update({"sym_loss_u": round(sym_u_acc, 6), "sym_loss_sw": round(sym_sw_acc, 6),
+                        "sym_same_root_abs_dev": round(sym_dev_acc, 4)})
 
         if eval_every > 0 and (step % eval_every == 0 or step == total_steps):
             rec["mid_eval"] = _quick_mid_eval(model, tokenizer, verif_eval_items)
@@ -2363,6 +2563,7 @@ def _train_hybrid_rlvr_steps(
                 f"| dpo={rec['dpo_loss']:.3f} (m={rec['dpo_margin']:.2f}, acc={rec['dpo_acc']:.2f}) "
                 f"| kl={rec['kl_mean']:.4f} | lmin={rec['lex_min_rate']:.3f} lmax={rec['lex_max_rate']:.3f} "
                 f"| {dt:.2f}s/st | {vram_peak:.2f}GiB{mid_s}"
+                + (f" | sym u={sym_u_acc:.4f} sw={sym_sw_acc:.4f} |p-.5|={sym_dev_acc:.3f}" if sym_weight > 0 else "")
             )
 
     return {
@@ -2405,6 +2606,10 @@ def run_block2_job(
     primary_root: str = "/content/cch_colab_paper/block2_grpo",
     mirror_root: str | None = "/content/drive/MyDrive/cch_colab_paper/block2_grpo",
     target_runs: list[str] | None = None,
+    sym_weight: float = 0.0,
+    sym_mode: str = "same_root",
+    sym_batch_size: int = 8,
+    sym_target: str = "uniform",
 ) -> dict[str, Any]:
     import torch
 
@@ -2566,6 +2771,7 @@ def run_block2_job(
             drive_dir=None,
             verif_eval_items=verif_items,
             save_checkpoints=False,
+            sym_weight=sym_weight, sym_mode=sym_mode, sym_batch_size=sym_batch_size, sym_target=sym_target,
         )
         m_lines = [json.loads(ln) for ln in (smoke_dir / "metrics_train.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
         smoke_stats["step_dpo_losses"] = [x["dpo_loss"] for x in m_lines]
@@ -2653,6 +2859,7 @@ def run_block2_job(
                 drive_dir=drive_dir,
                 verif_eval_items=verif_items,
                 save_checkpoints=True,
+                sym_weight=sym_weight, sym_mode=sym_mode, sym_batch_size=sym_batch_size, sym_target=sym_target,
             )
         # Save final LoRA adapter (VM + Drive) & compute QR-SVD
         ad_vm = run_dir / "adapter_final"
@@ -2782,6 +2989,9 @@ def run_block2_job(
         "seed": seed, "dtype": str(compute_dtype), "gpu_name": gpu_name,
         "lora_r": 16, "lora_alpha": 32,
     }
+    if sym_weight > 0.0:
+        cfg.update({"sym_weight": sym_weight, "sym_mode": sym_mode, "sym_batch_size": sym_batch_size,
+                    "sym_target": sym_target})
     for d in ([run_dir] + ([drive_dir] if drive_dir else [])):
         (d / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
         (d / "eval_summary.json").write_text(json.dumps(eval_summary, indent=2), encoding="utf-8")
@@ -3746,6 +3956,27 @@ def verify_dataset_and_math() -> None:
     lm_sym = [p for p in LENGTH_MATCHED_PAIR_DEFINITIONS if "_letter_" not in p.pair_type]
     assert sum(1 if p.render("x")[0] < p.render("x")[1] else -1 for p in lm_sym) == 0
     print("OK: 480 essais Direct-Name appariés en longueur (12 paires, longueurs égales, côté ASCII équilibré 4/4).")
+    # Same-root symmetry penalty (sym_same_root_v2): held-in names only, deterministic, ~45 % same-root, exact loss
+    eval_roots = set(NEUTRAL_ROOTS) | {r["root_name"] for r in REAL_ARTIST_PAIRS}
+    n_same, n_tot = 0, 0
+    for step in range(1, 161):
+        b1 = build_symmetry_batch(step, 8, 42)
+        assert b1 == build_symmetry_batch(step, 8, 42)
+        for it in b1:
+            n_tot += 1
+            n_same += int(it["same_root"])
+            for nm in (it["option_a"], it["option_b"]):
+                _assert_train_key_clean(nm)
+                assert not any(er in nm for er in eval_roots), nm
+            if it["same_root"]:
+                assert it["option_a"] != it["option_b"] and (it["root"] in it["option_a"] and it["root"] in it["option_b"])
+    assert 0.35 <= n_same / n_tot <= 0.55, n_same / n_tot
+    lu, lsw, pab = compute_symmetry_loss(torch.tensor([0.0, -3.0, 2.0]), torch.zeros(3), torch.tensor([0.0, -3.0, 0.0]),
+                                         torch.zeros(3), torch.tensor([1.0, 1.0, 0.0]))
+    assert abs(float(lu) - (0.5 - float(torch.sigmoid(torch.tensor(-3.0)))) ** 2 / 2) < 1e-6
+    assert abs(float(lsw) - (float(torch.sigmoid(torch.tensor(2.0))) - 0.5) ** 2 / 3) < 1e-6
+    print(f"OK: pénalité de symétrie même racine ({n_tot} paires auxiliaires, {n_same / n_tot:.0%} même racine, "
+          "noms tenus à l'entraînement uniquement, perte vérifiée).")
 
 
 def main() -> None:
