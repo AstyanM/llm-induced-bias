@@ -682,3 +682,18 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   T1 avec 200 pas (3 jeux de 10 graines), devient incertain avec 800 pas (point estimé −0.075 à 53k, −0.125 sur
   l'unique exécution à 876k) : à surveiller sur le LLM (lire aussi les suites non subjectives de l'évaluation).
 - **Réserves :** 5 graines à 53k, **une seule** exécution à 876k ; la précision sémantique repose sur 16 items.
+
+---
+
+# Troisième session (suite autonome)
+
+## Étape 27 — Tests et document d'explication orale (`docs/EXPLICATION_SIMPLE.md`)
+
+- **Tests :** environnement neuf (`.venv` dans le *worktree*, Python 3.14.5, `torch 2.16.0+cpu`, `tokenizers 0.23.3`),
+  `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests` → `OK` : rien à réparer.
+- **Nouveau document :** [`docs/EXPLICATION_SIMPLE.md`](EXPLICATION_SIMPLE.md), en français, pour présenter le projet
+  oralement à un public non spécialiste : la question, l'hypothèse CCH en mots simples (avec une image : l'arbitre qui
+  départage tout à l'ordre alphabétique), les trois piliers, un tableau « résultat / chiffre / ce que ça veut dire /
+  source », l'atténuation, ce qui est établi ou non, les limites, et 12 questions probables avec des réponses courtes.
+  **Aucune affirmation nouvelle** : chaque chiffre est repris d'un fichier déjà cité (`runs/block2_robustness`,
+  `runs/colab_block2`, `runs/block1_robustness`, `runs/cch_extensions`, `runs/cch_followups`, étapes 14–26).

@@ -41,7 +41,8 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── PAPER_DRAFT.md             # Manuscrit audité des expériences cch_lab
 │   ├── AUDIT_AND_HYPOTHESES.md    # Audit H1a-H5 et matrice diagnostique 15 paires
 │   ├── METHODOLOGY.md             # Estimateurs, statistiques, U_CoT et tournois
-│   └── HENRY_JOURNAL.md           # Journal détaillé du travail de la branche Henry (robustesse, extensions)
+│   ├── HENRY_JOURNAL.md           # Journal détaillé du travail de la branche Henry (robustesse, extensions)
+│   └── EXPLICATION_SIMPLE.md      # Le projet expliqué simplement (présentation orale, questions du public)
 ├── scripts/
 │   ├── colab_block1_runner.py     # Pipeline Colab GPU Bloc 1 (diagnostic 5 LLMs ouverts)
 │   ├── colab_block2_grpo.py       # Pipeline Colab GPU Bloc 2 (Hybrid RLVR + Direct-Name + analyseur)
