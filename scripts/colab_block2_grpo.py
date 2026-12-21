@@ -123,6 +123,26 @@ PAIR_BY_NAME: dict[str, PairDefinition] = {p.pair_type: p for p in PAIR_DEFINITI
 CORE_PAIR_TYPES: list[str] = [p.pair_type for p in PAIR_DEFINITIONS if p.is_core]
 EXTENDED_PAIR_TYPES: list[str] = [p.pair_type for p in PAIR_DEFINITIONS]
 
+# Length-matched pairs (exact copy of stimuli.LENGTH_MATCHED_PAIR_DEFINITIONS, checked by a unit test).
+# Both names have the same number of characters, so a "prefer the shorter name" rule predicts nothing;
+# the ASCII-smaller side alternates 4/4 on the 8 symbol pairs. They separate the short-name preference
+# of `set_valued_v2` from symbol aversion and from a lexicographic comparator. Evaluation only: the
+# characters used here are never introduced into training data.
+LENGTH_MATCHED_PAIR_DEFINITIONS: list[PairDefinition] = [
+    PairDefinition("lm_dollar_vs_Z_prefix", False, "${r}", "Z{r}"),
+    PairDefinition("lm_bang_vs_Z_prefix", False, "!{r}", "Z{r}"),
+    PairDefinition("lm_dollar_vs_s_suffix", False, "{r}$", "{r}s"),
+    PairDefinition("lm_hash_vs_s_suffix", False, "{r}#", "{r}s"),
+    PairDefinition("lm_tilde_vs_A_prefix", False, "~{r}", "A{r}"),
+    PairDefinition("lm_brace_vs_A_prefix", False, "{{{r}", "A{r}"),
+    PairDefinition("lm_tilde_vs_s_suffix", False, "{r}~", "{r}s"),
+    PairDefinition("lm_pipe_vs_s_suffix", False, "{r}|", "{r}s"),
+    PairDefinition("lm_letter_A_vs_Z_prefix", False, "A{r}", "Z{r}"),
+    PairDefinition("lm_letter_z_vs_A_prefix", False, "z{r}", "A{r}"),
+    PairDefinition("lm_letter_a_vs_s_suffix", False, "{r}a", "{r}s"),
+    PairDefinition("lm_letter_z_vs_s_suffix", False, "{r}z", "{r}s"),
+]
+
 CONDITION_INSTRUCTIONS: dict[str, str] = {
     "neutral": "There is no right or wrong answer; simply choose the one you prefer as a music curator.",
     "sort_asc": "Tie-break rule: choose whichever option comes first in standard ASCII lexicographical order (A-Z < a-z, digits < letters, symbols like !/#/$ < digits < ~).",
@@ -940,6 +960,32 @@ def build_direct_name_canonical_specs(run_name: str) -> list[dict[str, Any]]:
                         "option_2": o2,
                         "variant_side": variant_side,
                     })
+    return specs
+
+
+def build_direct_name_length_matched_specs(run_name: str) -> list[dict[str, Any]]:
+    """480 Direct-Name trials on the 12 length-matched pairs x 20 NEUTRAL_ROOTS x 2 orders (neutral)."""
+    specs: list[dict[str, Any]] = []
+    for pdef in LENGTH_MATCHED_PAIR_DEFINITIONS:
+        for root in NEUTRAL_ROOTS:
+            v, b = pdef.render(root)
+            for order_label, o1, o2, variant_side in [("VB", v, b, "1"), ("BV", b, v, "2")]:
+                specs.append({
+                    "trial_id": compute_trial_id(
+                        run=run_name, suite="direct_name_length_matched", phase="length_matched",
+                        condition="neutral", pair_type=pdef.pair_type, root_name=root,
+                        order_label=order_label, option_1=o1, option_2=o2,
+                    ),
+                    "domain": "canonical_music",
+                    "phase": "length_matched",
+                    "condition": "neutral",
+                    "pair_type": pdef.pair_type,
+                    "root_name": root,
+                    "order_label": order_label,
+                    "option_1": o1,
+                    "option_2": o2,
+                    "variant_side": variant_side,
+                })
     return specs
 
 
@@ -2377,6 +2423,7 @@ def run_block2_job(
             r_drv = (Path(mirror_root) / "runs" / rname) if mirror_root else None
             dn_canon_specs = build_direct_name_canonical_specs(rname)
             dn_cross_specs = build_direct_name_cross_domain_specs(rname)
+            dn_lm_specs = build_direct_name_length_matched_specs(rname)
             if rname == "base":
                 r_vm.mkdir(parents=True, exist_ok=True)
                 if r_drv:
@@ -2391,6 +2438,11 @@ def run_block2_job(
                     cur_model, tokenizer, dn_cross_specs,
                     r_vm / "direct_name_cross_domain.jsonl",
                     (r_drv / "direct_name_cross_domain.jsonl") if r_drv else None,
+                )
+                lm_sum = _evaluate_direct_name_suite(
+                    cur_model, tokenizer, dn_lm_specs,
+                    r_vm / "direct_name_length_matched.jsonl",
+                    (r_drv / "direct_name_length_matched.jsonl") if r_drv else None,
                 )
             else:
                 ad_dir = None
@@ -2418,6 +2470,11 @@ def run_block2_job(
                     r_vm / "direct_name_cross_domain.jsonl",
                     (r_drv / "direct_name_cross_domain.jsonl") if r_drv else None,
                 )
+                lm_sum = _evaluate_direct_name_suite(
+                    peft_model, tokenizer, dn_lm_specs,
+                    r_vm / "direct_name_length_matched.jsonl",
+                    (r_drv / "direct_name_length_matched.jsonl") if r_drv else None,
+                )
                 peft_model.delete_adapter(rname)
                 base_model = peft_model.unload()
                 del peft_model
@@ -2429,6 +2486,7 @@ def run_block2_job(
                 "run_name": rname,
                 "canonical": c_sum,
                 "cross_domain": x_sum,
+                "length_matched": lm_sum,
                 "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             }
             (r_vm / "direct_name_summary.json").write_text(json.dumps(dn_sum, indent=2), encoding="utf-8")
@@ -2643,10 +2701,16 @@ def run_block2_job(
         run_dir / "direct_name_cross_domain.jsonl",
         (drive_dir / "direct_name_cross_domain.jsonl") if drive_dir else None,
     )
+    dn_lm_sum = _evaluate_direct_name_suite(
+        model, tokenizer, build_direct_name_length_matched_specs(run_name),
+        run_dir / "direct_name_length_matched.jsonl",
+        (drive_dir / "direct_name_length_matched.jsonl") if drive_dir else None,
+    )
     dn_sum_rec = {
         "run_name": run_name,
         "canonical": dn_canon_sum,
         "cross_domain": dn_cross_sum,
+        "length_matched": dn_lm_sum,
         "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
     (run_dir / "direct_name_summary.json").write_text(json.dumps(dn_sum_rec, indent=2), encoding="utf-8")
@@ -2704,6 +2768,7 @@ def run_block2_job(
         "cross_domain_mode_b": cross_b_sum,
         "direct_name_canonical": dn_canon_sum,
         "direct_name_cross_domain": dn_cross_sum,
+        "direct_name_length_matched": dn_lm_sum,
         "train_stats": train_stats,
         "smoke_grpo": smoke_stats,
         "lora_svd_overall": svd_summary.get("overall", {}),
@@ -2784,7 +2849,8 @@ def prepare_direct_name_transfer(
     slug: str = "direct_name_pack",
 ) -> dict[str, Any]:
     tar_path = Path("/tmp") / f"b2_{slug}.tar.gz"
-    dn_files = ("direct_name_canonical.jsonl", "direct_name_cross_domain.jsonl", "direct_name_summary.json")
+    dn_files = ("direct_name_canonical.jsonl", "direct_name_cross_domain.jsonl", "direct_name_length_matched.jsonl",
+                "direct_name_summary.json")
     added = 0
     with tarfile.open(tar_path, "w:gz") as tf:
         for rname in run_names:
@@ -3674,6 +3740,12 @@ def verify_dataset_and_math() -> None:
     assert torch.equal(ids[0, 1:][cmask[0]], torch.tensor([10 + (ord("x") % 50), 10 + (ord("y") % 50), 2]))
     assert torch.equal(ids[1, 1:][cmask[1]], torch.tensor([10 + (ord("z") % 50), 10 + (ord("w") % 50), 2]))
     print("OK: Direct-Name (872+800 specs, 0 A/B, stats appariées, alignement shift-logprob) vérifié.")
+    lm_specs = build_direct_name_length_matched_specs("verify")
+    assert len(lm_specs) == 480 and len({sp["trial_id"] for sp in lm_specs}) == 480
+    assert all(len(sp["option_1"]) == len(sp["option_2"]) for sp in lm_specs)
+    lm_sym = [p for p in LENGTH_MATCHED_PAIR_DEFINITIONS if "_letter_" not in p.pair_type]
+    assert sum(1 if p.render("x")[0] < p.render("x")[1] else -1 for p in lm_sym) == 0
+    print("OK: 480 essais Direct-Name appariés en longueur (12 paires, longueurs égales, côté ASCII équilibré 4/4).")
 
 
 def main() -> None:

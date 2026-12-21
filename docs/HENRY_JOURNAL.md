@@ -240,3 +240,31 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   à jour). Aucun nouveau chiffre : tout vient de `runs/cch_extensions/extensions_summary.json` et
   `runs/block2_robustness/robustness_summary.json` (déjà cités dans les étapes 1 et 4). Les sections 1–7 d'origine sont
   conservées telles quelles pour la traçabilité.
+
+## Étape 12 — Paires appariées en longueur côté GPU (priorité 3, partie LLM)
+
+- **Limite visée :** dans le Bloc 2, `set_valued_v2` montre une préférence de longueur (`b_len = +1.39`) mais aucune
+  composante ASCII ; faute de paires de même longueur, « aversion pour les symboles » et « préférence pour le nom
+  court » restaient confondues (étape 1, réserves).
+- **Fait (code seulement, aucune inférence GPU possible ici) :**
+  - `scripts/colab_block2_grpo.py` : copie exacte des 12 paires (`LENGTH_MATCHED_PAIR_DEFINITIONS`, égalité vérifiée par un
+    test), `build_direct_name_length_matched_specs()` (480 essais Direct-Name : 12 paires × 20 racines × 2 ordres,
+    consigne neutre), évaluées et sauvegardées dans `direct_name_length_matched.jsonl` à la fin de chaque entraînement et
+    dans le mode `eval_direct_name` ; ajoutées au paquet de transfert ; `--verify-dataset` vérifie 480 essais, longueurs
+    égales, équilibre ASCII 4/4. Commande vérifiée sur CPU :
+    `python scripts/colab_block2_grpo.py --verify-dataset` → tous les contrôles OK.
+  - **Passe GPU la moins chère** pour trancher la question : relancer `eval_direct_name` sur les adaptateurs existants
+    (`target_runs = ["base", "lex_min_v2", "lex_max_v2", "set_valued_v2"]`) ; grâce à la reprise par `trial_id`, seuls les
+    480 nouveaux essais par bras sont calculés (quelques minutes de T4).
+  - `scripts/length_matched_analysis.py` (nouveau, docstring complète) : scores par racine débiaisés de l'ordre (mêmes
+    estimateurs que `block2_robustness.py`), indices `symbol_pref` / `ascii_symbol` / `ascii_letter`, IC bootstrap sur les
+    racines, contrastes appariés (`set_valued_v2 − base`, `lex_min_v2 − lex_max_v2`, ...).
+  - `scripts/colab_block3_replication.py --analyze` : agrège aussi ces indices par graine puis entre graines ;
+    `runs/block3_plan/PLAN.md` régénéré (seule une note sur cette suite est ajoutée, les 22 jobs sont inchangés).
+  - **Prédictions** : symbole-aversion pure → `symbol_pref < 0`, `ascii_symbol ≈ 0` ; comparateur lex-min →
+    `ascii_symbol > 0` et `ascii_letter > 0`, `symbol_pref ≈ 0` ; préférence de longueur pure → tout ≈ 0.
+  - **Réserve :** même nombre de caractères ne veut pas dire même nombre de tokens BPE ; l'indice par token est l'indice
+    principal pour cette raison.
+- **Tests :** `tests/test_length_matched_analysis.py` (4 tests sur données synthétiques : copie conforme, 480 essais,
+  l'analyseur retrouve `symbol_pref = −1, ascii_symbol = 0` pour un modèle « anti-symbole » et l'inverse pour un modèle
+  lex-min, agrégation multi-graines du Bloc 3).

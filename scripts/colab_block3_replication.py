@@ -27,7 +27,9 @@ ties and that ``no_tie`` sees none, with a unique optimum that is the ASCII-min 
 
 ``--analyze`` expects ``<root>/runs/<run_name>/direct_name_*.jsonl`` and reports, per (model, seed),
 the Directional ASCII Index of each contrast, then pools across seeds (mean, between-seed SD,
-t-based CI, sign test over seeds), with the estimators of ``scripts/block2_robustness.py``.
+t-based CI, sign test over seeds), with the estimators of ``scripts/block2_robustness.py``. If the
+length-matched suite (``direct_name_length_matched.jsonl``) is present it also pools the
+``symbol_pref`` / ``ascii_symbol`` / ``ascii_letter`` contrasts of ``scripts/length_matched_analysis.py``.
 
 Llama note: ``meta-llama/Llama-3.2-3B-Instruct`` is gated on the Hugging Face Hub (accept the licence
 and ``huggingface-cli login`` on Colab before running).
@@ -178,7 +180,13 @@ def write_plan(out: Path, jobs: list[dict[str, Any]]) -> None:
               "Priorités : P1 = bras `no_tie_v2` manquant (Qwen, graine 42) ; P2 = graines 43/44 sur Qwen ; "
               "P3 = Llama graine 42 (base + 4 bras) ; P4 = Llama graines 43/44.", "",
               "Exécution Colab : `python scripts/colab_block3_replication.py --run-index <i> --plan-dir <ce dossier>`, puis "
-              "`--analyze <block3_root> --out runs/block3_analysis` une fois les JSONL rapatriés."]
+              "`--analyze <block3_root> --out runs/block3_analysis` une fois les JSONL rapatriés.", "",
+              "Chaque job évalue aussi les 12 paires **appariées en longueur** (`direct_name_length_matched.jsonl`, 480 essais, "
+              "~1 min de T4) qui séparent l'aversion pour les symboles d'une préférence pour les noms courts. Avant tout "
+              "entraînement, la passe la moins chère est de relancer `eval_direct_name` sur les adaptateurs existants du Bloc 2 "
+              "(`target_runs = [\"base\", \"lex_min_v2\", \"lex_max_v2\", \"set_valued_v2\"]`) : seuls les 480 nouveaux essais "
+              "par bras sont calculés, les autres suites reprennent depuis leurs JSONL. Analyse : "
+              "`python scripts/length_matched_analysis.py --root <block2_root> --out runs/length_matched`."]
     (out / "PLAN.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -209,8 +217,11 @@ def pool_over_seeds(values: list[float]) -> dict[str, float]:
 
 def analyze(root: Path, out: Path) -> dict[str, Any]:
     rb = _load("block2_robustness", HERE / "block2_robustness.py")
+    lma = _load("length_matched_analysis", HERE / "length_matched_analysis.py")
     cells: dict[tuple[str, int], dict[str, dict]] = {}
     base_by_model: dict[str, dict] = {}
+    lm_cells: dict[tuple[str, int], dict[str, dict]] = {}
+    lm_base: dict[str, dict] = {}
     for d in sorted(p for p in (root / "runs").iterdir() if p.is_dir()):
         parsed = parse_run_name(d.name)
         if not parsed or not (d / "direct_name_canonical.jsonl").exists():
@@ -218,10 +229,16 @@ def analyze(root: Path, out: Path) -> dict[str, Any]:
         mk, seed, arm = parsed
         c = {**rb.cells_of(rb._read_jsonl(d / "direct_name_canonical.jsonl"), "canonical"),
              **rb.cells_of(rb._read_jsonl(d / "direct_name_cross_domain.jsonl"), "cross")}
+        lm_recs = rb._read_jsonl(d / "direct_name_length_matched.jsonl")
+        lm = lma.per_root_indices(lm_recs) if lm_recs else None
         if arm == "base":
             base_by_model[mk] = c
+            if lm:
+                lm_base[mk] = lm
         else:
             cells.setdefault((mk, seed), {})[arm] = c
+            if lm:
+                lm_cells.setdefault((mk, seed), {})[arm] = lm
     res: dict[str, Any] = {"per_seed": {}, "pooled": {}}
     for (mk, seed), arms in sorted(cells.items()):
         if mk in base_by_model:
@@ -239,6 +256,20 @@ def analyze(root: Path, out: Path) -> dict[str, Any]:
             res["per_seed"].setdefault(mk, {}).setdefault(f"{x} - {y}", {})[str(seed)] = {
                 "by_domain": per_dom, "b_ascii": avl.get("beta_ascii"), "b_len": avl.get("beta_length"),
                 "conflict": avl.get("conflict_ascii_vs_length", {}).get("ascii_signed_mean")}
+    # length-matched pairs: per (model, seed) contrast of root-averaged indices, then pooled over seeds
+    lm_per_seed: dict[str, dict[str, dict[str, list[float]]]] = {}
+    for (mk, seed), arms_lm in sorted(lm_cells.items()):
+        if mk in lm_base:
+            arms_lm = {**arms_lm, "base": lm_base[mk]}
+        for x, y in CONTRASTS:
+            if x not in arms_lm or y not in arms_lm:
+                continue
+            common = sorted(set(arms_lm[x]) & set(arms_lm[y]))
+            for k in ("symbol_pref", "ascii_symbol", "ascii_letter"):
+                v = sum(arms_lm[x][r][k] - arms_lm[y][r][k] for r in common) / max(1, len(common))
+                lm_per_seed.setdefault(mk, {}).setdefault(f"{x} - {y}", {}).setdefault(k, []).append(v)
+    res["length_matched_pooled"] = {mk: {c: {k: pool_over_seeds(v) for k, v in by_k.items()} for c, by_k in by_c.items()}
+                                    for mk, by_c in lm_per_seed.items()}
     for mk, by_c in res["per_seed"].items():
         for cname, by_seed in by_c.items():
             canon = [v["by_domain"]["canonical"]["dai_mean"] for v in by_seed.values() if "canonical" in v["by_domain"]]
@@ -255,6 +286,13 @@ def analyze(root: Path, out: Path) -> dict[str, Any]:
             ci = f"[{d['ci_lo']:+.2f}, {d['ci_hi']:+.2f}]" if "ci_lo" in d else "—"
             sd = f" ± {d['sd_between_seeds']:.2f}" if "sd_between_seeds" in d else ""
             lines.append(f"| `{mk}` | `{cname}` | {d['n_seeds']} | {d['mean']:+.2f}{sd} | {ci} | {d['k_pos']}/{d['n_seeds']} (p={d['p_sign']:.3g}) | {b['mean']:+.2f} |")
+    if res["length_matched_pooled"]:
+        lines += ["", "## Paires appariées en longueur (moyenne sur graines des contrastes par racine, nats/token)", "",
+                  "| Modèle | Contraste | graines | Δ symbol_pref | Δ ascii_symbol | Δ ascii_letter |", "|---|---|---|---|---|---|"]
+        for mk, by_c in res["length_matched_pooled"].items():
+            for cname, by_k in by_c.items():
+                lines.append(f"| `{mk}` | `{cname}` | {by_k['symbol_pref']['n_seeds']} | " + " | ".join(
+                    f"{by_k[k]['mean']:+.3f}" for k in ("symbol_pref", "ascii_symbol", "ascii_letter")) + " |")
     (out / "block3_analysis.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return res
 

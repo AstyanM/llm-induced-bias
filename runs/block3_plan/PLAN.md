@@ -32,3 +32,5 @@ Total : 22 jobs, ~16.1 h de T4 (P1 seul : ~46 min).
 Priorités : P1 = bras `no_tie_v2` manquant (Qwen, graine 42) ; P2 = graines 43/44 sur Qwen ; P3 = Llama graine 42 (base + 4 bras) ; P4 = Llama graines 43/44.
 
 Exécution Colab : `python scripts/colab_block3_replication.py --run-index <i> --plan-dir <ce dossier>`, puis `--analyze <block3_root> --out runs/block3_analysis` une fois les JSONL rapatriés.
+
+Chaque job évalue aussi les 12 paires **appariées en longueur** (`direct_name_length_matched.jsonl`, 480 essais, ~1 min de T4) qui séparent l'aversion pour les symboles d'une préférence pour les noms courts. Avant tout entraînement, la passe la moins chère est de relancer `eval_direct_name` sur les adaptateurs existants du Bloc 2 (`target_runs = ["base", "lex_min_v2", "lex_max_v2", "set_valued_v2"]`) : seuls les 480 nouveaux essais par bras sont calculés, les autres suites reprennent depuis leurs JSONL. Analyse : `python scripts/length_matched_analysis.py --root <block2_root> --out runs/length_matched`.
