@@ -195,7 +195,8 @@ composante ASCII mais une préférence de longueur ($b_{len} = +1.39$ [+0.80, +1
   déjà quasi orthogonal à la fuite (cos −0.007), AdamW défait la projection, et une mise à jour exactement orthogonale
   laisse le biais monter (+0.040) : le Corollaire du Théorème 1 (premier ordre) ne suffit pas à décrire le débordement.
 - **Atténuation efficace :** pénalité de symétrie restreinte aux paires de même racine (`SymSameRoot`) : −0.084
-  [−0.129, −0.038] (ID), −0.081 (OOD), sans coût sémantique (−0.002) ni sur le départage ; répliquée sur 2 jeux de 10 SFT.
+  [−0.129, −0.038] (ID), −0.081 (OOD), sans coût sémantique par rapport à T1 (−0.002, 16 items) ; répliquée sur 3 jeux
+  de 10 SFT (graines neuves 1010–1019 : −0.122 vs T1, départage −0.033). Effet T1 variable selon le jeu (+0.011 à +0.094).
   La pénalité d'origine (§6) supprime aussi le biais mais coûte −0.065 de précision sémantique.
 - **Dose fine :** plateau dès 5 % d'ex æquo (+0.053), pas de seuil ; dissociation avec la précision de départage.
 - **Gabarit :** aucun élément isolé du gabarit n'est nécessaire au transfert.

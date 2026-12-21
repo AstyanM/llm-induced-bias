@@ -127,14 +127,16 @@ Code : [`src/cch_lab/followups.py`](../src/cch_lab/followups.py) ; détails, com
 
 - **Plancher de bruit :** trois T1 identiques sauf le flux GRPO diffèrent de 0.031 (écart-type intra-graine) ; l'amplitude
   de l'effet T1 varie aussi d'un jeu de 10 entraînements à l'autre (+0.055 et +0.011 sur les mêmes graines avec 2 ou 1 fil
-  `torch`, +0.056 dans §2.8) : toujours comparer au T1 du même SFT.
+  `torch`, +0.056 dans §2.8, +0.094 sur les graines 1010–1019) : toujours comparer au T1 du même SFT. Sur ce dernier
+  jeu, `NoTie` a un petit effet propre en domaine (+0.039 [+0.008, +0.080], pas OOD).
 - **Pourquoi `OrthRLVR` échoue** (−0.015 [−0.061, +0.044] vs T1) : gradient GRPO déjà quasi orthogonal à la fuite
   (cos −0.007) ; AdamW défait la projection ; une mise à jour **exactement** orthogonale (`OrthUpdate`) n'empêche pas le
   biais de monter (+0.040 vs SFT) : effet non premier ordre le long d'une direction estimée sur un petit lot. Sous-espace à
   4 directions : atténuation partielle (−0.037 [−0.067, −0.010]), 4× plus de calcul.
 - **Ce qui marche :** `SymPenalty` (−0.090) mais avec un coût sémantique (−0.065) ; **`SymSameRoot`** (uniformité seulement
   sur les paires de même racine) : −0.084 [−0.129, −0.038] en domaine, −0.081 OOD, coût sémantique −0.002 [−0.092, +0.085],
-  départage intact ; répliqué sur 2 jeux de 10 SFT.
+  départage intact ; répliqué sur 3 jeux de 10 SFT (graines neuves 1010–1019 : −0.122 [−0.175, −0.071] vs T1, sémantique
+  +0.000, départage −0.033).
 - **Dose fine** (11 doses × 15 graines) : biais +0.053 dès 5 % d'ex æquo puis plateau ~+0.06 (ajustement saturant,
   τ = 0.17), alors que la précision de départage monte jusqu'à +0.19 : pas de seuil, et dissociation biais / règle apprise.
 - **Ablations de gabarit** (un élément à la fois) : transfert conservé dans tous les cas (+0.030 `and`, +0.044 `pick`,
