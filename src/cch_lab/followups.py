@@ -95,6 +95,9 @@ GROUPS: dict[str, dict[str, Any]] = {
     # replication of the best variant on the --threads 2 SFT checkpoints of `mitigation` (pooled-T1 reference)
     "mitigation3": {"sizes": ["s"], "arms": ["SymSameRoot", "SymPenalty_w0.15"],
                     "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # 10 more seeds (1010-1019) for the main effect, the NoTie control and the best mitigation
+    "rep_seeds": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie", "SymSameRoot"],
+                  "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # cch_lab analogue of the Block 2 question "set_valued_v2: symbol aversion or short-name preference?",
     # read on the length-matched pairs
     "setvalued_lm": {"sizes": ["s"], "arms": ["T1_Canonical", "NoTie", "SetValued"],

@@ -2,7 +2,8 @@
 """Figure 9 of the paper: cch_lab follow-ups, read only from runs/cch_followups/followups_summary.json.
 
 (A) mitigations (10 seeds, 53k model): shift of the subjective ASCII win rate ('favorite') vs Base_SFT for
-    T1 (tracked), OrthRLVR, OrthUpdate, OrthUpdate_k4, SymPenalty, and the T1 re-runs with other GRPO streams.
+    T1 (tracked), OrthRLVR, OrthUpdate, OrthUpdate_k4, SymPenalty, SymPenalty_w0.15 and SymSameRoot (group
+    mitigation3, same SFT checkpoints), and the T1 re-runs with other GRPO streams.
 (B) fine dose-response on the GRPO tie fraction (11 doses, 15 seeds) with the fitted logistic curve.
 (C) size curve at matched tie-break learning: Δ subjective bias vs Δ tie-break accuracy along the
     800-step GRPO trajectories (mean over seeds), one line per model size.
@@ -65,7 +66,11 @@ def main() -> None:
             ("OrthRLVR (gradient projeté)", mit["OrthRLVR - Base_SFT"][M]),
             ("OrthUpdate (mise à jour projetée)", mit["OrthUpdate - Base_SFT"][M]),
             ("OrthUpdate k=4 (sous-espace)", mit["OrthUpdate_k4 - Base_SFT"][M]),
-            ("SymPenalty (pénalité de symétrie)", mit["SymPenalty - Base_SFT"][M])]
+            ("SymPenalty (symétrie, toutes paires)", mit["SymPenalty - Base_SFT"][M])]
+    if "mitigation3" in d:  # same SFT checkpoints as `mitigation` (same seeds, --threads 2)
+        m3 = d["mitigation3"]["s"]["contrasts"]
+        rows += [("SymPenalty, poids 0.15", m3["SymPenalty_w0.15 - Base_SFT"][M]),
+                 ("SymSameRoot (symétrie, même racine)", m3["SymSameRoot - Base_SFT"][M])]
     if "mitigation_noise" in d:
         noise = d["mitigation_noise"]["s"]["contrasts"]
         rows += [("T1, autre flux GRPO n°2", noise["T1_stream2 - Base_SFT"][M]),
@@ -112,8 +117,8 @@ def main() -> None:
     ax = axes[1, 1]
     if "template_ablation" in d:
         ta = d["template_ablation"]
-        lab = {"s_abl_pick": "« pick » remplacé", "s_abl_onebetween": "« one between » remplacés",
-               "s_abl_and": "séparateur « and » remplacé", "s_abl_shift": "positions décalées (+2)"}
+        lab = {"s_abl_pick": "sans « pick »", "s_abl_onebetween": "sans « one between »",
+               "s_abl_and": "sans séparateur « and »", "s_abl_shift": "positions +2"}
         rows = [(f"{lab[k]} (J = {ta[k]['template_overlap']['jaccard_template_tokens']:.2f})",
                  ta[k]["contrasts"]["T1_Canonical - Base_SFT"][M]) for k in lab if k in ta]
         _forest(ax, rows, "(D) Ablations du gabarit subjectif (T1 − SFT)")
