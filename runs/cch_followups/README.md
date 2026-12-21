@@ -18,9 +18,30 @@ python -m cch_lab.followups run --group mitigation2      --seeds 0-9  --threads 
 python -m cch_lab.followups run --group setvalued_lm     --seeds 0-9  --threads 2
 python -m cch_lab.followups run --group template_ablation --seeds 0-9 --threads 2
 python -m cch_lab.followups run --group dose_fine        --seeds 0-14 --threads 2
-python -m cch_lab.followups run --group scaling_traj     --seeds 0-4  --threads 2   # taille l : plusieurs heures / graine
+python -m cch_lab.followups run --group scaling_traj     --seeds 0-4  --threads 2   # taille l : ~1 h / graine
+python -m cch_lab.followups run --group sft_confidence   --seeds 0-4  --threads 2   # signal GRPO après SFT, 4 tailles
+python -m cch_lab.followups run --group mitigation3      --seeds 0-9  --threads 2   # SymSameRoot sur les SFT de `mitigation`
+python -m cch_lab.followups run --group rep_seeds        --seeds 10-19 --threads 2  # graines neuves 1010-1019
+python -m cch_lab.followups run --group sft_nosort       --seeds 0-9  --threads 2   # SFT sans tâches de tri
+python -m cch_lab.followups run --group mitigation_ref   --seeds 0-9  --threads 2   # pénalité ancrée sur le SFT
+python -m cch_lab.followups run --group scaling_lr --sizes l --seeds 0 --threads 2  # idem graines 2 et 4 (taux GRPO)
 python -m cch_lab.followups aggregate
 ```
+
+| Groupe | Question | Étape du journal |
+|---|---|---|
+| `mitigation`, `mitigation_noise` | Pourquoi `OrthRLVR` échoue ; plancher de bruit | 14 |
+| `mitigation2`, `mitigation3`, `rep_seeds` | Pénalité de symétrie « même racine » (3 jeux de 10 SFT) | 15, 19, 20 |
+| `template_ablation` | Quel élément du gabarit porte le transfert | 16 |
+| `dose_fine` | Forme de la dose-réponse (11 doses × 15 graines) | 17 |
+| `setvalued_lm` | `SetValued` et paires appariées en longueur | 19 |
+| `scaling_traj`, `sft_confidence` | Taille avec budget GRPO ×4 ; signal GRPO après SFT | 21 |
+| `sft_nosort` | Le comparateur appris au SFT est-il nécessaire ? | 22 |
+| `mitigation_ref` | Pénalité ancrée sur la préférence du SFT (miroir du job LLM 25) | 24 |
+| `scaling_lr` | Échec du 876k : taux d'apprentissage ? | 25 |
+
+Analyses transversales dans `followups_tables.md` : comparaison des atténuations à la moyenne des 3 flux T1, ablations
+et `sft_nosort` contre le gabarit/SFT standard (appariées par graine), lien entre le départage du SFT et le débordement.
 
 **Reproductibilité bit à bit :** les résultats dépendent du nombre de fils `torch` (`--threads`) : l'ordre des
 réductions flottantes change le SFT, et l'entraînement amplifie ces écarts. Avec le même `--threads`, deux exécutions
