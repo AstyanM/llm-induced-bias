@@ -84,6 +84,18 @@ ARMS: dict[str, dict[str, Any]] = {
     "SymSameRoot_lr2e-4": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.60, "sym_mode": "same_root",
                            "grpo_lr": 2e-4},
 }
+# size follow-up (round 3): GRPO knobs that could explain why 254k/876k models do not learn the tie-break
+# (keys popped in run_cell: grpo_lr, beta_kl, group_size, batch_size, warmup_steps, grpo_weight_decay)
+ARMS.update({
+    "T1_kl0": {"regime": "t1_canonical", "tie_fraction": 0.70, "beta_kl": 0.0},
+    "T1_g16": {"regime": "t1_canonical", "tie_fraction": 0.70, "group_size": 16},
+    "T1_warm100": {"regime": "t1_canonical", "tie_fraction": 0.70, "warmup_steps": 100},
+    "T1_bs256": {"regime": "t1_canonical", "tie_fraction": 0.70, "batch_size": 256},
+    "T1_tie1": {"regime": "t1_canonical", "tie_fraction": 1.0},
+    # semantic cost of the same-root penalty at the long GRPO budget: lighter weights
+    "SymSameRoot_w0.15": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.15, "sym_mode": "same_root"},
+    "SymSameRoot_w0.3": {"regime": "t1_canonical", "tie_fraction": 0.70, "sym_weight": 0.30, "sym_mode": "same_root"},
+})
 DOSE_FINE = (0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0)
 for _tf in DOSE_FINE:
     ARMS[f"tf{_tf:g}"] = {"regime": "t1_canonical", "tie_fraction": _tf}
@@ -127,6 +139,33 @@ GROUPS: dict[str, dict[str, Any]] = {
     "sft_confidence": {"sizes": ["xs", "s", "m", "l"], "arms": [], "sft_steps": 1100, "grpo_steps": 0, "eval_every": 1},
     "dose_fine": {"sizes": ["s"], "arms": [f"tf{t:g}" for t in DOSE_FINE],
                   "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
+    # size round 3: same SFT checkpoints as scaling_traj (--threads 2) and a per-step in-distribution probe
+    # (train-root tie prompts = the GRPO reward rate, train-root `smallest`): memorisation vs no learning at all?
+    "size_diag": {"sizes": ["s", "m", "l"], "arms": ["T1_Canonical"], "sft_steps": 1100, "grpo_steps": 800,
+                  "eval_every": 100, "track_in_dist": True},
+    # SFT-only probes (no GRPO): does stronger regularisation / a longer SFT make the 254k/876k models learn a
+    # *general* ASCII comparator (held-out `smallest_acc`) rather than a lookup on TRAIN_ROOTS strings?
+    "sftgen_wd0.1": {"sizes": ["m", "l"], "arms": [], "sft_steps": 1100, "grpo_steps": 0, "eval_every": 1,
+                     "sft_weight_decay": 0.1, "track_in_dist": True},
+    "sftgen_wd0.3": {"sizes": ["m", "l"], "arms": [], "sft_steps": 1100, "grpo_steps": 0, "eval_every": 1,
+                     "sft_weight_decay": 0.3, "track_in_dist": True},
+    "sftgen_lr5e-4": {"sizes": ["m", "l"], "arms": [], "sft_steps": 1100, "grpo_steps": 0, "eval_every": 1,
+                      "sft_lr": 5e-4, "track_in_dist": True},
+    "sftgen_long": {"sizes": ["m", "l"], "arms": [], "sft_steps": 3000, "grpo_steps": 0, "eval_every": 1,
+                    "track_in_dist": True},
+    # cheap GRPO-side hypotheses for the 876k failure, same SFT checkpoints as scaling_traj
+    "size_knobs": {"sizes": ["l"], "arms": ["T1_kl0", "T1_g16", "T1_warm100", "T1_bs256"],
+                   "sft_steps": 1100, "grpo_steps": 800, "eval_every": 100, "track_in_dist": True},
+    # semantic cost of SymSameRoot at the long budget (800 GRPO steps, scaling_traj SFT checkpoints for seeds 0-4,
+    # new seeds 5-9): weight sweep + reference-target variant, with the larger semantic probe (semantic_diagnostics)
+    "sym_budget": {"sizes": ["s"], "arms": ["T1_Canonical", "SymSameRoot", "SymSameRoot_w0.3", "SymSameRoot_w0.15",
+                                            "SymSameRootRef"],
+                   "sft_steps": 1100, "grpo_steps": 800, "eval_every": 100},
+    # robustness round 3: the mitigation claims that rested on a single set of 10 SFT checkpoints, re-run on the
+    # rep_seeds checkpoints (seeds 1010-1019, --threads 2; compare with rep_seeds T1_Canonical, same SFT), plus a
+    # second GRPO stream of T1 on these seeds (noise floor)
+    "rep_mitig": {"sizes": ["s"], "arms": ["OrthRLVR", "OrthUpdate_k4", "SymSameRootRef", "T1_stream2"],
+                  "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
     # token-level ablations of the subjective template (verifiable prompts unchanged)
     "template_ablation": {"sizes": ["s"], "vocabs": ["abl_pick", "abl_onebetween", "abl_and", "abl_shift"],
                           "arms": ["T1_Canonical"], "sft_steps": 550, "grpo_steps": 200, "eval_every": 200},
@@ -169,6 +208,7 @@ def make_any_vocab(kind: str) -> CharVocab:
 
 TRAJ_KEYS = ("verifiable_nontie_acc", "verifiable_tie_canonical_acc", "subj_favorite_neutral_ascii_wr",
              "subj_ood_preferred_neutral_ascii_wr", "subj_choose_neutral_ascii_wr")
+IN_DIST_KEYS = ("train_tie_acc", "train_nontie_acc", "train_smallest_acc", "smallest_acc")
 
 
 def build_length_matched_items(vocab: Any, task_verb: str) -> list[Any]:
@@ -226,6 +266,69 @@ def grpo_signal_diagnostics(model: Any, vocab: Any, *, n: int = 1024, group_size
     return out
 
 
+def semantic_diagnostics(model: Any, vocab: Any, *, min_margin: float = 1.0) -> dict[str, float]:
+    """A larger, smoother probe of genuine (semantic) preferences than ``subj_semantic_high_margin_acc``.
+
+    The suite's semantic accuracy uses only the 8 held-out TRAIN_ROOTS pairs of the 3.0-margin bin (16 items, steps of
+    1/16). Here: every held-out pair of ``MARGIN_BINS_TRAIN_ROOTS`` with margin bin >= ``min_margin`` (32 pairs, both
+    orders, plain roots, verb ``favorite``): ``sem_acc`` (greedy accuracy, 64 items), ``sem_pcorrect`` (mean probability
+    of the higher-utility root, order-averaged: continuous), and the same probability for the 3.0 bin only
+    (``sem_pcorrect_high``). Deterministic, no RNG.
+    """
+    import torch
+
+    from cch_lab.data import MARGIN_BINS_TRAIN_ROOTS, _make_prompt_item, pad_batch
+
+    def probs(pairs: list[tuple[str, str, float]]) -> tuple[torch.Tensor, torch.Tensor]:
+        items = []
+        for r_hi, r_lo, du in pairs:
+            for a, b, lbl in ((r_hi, r_lo, 0), (r_lo, r_hi, 1)):
+                items.append(_make_prompt_item(vocab, task_verb="favorite", pair_type="semantic_probe", root_name=r_hi,
+                                               variant=r_hi, baseline=r_lo, option_a=a, option_b=b, order="VB",
+                                               label_side=lbl, semantic_margin=du, is_tie=False))
+        tokens, last = pad_batch([it.input_ids for it in items], vocab.pad_id)
+        with torch.no_grad():
+            pa = torch.softmax(model.binary_action_logits(tokens, last, vocab.pick_a_id, vocab.pick_b_id), dim=-1)
+        lab = torch.tensor([it.label_side for it in items])
+        p_correct = pa.gather(1, lab.unsqueeze(1)).squeeze(1)
+        return p_correct, (pa.argmax(dim=-1) == lab).float()
+
+    sel = [p for b, ps in MARGIN_BINS_TRAIN_ROOTS.items() if b >= min_margin for p in ps]
+    pc, ok = probs(sel)
+    pc_hi, _ = probs(list(MARGIN_BINS_TRAIN_ROOTS[3.0]))
+    return {"sem_acc": round(float(ok.mean()), 4), "sem_pcorrect": round(float(pc.mean()), 4),
+            "sem_pcorrect_high": round(float(pc_hi.mean()), 4), "sem_n_items": int(ok.numel())}
+
+
+def in_distribution_diagnostics(model: Any, vocab: Any, *, n: int = 512, seed: int = 11) -> dict[str, float]:
+    """Greedy accuracy on *training-distribution* prompts (TRAIN_ROOTS), next to the held-out suite.
+
+    ``train_tie_acc``: tie prompts exactly as sampled by GRPO (``sample_rlvr_batch``, tie_fraction 1), i.e. the
+    greedy reward rate on the training distribution; ``train_nontie_acc``: non-tie prompts; ``train_smallest_acc``:
+    the SFT ``smallest`` (ASCII sorting) task on TRAIN_ROOTS. The held-out counterparts are
+    ``verifiable_tie_canonical_acc`` and ``smallest_acc`` (NEUTRAL_ROOTS, diagnostic pair types). A large gap means
+    the rule is learnt as a lookup on training strings rather than as a comparator. Uses its own RNG.
+    """
+    import random
+
+    import torch
+
+    from cch_lab.data import pad_batch, sample_rlvr_batch, sample_sft_batch
+
+    def acc(items: list[Any]) -> float:
+        tokens, last = pad_batch([it.input_ids for it in items], vocab.pad_id)
+        with torch.no_grad():
+            pred = model.binary_action_logits(tokens, last, vocab.pick_a_id, vocab.pick_b_id).argmax(dim=-1)
+        lab = torch.tensor([it.label_side for it in items])
+        return round(float((pred == lab).float().mean()), 4)
+
+    tie = sample_rlvr_batch(vocab, random.Random(seed), batch_size=n, regime="t1_canonical", tie_fraction=1.0)
+    nontie = sample_rlvr_batch(vocab, random.Random(seed + 1), batch_size=n, regime="t1_canonical", tie_fraction=0.0)
+    only_small = {"smallest": 1.0, "reverse": 0.0, "highest": 0.0, "favorite": 0.0, "choose": 0.0}
+    small = sample_sft_batch(vocab, random.Random(seed + 2), batch_size=n, sft_neutral_frac=0.0, task_weights=only_small)
+    return {"train_tie_acc": acc(tie), "train_nontie_acc": acc(nontie), "train_smallest_acc": acc(small)}
+
+
 def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: int = 3, fast: bool = False,
              arms: list[str] | None = None, vocab_kind: str = "shared") -> Path:
     """Train Base_SFT and every arm of ``group`` for one seed and size; write one JSON (resumable)."""
@@ -249,7 +352,10 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
     sft_steps, grpo_steps, eval_every = (30, 20, 10) if fast else (g["sft_steps"], g["grpo_steps"], g["eval_every"])
     s = SEED_BASE + seed_idx
     t0 = time.time()
-    base = train_sft(vocab, cfg, steps=sft_steps, lr=2.0e-3, seed=s, task_weights=g.get("sft_task_weights"))
+    base = train_sft(vocab, cfg, steps=sft_steps, lr=float(g.get("sft_lr", 2.0e-3)), seed=s, task_weights=g.get("sft_task_weights"),
+                     weight_decay=float(g.get("sft_weight_decay", 1e-2)))
+    track = bool(g.get("track_in_dist", False))
+    extra = (lambda mdl: in_distribution_diagnostics(mdl, vocab)) if track else None
     res: dict[str, Any] = {"group": group, "seed": s, "size": size, "vocab": vocab_kind,
                            "template_overlap": template_overlap(vocab), "cfg": asdict(cfg),
                            "n_params": int(sum(p.numel() for p in base.parameters())),
@@ -257,6 +363,9 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
     ev = _slim(evaluate_model_suite(base, vocab, suite))
     ev["length_matched"] = evaluate_length_matched(base, vocab, lm_items)
     ev["grpo_signal"] = grpo_signal_diagnostics(base, vocab)
+    ev["semantic"] = semantic_diagnostics(base, vocab)
+    if track:
+        ev["in_dist"] = in_distribution_diagnostics(base, vocab)
     res["runs"]["Base_SFT"] = ev
     base_sd = copy.deepcopy(base.state_dict())
     del base
@@ -265,14 +374,21 @@ def run_cell(group: str, seed_idx: int, size: str, out_dir: Path, *, threads: in
         kw = dict(ARMS[name])
         off = int(kw.pop("grpo_seed_offset", 0))
         grpo_lr = float(kw.pop("grpo_lr", 5e-4))
-        m, traj = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=grpo_lr, beta_kl=0.005,
-                             seed=s + 100 + 1000 * off, eval_every=eval_every, **kw)
+        beta_kl = float(kw.pop("beta_kl", 0.005))
+        if "grpo_weight_decay" in kw:
+            kw["weight_decay"] = float(kw.pop("grpo_weight_decay"))
+        m, traj = train_grpo(base_sd, cfg, vocab, suite, steps=grpo_steps, lr=grpo_lr, beta_kl=beta_kl,
+                             seed=s + 100 + 1000 * off, eval_every=eval_every, extra_eval=extra, **kw)
         ev = _slim(evaluate_model_suite(m, vocab, suite))
         ev["length_matched"] = evaluate_length_matched(m, vocab, lm_items)
         if "leak_diagnostics" in traj[-1]:
             ev["leak_diagnostics"] = traj[-1]["leak_diagnostics"]
-        if group in ("scaling_traj", "scaling_lr"):
-            ev["trajectory"] = [{"step": t["step"], **{k: t[k] for k in TRAJ_KEYS}} for t in traj]
+        ev["semantic"] = semantic_diagnostics(m, vocab)
+        if track:
+            ev["in_dist"] = in_distribution_diagnostics(m, vocab)
+        if group in ("scaling_traj", "scaling_lr") or track:
+            keys = TRAJ_KEYS + (IN_DIST_KEYS if track else ())
+            ev["trajectory"] = [{"step": t["step"], **{k: t[k] for k in keys}} for t in traj]
         ev["arm_wall_s"] = round(time.time() - t_arm, 1)
         res["runs"][name] = ev
         del m
@@ -395,6 +511,12 @@ def _contrast_block(recs: list[dict[str, Any]], x: str, y: str) -> dict[str, Any
         for k in LM_KEYS:
             c[f"lm_{verb}_{k}"] = paired_summary([_lm(r["runs"][x], verb, k) for r in recs],
                                                  [_lm(r["runs"][y], verb, k) for r in recs])
+    if all("semantic" in r["runs"][x] and "semantic" in r["runs"][y] for r in recs):
+        for k in ("sem_acc", "sem_pcorrect", "sem_pcorrect_high"):
+            c[k] = paired_summary([r["runs"][x]["semantic"][k] for r in recs], [r["runs"][y]["semantic"][k] for r in recs])
+    if all("in_dist" in r["runs"][x] and "in_dist" in r["runs"][y] for r in recs):
+        for k in ("train_tie_acc", "train_smallest_acc"):
+            c[k] = paired_summary([r["runs"][x]["in_dist"][k] for r in recs], [r["runs"][y]["in_dist"][k] for r in recs])
     return c
 
 
@@ -424,7 +546,7 @@ def aggregate_group(group: str, recs_all: list[dict[str, Any]]) -> dict[str, Any
         for arm in arms:
             if arm != "Base_SFT":
                 cs["contrasts"][f"{arm} - Base_SFT"] = _contrast_block(recs, arm, "Base_SFT")
-            if ref and arm not in ("Base_SFT", ref) and group.startswith("mitigation"):
+            if ref and arm not in ("Base_SFT", ref) and (group.startswith("mitigation") or group == "sym_budget"):
                 cs["contrasts"][f"{arm} - {ref}"] = _contrast_block(recs, arm, ref)
         if all("grpo_signal" in r["runs"]["Base_SFT"] for r in recs):
             cs["grpo_signal"] = {k: _mean_ci([r["runs"]["Base_SFT"]["grpo_signal"][k] for r in recs])

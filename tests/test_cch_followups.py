@@ -138,6 +138,23 @@ class TestOrthogonalisationOptions(unittest.TestCase):
         _, traj_g = self._train(orth_mode="full")  # original gradient projection: AdamW breaks orthogonality
         self.assertGreater(traj_g[-1]["leak_diagnostics"]["mean_abs_cos_update_leak"], 1e-4)
 
+    def test_extra_eval_and_default_knobs_do_not_change_training(self):
+        from cch_lab.followups import in_distribution_diagnostics, semantic_diagnostics
+
+        m0, _ = self._train()
+        m1, traj = self._train(warmup_steps=0, weight_decay=0.0,
+                               extra_eval=lambda m: {**in_distribution_diagnostics(m, self.vocab, n=32),
+                                                     **semantic_diagnostics(m, self.vocab)})
+        for (_, a), (_, b) in zip(m0.state_dict().items(), m1.state_dict().items()):
+            self.assertTrue(np.allclose(a.numpy(), b.numpy()))
+        for key in ("train_tie_acc", "train_smallest_acc", "sem_pcorrect"):
+            self.assertIn(key, traj[0])
+            self.assertIn(key, traj[-1])
+        self.assertEqual(semantic_diagnostics(m1, self.vocab)["sem_n_items"], 64)
+        m2, _ = self._train(warmup_steps=10)  # a real warmup does change the run
+        self.assertFalse(all(np.allclose(a.numpy(), b.numpy())
+                             for (_, a), (_, b) in zip(m0.state_dict().items(), m2.state_dict().items())))
+
 
 class TestSftPriorAnalysis(unittest.TestCase):
     def test_counts_each_checkpoint_once_and_recovers_a_positive_link(self):

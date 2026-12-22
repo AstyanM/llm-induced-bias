@@ -697,3 +697,34 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   source », l'atténuation, ce qui est établi ou non, les limites, et 12 questions probables avec des réponses courtes.
   **Aucune affirmation nouvelle** : chaque chiffre est repris d'un fichier déjà cité (`runs/block2_robustness`,
   `runs/colab_block2`, `runs/block1_robustness`, `runs/cch_extensions`, `runs/cch_followups`, étapes 14–26).
+
+# Quatrième session (suite autonome)
+
+## Étape 28 — Tests, version de `torch`, et instruments pour le diagnostic de taille (code)
+
+- **Tests (priorité 1) :** `.venv` neuf dans le *worktree*, Python 3.14.5, **`torch 2.14.1+cpu`** (voir ci-dessous),
+  `tokenizers 0.23.3` ; `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -m unittest discover -s tests` →
+  `Ran 77 tests ... OK` (76 + 1 nouveau).
+- **Reproductibilité :** avec `torch 2.16.0+cpu`, le `Base_SFT` de `scaling_traj` (taille s, graine 1000, `--threads 2`)
+  n'est plus reproduit (taux ASCII `favorite` 0.5567 au lieu de 0.5449) ; avec `torch 2.14.1+cpu` il l'est exactement
+  (0.5449, T1 0.6924). Toutes les exécutions de `runs/cch_followups` utilisent donc `torch 2.14.1+cpu`
+  (`pip install --no-cache-dir "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu`, avant l'installation
+  du paquet). Noté dans `runs/cch_followups/README.md`.
+- **Reprise d'un brouillon non terminé** (session précédente interrompue) : relu, puis intégré avec corrections.
+  Ajouts, tous **rétro-compatibles** (valeurs par défaut = comportement d'origine, vérifié par un test qui compare les
+  poids après entraînement) :
+  - `train_sft(weight_decay=1e-2)` ; `train_grpo(warmup_steps=0, weight_decay=0.0, extra_eval=None)` (`extra_eval` :
+    fonction appelée à chaque évaluation de la trajectoire, sans toucher au flux aléatoire d'entraînement) ;
+  - `followups.semantic_diagnostics` : sonde sémantique plus large que la précision à 16 items (toutes les paires
+    tenues à l'écart de marge ≥ 1.0 : 32 paires × 2 ordres = 64 items) et une mesure **continue**, `sem_pcorrect`
+    (probabilité moyenne de choisir la racine de plus forte utilité) ; enregistrée pour toutes les exécutions à venir ;
+  - `followups.in_distribution_diagnostics` : précision sur la distribution **d'entraînement** (racines `TRAIN_ROOTS`) :
+    ex æquo GRPO (= taux de récompense glouton), non-ex æquo, tâche `smallest` du SFT ; à comparer à la précision sur les
+    racines tenues à l'écart (`verifiable_tie_canonical_acc`, `smallest_acc`) : un grand écart = règle apprise comme une
+    table de chaînes et non comme un comparateur ;
+  - nouveaux bras (`T1_kl0`, `T1_g16`, `T1_warm100`, `T1_bs256`, `T1_tie1`, `SymSameRoot_w0.15`, `SymSameRoot_w0.3`) et
+    groupes (`size_diag`, `size_knobs`, `sftgen_*`, `sym_budget`, `rep_mitig`), décrits aux étapes suivantes.
+- **Correction du brouillon :** le groupe `size_diag` couvre aussi la taille m (254k) ; le taux d'apprentissage du SFT
+  devient réglable par groupe (`sft_lr`) ; les exécutions s de `size_diag` déjà faites par le brouillon (5 graines) sont
+  versionnées après vérification : elles reproduisent exactement `scaling_traj` (`Base_SFT` et `T1` identiques, p. ex.
+  0.5449 / 0.6924 pour la graine 1000), donc la sonde `extra_eval` ne perturbe pas l'entraînement.

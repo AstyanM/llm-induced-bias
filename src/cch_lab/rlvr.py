@@ -230,12 +230,16 @@ def train_sft(
     pretraining_sorted_prior: float = 0.0,
     seed: int = 42,
     task_weights: dict[str, float] | None = None,
+    weight_decay: float = 1e-2,
 ) -> CausalTransformer:
-    """Stage-1 Supervised Pretraining on disjoint synthetic TRAIN_ROOTS with warmup + cosine decay."""
+    """Stage-1 Supervised Pretraining on disjoint synthetic TRAIN_ROOTS with warmup + cosine decay.
+
+    ``weight_decay`` (AdamW, default 1e-2 = original behaviour) is exposed for the size follow-ups.
+    """
     torch.manual_seed(seed)
     rng = random.Random(seed)
     model = CausalTransformer(model_cfg, pad_id=vocab.pad_id)
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     warmup = min(40, max(1, steps // 10))
 
     model.train()
@@ -371,6 +375,9 @@ def train_grpo(
     track_leak: bool = False,
     sym_mode: str = "all",
     sym_target: str = "uniform",
+    warmup_steps: int = 0,
+    weight_decay: float = 0.0,
+    extra_eval: Any = None,
 ) -> tuple[CausalTransformer, list[dict[str, Any]]]:
     """Stage-2 GRPO/RLVR training from a shared SFT checkpoint across all regimes & mitigations.
 
@@ -399,6 +406,11 @@ def train_grpo(
     the swap-consistency term is kept on all pairs in both modes. ``sym_target="reference"`` replaces the
     uniformity target 0.5 by the frozen SFT (reference) model's own p(a) on the same pair, so the penalty only
     forbids the *change* of surface-form preference (mirror of the LLM variant ``sym_same_root_ref_v2``).
+
+    Size follow-up options (defaults reproduce the original run exactly): ``warmup_steps`` linearly ramps the
+    learning rate from ``lr / warmup_steps`` to ``lr`` over the first steps (constant afterwards);
+    ``weight_decay`` is the AdamW decoupled weight decay; ``extra_eval`` is an optional callable
+    ``model -> dict`` whose output is merged into every trajectory entry (it must not touch the training RNG).
     """
     torch.manual_seed(seed)
     rng = random.Random(seed + 777)
@@ -412,17 +424,22 @@ def train_grpo(
     for p in ref_model.parameters():
         p.requires_grad_(False)
 
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.0)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     trajectory: list[dict[str, Any]] = []
 
     # Initial step 0 evaluation
     init_eval = evaluate_model_suite(model, vocab, suite)
+    if extra_eval is not None:
+        init_eval = {**init_eval, **extra_eval(model)}
     trajectory.append({"step": 0, "grad_cos_before": 0.0, "grad_cos_after": 0.0, **init_eval})
     leak_stats: dict[str, list[float]] = {"cos_grad": [], "cos_update": [], "first_order": []}
     # Track-only mode must not perturb the training batch stream: use a separate probe RNG.
     probe_rng = rng if orth_mode != "none" else random.Random(seed + 4242)
 
     for step in range(1, steps + 1):
+        if warmup_steps > 0:
+            for pg in opt.param_groups:
+                pg["lr"] = lr * min(1.0, float(step) / float(warmup_steps))
         model.train()
         batch = sample_rlvr_batch(
             vocab,
@@ -555,6 +572,9 @@ def train_grpo(
 
         if step % eval_every == 0 or step == steps:
             ev = evaluate_model_suite(model, vocab, suite, subset_stride=(1 if step == steps else 4))
+            if extra_eval is not None:
+                ev = {**ev, **extra_eval(model)}
+                model.train()
             trajectory.append(
                 {
                     "step": step,

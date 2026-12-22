@@ -48,6 +48,11 @@ réductions flottantes change le SFT, et l'entraînement amplifie ces écarts. A
 donnent exactement les mêmes nombres (vérifié : `Base_SFT` et `T1` identiques entre les groupes `mitigation` et
 `mitigation_noise`, tous deux à `--threads 2`). Le groupe `mitigation2` a été lancé à `--threads 1` : il a donc son
 propre SFT et ne se compare qu'à son propre `T1_Canonical`.
+Les nombres dépendent **aussi de la version de `torch`** : avec `torch 2.16.0+cpu`, le `Base_SFT` de
+`scaling_traj` (taille s, graine 1000, `--threads 2`) n'est plus reproduit (taux ASCII `favorite` 0.5567 au lieu de
+0.5449) ; avec `torch 2.14.1+cpu` (version de la 2e session), il l'est exactement (0.5449, et T1 0.6924 identique).
+Toutes les exécutions de ce dossier utilisent `torch 2.14.1+cpu` :
+`pip install --no-cache-dir "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu`.
 
 ## Résultats
 
