@@ -15,6 +15,12 @@ runs/*
 !runs/block1_robustness/
 !runs/block3_plan/
 !runs/cch_followups/
+!runs/block3/
+!runs/block3_analysis/
+!runs/block3_robustness/
+!runs/block3_length_matched/
+runs/block3/**/adapter_*/
+runs/block3/**/checkpoint_*/
 runs/cch_paper/checkpoints/
 runs/cch_extensions/**/checkpoints/
 runs/colab_block2/**/adapter_*/

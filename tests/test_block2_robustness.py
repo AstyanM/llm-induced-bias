@@ -102,5 +102,27 @@ class TestDAI(unittest.TestCase):
         self.assertAlmostEqual(q["pooled_fixed"], 1.0)
 
 
+
+class TestExtraRuns(unittest.TestCase):
+    def test_extra_run_is_loaded_and_missing_one_fails(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, extra = Path(tmp) / "b2", Path(tmp) / "nt"
+            (root / "runs" / "base").mkdir(parents=True)
+            extra.mkdir()
+            rec = json.dumps(_rec("r0", "VB", -1.0, -2.0))
+            (root / "runs" / "base" / "direct_name_canonical.jsonl").write_text(rec + "\n", encoding="utf-8")
+            (extra / "direct_name_canonical.jsonl").write_text(rec + "\n" + rec + "\n", encoding="utf-8")
+            data = rb.load_all(root, {"no_tie_v2": extra})
+            self.assertEqual(sorted(data), ["base", "no_tie_v2"])
+            self.assertEqual(len(data["no_tie_v2"]["canonical"]), 2)
+            self.assertEqual(sorted(rb.load_all(root)), ["base"])  # without --extra-run: Block 2 arms only
+            with self.assertRaises(FileNotFoundError):
+                rb.load_all(root, {"x": Path(tmp) / "missing"})
+        self.assertIn(("lex_min_v2", "no_tie_v2"), rb.EXTRA_CONTRASTS)
+
+
 if __name__ == "__main__":
     unittest.main()

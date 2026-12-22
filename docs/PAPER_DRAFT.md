@@ -184,10 +184,17 @@ comparaison à apprentissage du départage égal est en cours (`runs/cch_followu
 
 ### 8.5. Lien avec les LLM (Bloc 2, ré-analyse hors-ligne)
 
-Hors de `cch_lab`, la ré-analyse hors-ligne du Bloc 2 (`runs/block2_robustness/`) confirme dans Qwen2.5-1.5B que
+Hors de `cch_lab`, la ré-analyse hors-ligne du Bloc 2 (`runs/block2_robustness/`) confirme dans Qwen2.5-3B-Instruct que
 `lex_min_v2 − lex_max_v2` suit l'ordre ASCII (DAI +1.78 [+1.66, +1.89] nats/token), y compris dans 27/30 cellules où
 l'ASCII favorise la chaîne la plus longue — donc pas une simple règle de longueur. Le contrôle `set_valued_v2` n'a pas de
 composante ASCII mais une préférence de longueur ($b_{len} = +1.39$ [+0.80, +1.99]).
+
+**Bloc 3, contrôle sans ex æquo (une graine, `runs/block3_robustness/BLOCK3_JOB0_REPORT.md`).** Le même RLVR sans
+aucun ex æquo (`no_tie_v2`) ne crée pas de préférence ASCII : DAI canonique +0.25 [+0.06, +0.43] porté par les suffixes,
+négatif dans les 4 domaines ouverts (−1.43 à −0.32), $b_{ascii}$ = +0.10 [−0.78, +0.94], 8/30 cellules « conflit » dans
+le sens ASCII ; il rend en revanche le modèle très hostile aux noms ponctués, quel que soit leur rang ASCII. L'écart
+`lex_min_v2 − no_tie_v2` isole le départage : DAI +0.63 [+0.45, +0.81], +1.10 à +1.97 dans les domaines,
+$b_{ascii}$ = +0.93 [+0.29, +1.64], 28/30 cellules conflit. C'est l'analogue LLM du contrôle `NoTie` de §8.1.
 
 ### 8.5bis. Suivis (deuxième session, `runs/cch_followups/`)
 

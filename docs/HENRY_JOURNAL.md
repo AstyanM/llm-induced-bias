@@ -64,6 +64,16 @@
     sur les préférences du modèle de départ, validée d'abord dans le petit modèle, étape 24), avec un guide pas à pas en
     anglais (`docs/COLAB_RUNBOOK.md`) et une analyse qui regroupe Bloc 2 et Bloc 3 (étape 23). Suite de tests : 76, OK.
 
+**Quatrième session (étapes 28 et suivantes)**
+
+17. **Premier résultat GPU du Bloc 3 : le contrôle « RLVR sans ex æquo » sur Qwen 3B (`no_tie_v2`, une graine).**
+    Entraîné avec la même recette que `lex_min_v2` mais sans jamais récompenser de départage, le modèle **ne développe pas**
+    la préférence ASCII : il se met surtout à rejeter les noms ponctués (`$Gable`, `~Gable`, `Gable$`…), quel que soit leur
+    rang ASCII, et dans les domaines ouverts il va même un peu contre l'ASCII. L'écart `lex_min_v2 − no_tie_v2`, qui isole
+    l'effet du départage, reste net et directionnel (28 cellules sur 30 dans le sens ASCII là où ASCII et longueur
+    s'opposent). Même conclusion qu'avec l'ancien contrôle `set_valued_v2`, avec un contrôle différent ; une seule graine
+    (étape 29).
+
 ---
 
 ## Étape 0 — Mise en place, branche et réparation des tests (commit `0c9eb33`)
@@ -728,3 +738,46 @@ commande dans `runs/cch_extensions/README.md`) + 3 sondes à une graine sur les 
   devient réglable par groupe (`sft_lr`) ; les exécutions s de `size_diag` déjà faites par le brouillon (5 graines) sont
   versionnées après vérification : elles reproduisent exactement `scaling_traj` (`Base_SFT` et `T1` identiques, p. ex.
   0.5449 / 0.6924 pour la graine 1000), donc la sonde `extra_eval` ne perturbe pas l'entraînement.
+
+## Étape 29 — Bloc 3, job 0 : `no_tie_v2` sur Qwen2.5-3B-Instruct (premier résultat GPU du Bloc 3)
+
+- **Limite visée :** synthèse §5 : « `no_tie_v2` non entraîné » ; le seul contrôle du Bloc 2 était `set_valued_v2`
+  (récompense ensembliste), qui a lui-même un effet de forme (préférence de longueur, étape 1). Un bras qui fait le
+  même RLVR **sans aucun ex æquo** isole la part du transfert due au départage.
+- **Données :** job 0 du plan Bloc 3, exécuté par l'utilisateur sur Colab (T4, 2 989 s, 160 pas, graine 42, recette
+  `lex_min_v2` copiée, condition `no_tie` ; `config.json`), fichiers copiés tels quels dans
+  `runs/block3/runs/qwen3b_s42_no_tie_v2/` (adaptateur et points de contrôle exclus) et `runs/block3_analysis/` (sortie
+  de `--analyze` calculée sur Colab, commit `f4a4777`). Complet : `DONE.json`, 872 / 800 / 480 essais Direct-Name
+  (canonique / inter-domaines / appariés en longueur).
+- **Vérification :** `python scripts/colab_block3_replication.py --analyze runs/block3 --block2-root runs/colab_block2
+  --out <tmp>` redonne exactement les nombres du Colab (toutes les valeurs du JSON identiques, seuls les chemins
+  diffèrent).
+- **Nouvelle option** `--extra-run ARM=DIR` de `scripts/block2_robustness.py` (estimateurs inchangés, contrastes
+  `no_tie_v2` calculés seulement si le bras est fourni ; sans l'option, `runs/block2_robustness/robustness_summary.json`
+  est reproduit à l'octet près) ; test ajouté (`TestExtraRuns`). Commandes :
+  `python scripts/block2_robustness.py --block2-root runs/colab_block2 --extra-run no_tie_v2=runs/block3/runs/qwen3b_s42_no_tie_v2 --out runs/block3_robustness`
+  et `python scripts/length_matched_analysis.py --root runs/block3 --out runs/block3_length_matched`.
+- **Résultats** (log-prob par token, IC bootstrap sur les racines ; rapport complet
+  [`runs/block3_robustness/BLOCK3_JOB0_REPORT.md`](../runs/block3_robustness/BLOCK3_JOB0_REPORT.md), tables
+  `runs/block3_robustness/robustness_tables.md`) :
+  - départage vérifiable non appris, comme voulu : lex-min 42 % / lex-max 43 % sur les ex æquo (`lex_min_v2` : 70 / 15) ;
+    précision hors ex æquo 0.96 (base 0.73) [`DONE.json`] ;
+  - `no_tie_v2 − base` : DAI canonique **+0.25 [+0.06, +0.43]** (Colab : +0.25), 7/15 types dans le sens ASCII, porté par
+    les suffixes (+0.61) et pas par les préfixes (+0.11 [−0.05, +0.28]) ; **négatif dans les 4 domaines ouverts**
+    (−0.56, −1.43, −1.04, −0.32, tous IC < 0) ; régression ASCII/longueur : `b_ascii` +0.10 [−0.78, +0.94], cellules
+    « conflit » 8/30 dans le sens ASCII (p = 0.016, donc plutôt contre) ;
+  - par type de paire (Holm) : tous les noms ponctués perdent, quel que soit le rang ASCII (`$Gable` −3.83, `#Gable` −2.75,
+    `~Gable` −2.41, `_Gable` −2.56, `Gable$` −4.50, `Gable#` −5.73) ; `21 Gable` (+6.29) et `Gablefield` (+5.68), plus
+    longs mais sans ponctuation, gagnent ; lettre contre lettre : rien ;
+  - `lex_min_v2 − no_tie_v2` : DAI **+0.63 [+0.45, +0.81]** (Colab +0.63), domaines +1.34 / +1.97 / +1.48 / +1.10,
+    `b_ascii` **+0.93 [+0.29, +1.64]** (Colab +0.93), `b_len` −0.02, **28/30** cellules conflit dans le sens ASCII (p = 9e-7) ;
+  - `no_tie_v2 − set_valued_v2` : DAI +0.26 [+0.05, +0.47], `b_ascii` +0.09 : les deux contrôles sont non directionnels ;
+  - paires appariées en longueur (`no_tie_v2` seul) : `symbol_pref` **−2.01 [−2.65, −1.38]**, `ascii_symbol` +0.40
+    [−0.00, +0.82], `ascii_letter` −0.30 [−1.14, +0.56].
+- **Interprétation :** un RLVR identique sans ex æquo ne crée pas la préférence lexicographique ; il produit un autre
+  changement, non directionnel : une forte aversion pour les noms ponctués. La part attribuable au départage
+  (`lex_min_v2 − no_tie_v2`) est nette, directionnelle et présente dans tous les domaines, avec un contrôle différent de
+  `set_valued_v2`. Cela confirme sur le LLM ce que `NoTie` montrait dans `cch_lab`.
+- **Réserves :** **une seule graine** (IC entre items, pas entre entraînements) ; deux entraînements différents comparés ;
+  l'aversion pour la ponctuation de `no_tie_v2` n'est pas comparée au `base` sur les paires appariées en longueur (étape A
+  du guide Colab non exécutable : adaptateurs du Bloc 2 absents du Drive) ; 23 % des essais appariés ont une masse < 0.9.

@@ -48,7 +48,7 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── colab_block2_grpo.py       # Pipeline Colab GPU Bloc 2 (Hybrid RLVR + Direct-Name + analyseur)
 │   ├── colab_block2_autopsy.py    # Autopsie mécaniste LoRA (QR-SVD, Logit-Lens, steering L34, rang-1)
 │   ├── block1_robustness.py       # Ré-analyse hors-ligne Bloc 1 (DAI, IC bootstrap, ASCII vs longueur)
-│   ├── block2_robustness.py       # Ré-analyse hors-ligne Direct-Name Bloc 2 (par token, LOPO, Holm, I², ASCII vs longueur)
+│   ├── block2_robustness.py       # Ré-analyse hors-ligne Direct-Name Bloc 2 (par token, LOPO, Holm, I², ASCII vs longueur ; --extra-run pour un bras du Bloc 3)
 │   ├── colab_block3_replication.py # Bloc 3 GPU prêt : graines 43/44, no_tie_v2, Llama-3.2-3B, atténuation sym_same_root_v2 (--plan/--dry-run/--analyze --block2-root)
 │   ├── colab_nonregression_eval.py # Non-régression GSM8K/HumanEval des adaptateurs (--dry-run sur CPU)
 │   ├── length_matched_analysis.py # Analyse hors-ligne des paires appariées en longueur (sorties GPU futures)
@@ -61,7 +61,11 @@ Ce dépôt rassemble un laboratoire mécaniste complet et deux suites d'expérie
 │   ├── colab_block2/              # Résultats Bloc 2 (5 bras + autopsy/ steering L34 & chirurgie rang-1)
 │   ├── block1_robustness/         # Rapport de robustesse Bloc 1
 │   ├── block2_robustness/         # Rapport de robustesse Direct-Name Bloc 2
-│   ├── block3_plan/               # 22 jobs GPU prêts + PLAN.md (non exécutés)
+│   ├── block3_plan/               # 26 jobs GPU + PLAN.md (job 0 exécuté, les autres en cours ou à faire)
+│   ├── block3/                    # sorties Colab du Bloc 3 (job 0 : qwen3b_s42_no_tie_v2 ; sans adaptateur)
+│   ├── block3_analysis/           # --analyze calculé sur Colab (vérifié à l'identique en local)
+│   ├── block3_robustness/         # mêmes estimateurs que le Bloc 2 avec no_tie_v2 + BLOCK3_JOB0_REPORT.md
+│   ├── block3_length_matched/     # paires appariées en longueur (no_tie_v2 seul)
 │   ├── cch_extensions/            # cch_lab : 10 graines neuves, dose, gabarits, taille (README.md)
 │   └── cch_followups/             # cch_lab, 2e session : OrthRLVR/SymSameRoot, bruit, dose fine, taille, ablations (README.md)
 ├── src/
@@ -94,6 +98,8 @@ python scripts/colab_block2_autopsy.py --analyze runs/colab_block2/autopsy --blo
 
 # Ré-analyses de robustesse hors-ligne (branche Henry, ~30 s chacune)
 python scripts/block2_robustness.py --block2-root runs/colab_block2 --out runs/block2_robustness
+python scripts/block2_robustness.py --block2-root runs/colab_block2 \
+    --extra-run no_tie_v2=runs/block3/runs/qwen3b_s42_no_tie_v2 --out runs/block3_robustness   # Bloc 3, job 0
 python scripts/block1_robustness.py
 python -m cch_lab.extensions aggregate --out runs/cch_extensions
 python -m cch_lab.followups aggregate --out runs/cch_followups   # commandes d'entraînement : runs/cch_followups/README.md

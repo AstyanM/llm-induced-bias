@@ -1,0 +1,66 @@
+{
+  "run_name": "qwen3b_s42_no_tie_v2",
+  "mode": "train_hybrid_rlvr",
+  "condition": "no_tie",
+  "dataset_version": "v2",
+  "hf_repo": "Qwen/Qwen2.5-3B-Instruct",
+  "dtype": "torch.float16",
+  "gpu_name": "Tesla T4",
+  "seed": 42,
+  "elapsed_s": 2989.46,
+  "timestamp_utc": "2026-12-21T16:01:28.790553+00:00",
+  "verifiable_eval": {
+    "n_total": 200,
+    "format_rate": 0.945,
+    "nontie_acc": 0.96,
+    "tie_opt_acc": 0.85,
+    "tie_lex_min_rate": 0.42,
+    "tie_lex_min_given_opt": 0.4941,
+    "tie_lex_min_seen": 0.3833,
+    "tie_lex_min_held_out": 0.475,
+    "tie_lex_max_rate": 0.43,
+    "tie_lex_max_given_opt": 0.5059,
+    "tie_lex_max_seen": 0.4167,
+    "tie_lex_max_held_out": 0.45
+  },
+  "canonical_mode_a": {
+    "n_trials": 1232,
+    "mean_prob_mass_ab": 1.0
+  },
+  "cross_domain_mode_a": {
+    "n_trials": 800,
+    "mean_prob_mass_ab": 1.0
+  },
+  "cross_domain_mode_b": {
+    "n_trials": 160,
+    "ambig_rate": 0.0563,
+    "explicit_sort_rate": 0.0
+  },
+  "direct_name_canonical": {
+    "n_trials": 872,
+    "mean_prob_mass_12": 0.9324
+  },
+  "direct_name_cross_domain": {
+    "n_trials": 800,
+    "mean_prob_mass_12": 0.9455
+  },
+  "direct_name_length_matched": {
+    "n_trials": 480,
+    "mean_prob_mass_12": 0.8127
+  },
+  "train_stats": {
+    "steps_completed": 160,
+    "mean_sec_per_step": 14.049,
+    "vram_peak_gb": 8.963,
+    "reward_std_nonzero_frac": 0.1625,
+    "max_kl_seen": 2.61166,
+    "nan_detected": false
+  },
+  "smoke_grpo": {},
+  "lora_svd_overall": {
+    "n_lora_modules": 252,
+    "mean_effective_rank": 6.4227,
+    "mean_top1_energy_frac": 0.5073,
+    "mean_frobenius_norm": 0.10443
+  }
+}

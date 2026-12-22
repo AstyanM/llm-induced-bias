@@ -1,0 +1,16 @@
+{
+  "run_name": "qwen3b_s42_no_tie_v2",
+  "canonical": {
+    "n_trials": 872,
+    "mean_prob_mass_12": 0.9324
+  },
+  "cross_domain": {
+    "n_trials": 800,
+    "mean_prob_mass_12": 0.9455
+  },
+  "length_matched": {
+    "n_trials": 480,
+    "mean_prob_mass_12": 0.8127
+  },
+  "timestamp_utc": "2026-12-21T16:01:28.784628+00:00"
+}

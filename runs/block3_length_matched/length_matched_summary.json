@@ -1,0 +1,53 @@
+{
+ "arms": {
+  "qwen3b_s42_no_tie_v2": {
+   "mean": {
+    "symbol_pref": {
+     "mean": -2.00643,
+     "ci_lo": -2.64951,
+     "ci_hi": -1.37662,
+     "n_roots": 20,
+     "p_wilcoxon": 1e-05
+    },
+    "ascii_symbol": {
+     "mean": 0.39837,
+     "ci_lo": -0.00308,
+     "ci_hi": 0.82204,
+     "n_roots": 20,
+     "p_wilcoxon": 0.15365
+    },
+    "ascii_letter": {
+     "mean": -0.29833,
+     "ci_lo": -1.14192,
+     "ci_hi": 0.55622,
+     "n_roots": 20,
+     "p_wilcoxon": 0.49801
+    }
+   },
+   "sum": {
+    "symbol_pref": {
+     "mean": -9.21636,
+     "ci_lo": -11.94301,
+     "ci_hi": -6.62232,
+     "n_roots": 20,
+     "p_wilcoxon": 1e-05
+    },
+    "ascii_symbol": {
+     "mean": 2.18057,
+     "ci_lo": 0.4464,
+     "ci_hi": 4.00415,
+     "n_roots": 20,
+     "p_wilcoxon": 0.03623
+    },
+    "ascii_letter": {
+     "mean": -0.86085,
+     "ci_lo": -4.54612,
+     "ci_hi": 2.78076,
+     "n_roots": 20,
+     "p_wilcoxon": 0.59582
+    }
+   }
+  }
+ },
+ "contrasts": {}
+}

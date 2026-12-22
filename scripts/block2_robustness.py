@@ -29,6 +29,9 @@ For every arm (and every autopsy steering/surgery condition) and every pair type
 Usage::
 
     python scripts/block2_robustness.py --block2-root runs/colab_block2 --out runs/block2_robustness
+    # Block 3: add a Colab arm from another folder (extra contrasts are computed only when the arm is present)
+    python scripts/block2_robustness.py --block2-root runs/colab_block2 \
+        --extra-run no_tie_v2=runs/block3/runs/qwen3b_s42_no_tie_v2 --out runs/block3_robustness
 """
 
 from __future__ import annotations
@@ -62,6 +65,14 @@ CONTRASTS = (
     ("lex_min_v2", "base"),
     ("lex_max_v2", "base"),
     ("lex_min", "base"),
+)
+# Block 3 arms (e.g. ``no_tie_v2``, loaded with ``--extra-run``): only used when the arm is present, so the
+# Block 2 output is unchanged without ``--extra-run``.
+EXTRA_CONTRASTS = (
+    ("no_tie_v2", "base"),
+    ("lex_min_v2", "no_tie_v2"),
+    ("lex_max_v2", "no_tie_v2"),
+    ("no_tie_v2", "set_valued_v2"),
 )
 AUTOPSY_CONTRASTS = (
     ("base_steer_pos", "base_steer_neg"),
@@ -213,7 +224,8 @@ def _read_jsonl(p: Path) -> list[dict[str, Any]]:
     return [json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
 
 
-def load_all(block2_root: Path) -> dict[str, dict[str, list[dict[str, Any]]]]:
+def load_all(block2_root: Path, extra_runs: dict[str, Path] | None = None) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """Load the Block 2 arms and autopsy conditions, plus ``extra_runs`` ({arm name: run directory})."""
     data: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for arm in ARMS:
         d = block2_root / "runs" / arm
@@ -223,6 +235,11 @@ def load_all(block2_root: Path) -> dict[str, dict[str, list[dict[str, Any]]]]:
         d = block2_root / "autopsy" / "full_evals" / c
         data[c] = {"canonical": _read_jsonl(d / "direct_name_canonical.jsonl"),
                    "cross": _read_jsonl(d / "direct_name_cross_domain.jsonl")}
+    for arm, d in (extra_runs or {}).items():
+        data[arm] = {"canonical": _read_jsonl(d / "direct_name_canonical.jsonl"),
+                     "cross": _read_jsonl(d / "direct_name_cross_domain.jsonl")}
+        if not data[arm]["canonical"]:
+            raise FileNotFoundError(f"no direct_name_canonical.jsonl under {d}")
     return {k: v for k, v in data.items() if v["canonical"]}
 
 
@@ -380,8 +397,8 @@ def ascii_vs_length(cx: dict, cy: dict, metric: str, n_boot: int = N_BOOT, seed:
     }
 
 
-def run(block2_root: Path, out_dir: Path) -> dict[str, Any]:
-    data = load_all(block2_root)
+def run(block2_root: Path, out_dir: Path, extra_runs: dict[str, Path] | None = None) -> dict[str, Any]:
+    data = load_all(block2_root, extra_runs)
     res: dict[str, Any] = {"arms": sorted(data), "low_mass_threshold": LOW_MASS, "n_boot": N_BOOT}
 
     cells = {a: {**cells_of(d["canonical"], "canonical"), **cells_of(d["cross"], "cross")} for a, d in data.items()}
@@ -402,7 +419,7 @@ def run(block2_root: Path, out_dir: Path) -> dict[str, Any]:
     res["absolute_canonical"] = absolute
 
     # 2. Contrasts (per pair type), both metrics, canonical + cross-domain
-    all_contrasts = [c for c in CONTRASTS + AUTOPSY_CONTRASTS if c[0] in data and c[1] in data]
+    all_contrasts = [c for c in CONTRASTS + EXTRA_CONTRASTS + AUTOPSY_CONTRASTS if c[0] in data and c[1] in data]
     res["contrasts"] = {}
     res["dai"] = {}
     res["dai_highmass"] = {}
@@ -523,7 +540,8 @@ def render_tables(res: dict[str, Any]) -> str:
     L.append("## Per-pair-type contrasts, canonical (Delta, 95% bootstrap CI, Holm-corrected Wilcoxon p), summed vs per-token")
     L.append("")
     for name in ("lex_min_v2 - lex_max_v2", "set_valued_v2 - base", "lex_min_v2 - set_valued_v2", "lex_max_v2 - set_valued_v2",
-                 "base_steer_pos - base_steer_neg", "base_rank1_pos - base_rank1_neg"):
+                 "base_steer_pos - base_steer_neg", "base_rank1_pos - base_rank1_neg", "no_tie_v2 - base",
+                 "lex_min_v2 - no_tie_v2", "no_tie_v2 - set_valued_v2"):
         if name not in res["contrasts"]:
             continue
         L.append(f"### `{name}`")
@@ -553,9 +571,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--block2-root", default="runs/colab_block2")
     ap.add_argument("--out", default="runs/block2_robustness")
+    ap.add_argument("--extra-run", action="append", default=[], metavar="ARM=DIR",
+                    help="extra arm from another root, e.g. no_tie_v2=runs/block3/runs/qwen3b_s42_no_tie_v2 (repeatable)")
     args = ap.parse_args()
-    res = run(Path(args.block2_root), Path(args.out))
-    for name in ("lex_min_v2 - lex_max_v2", "set_valued_v2 - base"):
+    extra = dict(e.split("=", 1) for e in args.extra_run)
+    res = run(Path(args.block2_root), Path(args.out), {k: Path(v) for k, v in extra.items()})
+    for name in ("lex_min_v2 - lex_max_v2", "set_valued_v2 - base", "no_tie_v2 - base", "lex_min_v2 - no_tie_v2"):
         d = res["dai"].get(name, {}).get("canonical")
         if d:
             print(name, "DAI sum", _fmt_dai(d["sum_raw"]), "| DAI mean", _fmt_dai(d["mean_raw"]))

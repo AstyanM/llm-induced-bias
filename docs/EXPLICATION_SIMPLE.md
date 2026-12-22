@@ -88,6 +88,7 @@ Le projet n'a utilisé **aucun appel payant à une API** (coût 0 €) : uniquem
 | Le modèle ne le dit pas | mention d'un tri dans le raisonnement écrit : 0.000 pour tous les modèles entraînés | le biais est silencieux : la chaîne de pensée ne le révèle pas | `SYNTHESE` §4.6 |
 | Une seule direction interne porte une grande partie du biais | ajouter ou retirer un seul vecteur de 2 048 nombres (couche 34) active ou bloque 60–85 % du biais sur le premier caractère ; un vecteur aléatoire de même taille ne fait rien | le biais est un mécanisme localisé, qu'on peut « éteindre » | `runs/colab_block2/autopsy/autopsy_report.md` ; `SYNTHESE` §4.7 |
 | Sans règle directionnelle, pas d'effet ASCII | `set_valued_v2 − base` : indice ASCII −0.01 [−0.05, +0.04] | c'est la **direction** de la règle de départage qui crée la direction du biais | `runs/block2_robustness/robustness_tables.md` |
+| Même entraînement **sans aucun ex æquo** (Bloc 3, une graine) : pas de préférence ASCII | `no_tie_v2 − base` : +0.25 en contexte canonique mais négatif dans les 4 domaines ouverts, et contre l'ASCII là où ASCII et longueur s'opposent (8/30) ; le modèle rejette surtout les noms ponctués (`$Gable` −3.8, `~Gable` −2.4) | ce n'est pas « faire du RL » qui crée le biais ASCII, c'est récompenser le départage ; l'écart `lex_min_v2 − no_tie_v2` reste net : +0.63 [+0.45, +0.81], 28/30 dans le sens ASCII | `runs/block3_robustness/BLOCK3_JOB0_REPORT.md` |
 
 ### Sur les modèles ouverts non modifiés (Bloc 1)
 
@@ -141,8 +142,8 @@ Le projet n'a utilisé **aucun appel payant à une API** (coût 0 €) : uniquem
 ## 7. Limites (à dire soi-même avant qu'on les pose)
 
 1. **Une seule graine et un seul modèle pour l'expérience causale sur LLM** (Qwen 3B, 160 pas d'entraînement). Les
-   réplications (autres graines, Llama 3B, contrôle « sans ex æquo ») sont préparées ; la première tourne sur Colab
-   [`runs/block3_plan/PLAN.md`].
+   réplications sont préparées ; la première est faite (contrôle « sans ex æquo », `no_tie_v2`, une graine aussi), les
+   autres (graines 43/44, Llama 3B, atténuation) tournent ou tourneront sur Colab [`runs/block3_plan/PLAN.md`].
 2. **Pas de mesure de non-régression** (est-ce que le modèle reste aussi bon en maths et en code ?) : scripts prêts
    (GSM8K, HumanEval), pas exécutés.
 3. **Le laboratoire est un jouet** : des modèles minuscules, un langage artificiel, un vocabulaire caractère par caractère.

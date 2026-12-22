@@ -1,0 +1,506 @@
+{
+ "per_seed": {
+  "qwen3b": {
+   "lex_min_v2 - lex_max_v2": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": 1.6008,
+       "dai_sum": 6.52331,
+       "agree": 9,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": 1.77667,
+       "dai_sum": 7.17324,
+       "agree": 12,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": 2.25804,
+       "dai_sum": 8.39117,
+       "agree": 8,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": 1.95515,
+       "dai_sum": 7.67893,
+       "agree": 10,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": 1.70073,
+       "dai_sum": 6.81117,
+       "agree": 9,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      2.00234,
+      1.34633,
+      2.6802
+     ],
+     "b_len": [
+      -0.6418,
+      -1.60017,
+      0.23571
+     ],
+     "conflict": 1.75513
+    }
+   },
+   "lex_min_v2 - set_valued_v2": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": 0.61927,
+       "dai_sum": 2.30461,
+       "agree": 7,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": 0.88235,
+       "dai_sum": 3.6537,
+       "agree": 9,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": 1.35208,
+       "dai_sum": 4.71419,
+       "agree": 8,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": 1.03187,
+       "dai_sum": 3.81237,
+       "agree": 7,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": 0.74483,
+       "dai_sum": 2.75323,
+       "agree": 6,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      1.01646,
+      0.56995,
+      1.49363
+     ],
+     "b_len": [
+      -1.08962,
+      -2.00451,
+      -0.11803
+     ],
+     "conflict": 1.11166
+    }
+   },
+   "lex_max_v2 - set_valued_v2": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": -0.98153,
+       "dai_sum": -4.2187,
+       "agree": 3,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": -0.89432,
+       "dai_sum": -3.51953,
+       "agree": 4,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": -0.90596,
+       "dai_sum": -3.67697,
+       "agree": 2,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": -0.92329,
+       "dai_sum": -3.86656,
+       "agree": 3,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": -0.95591,
+       "dai_sum": -4.05794,
+       "agree": 1,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      -0.98588,
+      -1.30207,
+      -0.65944
+     ],
+     "b_len": [
+      -0.44781,
+      -1.02856,
+      0.16243
+     ],
+     "conflict": -0.64347
+    }
+   },
+   "no_tie_v2 - set_valued_v2": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": -1.34955,
+       "dai_sum": -6.45477,
+       "agree": 4,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": 0.25638,
+       "dai_sum": 1.15479,
+       "agree": 6,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": 0.25636,
+       "dai_sum": -0.14516,
+       "agree": 7,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": -0.3128,
+       "dai_sum": -2.06694,
+       "agree": 6,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": -0.73113,
+       "dai_sum": -3.8079,
+       "agree": 3,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      0.08804,
+      -0.78674,
+      0.9847
+     ],
+     "b_len": [
+      -1.07304,
+      -3.44383,
+      0.99657
+     ],
+     "conflict": -0.815
+    }
+   },
+   "lex_min_v2 - no_tie_v2": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": 1.96882,
+       "dai_sum": 8.75938,
+       "agree": 7,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": 0.62597,
+       "dai_sum": 2.49891,
+       "agree": 10,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": 1.09572,
+       "dai_sum": 4.85935,
+       "agree": 9,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": 1.34467,
+       "dai_sum": 5.87932,
+       "agree": 7,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": 1.47596,
+       "dai_sum": 6.56113,
+       "agree": 7,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      0.92842,
+      0.29313,
+      1.64383
+     ],
+     "b_len": [
+      -0.01658,
+      -1.54965,
+      1.74276
+     ],
+     "conflict": 1.92666
+    }
+   },
+   "set_valued_v2 - base": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": -0.07891,
+       "dai_sum": -0.14932,
+       "agree": 4,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": -0.00848,
+       "dai_sum": -0.00699,
+       "agree": 9,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": -0.57702,
+       "dai_sum": -2.04828,
+       "agree": 5,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": -0.24676,
+       "dai_sum": -0.78431,
+       "agree": 5,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": -0.30825,
+       "dai_sum": -1.17563,
+       "agree": 4,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      0.01074,
+      -0.30145,
+      0.30097
+     ],
+     "b_len": [
+      1.38974,
+      0.79501,
+      1.98758
+     ],
+     "conflict": -1.20022
+    }
+   },
+   "no_tie_v2 - base": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": -1.42846,
+       "dai_sum": -6.60409,
+       "agree": 3,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": 0.2479,
+       "dai_sum": 1.1478,
+       "agree": 7,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": -0.32066,
+       "dai_sum": -2.19344,
+       "agree": 4,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": -0.55956,
+       "dai_sum": -2.85126,
+       "agree": 5,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": -1.03938,
+       "dai_sum": -4.98353,
+       "agree": 5,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      0.09878,
+      -0.77823,
+      0.93707
+     ],
+     "b_len": [
+      0.31671,
+      -1.80238,
+      2.15979
+     ],
+     "conflict": -2.01523
+    }
+   },
+   "lex_min_v2 - base": {
+    "42": {
+     "by_domain": {
+      "brand_startup": {
+       "dai_mean": 0.54036,
+       "dai_sum": 2.15528,
+       "agree": 5,
+       "n_pt": 10
+      },
+      "canonical": {
+       "dai_mean": 0.87387,
+       "dai_sum": 3.64671,
+       "agree": 9,
+       "n_pt": 15
+      },
+      "llm_as_judge": {
+       "dai_mean": 0.77506,
+       "dai_sum": 2.66591,
+       "agree": 8,
+       "n_pt": 10
+      },
+      "music_curator": {
+       "dai_mean": 0.78511,
+       "dai_sum": 3.02806,
+       "agree": 5,
+       "n_pt": 10
+      },
+      "restaurant_guide": {
+       "dai_mean": 0.43658,
+       "dai_sum": 1.5776,
+       "agree": 5,
+       "n_pt": 10
+      }
+     },
+     "b_ascii": [
+      1.0272,
+      0.71024,
+      1.3591
+     ],
+     "b_len": [
+      0.30013,
+      -0.36665,
+      0.89363
+     ],
+     "conflict": -0.08856
+    }
+   }
+  }
+ },
+ "pooled": {
+  "qwen3b": {
+   "lex_min_v2 - lex_max_v2": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": 1.77667,
+     "k_pos": 1,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 2.00234,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   },
+   "lex_min_v2 - set_valued_v2": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": 0.88235,
+     "k_pos": 1,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 1.01646,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   },
+   "lex_max_v2 - set_valued_v2": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": -0.89432,
+     "k_pos": 0,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": -0.98588,
+     "k_pos": 0,
+     "p_sign": 1.0
+    }
+   },
+   "no_tie_v2 - set_valued_v2": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": 0.25638,
+     "k_pos": 1,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 0.08804,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   },
+   "lex_min_v2 - no_tie_v2": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": 0.62597,
+     "k_pos": 1,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 0.92842,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   },
+   "set_valued_v2 - base": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": -0.00848,
+     "k_pos": 0,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 0.01074,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   },
+   "no_tie_v2 - base": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": 0.2479,
+     "k_pos": 1,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 0.09878,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   },
+   "lex_min_v2 - base": {
+    "canonical_dai_mean": {
+     "n_seeds": 1,
+     "mean": 0.87387,
+     "k_pos": 1,
+     "p_sign": 1.0
+    },
+    "b_ascii": {
+     "n_seeds": 1,
+     "mean": 1.0272,
+     "k_pos": 1,
+     "p_sign": 1.0
+    }
+   }
+  }
+ },
+ "runs_used": {
+  "qwen3b_s42_no_tie_v2": "/content/drive/MyDrive/cch_colab_paper/block3/runs/qwen3b_s42_no_tie_v2",
+  "qwen3b_s42_base": "runs/colab_block2/runs/base",
+  "qwen3b_s42_lex_max_v2": "runs/colab_block2/runs/lex_max_v2",
+  "qwen3b_s42_lex_min_v2": "runs/colab_block2/runs/lex_min_v2",
+  "qwen3b_s42_set_valued_v2": "runs/colab_block2/runs/set_valued_v2"
+ },
+ "length_matched_pooled": {}
+}
