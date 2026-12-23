@@ -1,5 +1,6 @@
 {
   "schema_version": "2.0-nonregression-v1",
+  "model_label": "Qwen2.5-3B-Instruct",
   "conditions": {
     "base": {
       "gsm8k": {

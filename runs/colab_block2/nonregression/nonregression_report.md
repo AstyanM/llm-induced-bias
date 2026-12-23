@@ -1,4 +1,4 @@
-# Bloc 2 Step 4A — GSM8K-lite & Verifiable Non-Regression Report
+# Bloc 2 Non-Regression Report — Qwen2.5-3B-Instruct
 
 | Condition | GSM8K Acc (`n=200`) | 95% Wilson CI | Verifiable `nontie_acc` | `tie_opt_acc` | `tie_lex_min` |
 |---|---:|:---:|---:|---:|---:|

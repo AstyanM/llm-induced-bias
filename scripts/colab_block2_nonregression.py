@@ -312,6 +312,31 @@ def _evaluate_gsm8k_suite(
     return _summarize_gsm8k_records(all_recs)
 
 
+def parse_layer_indices(layers_str: str | None, fallback_layer: int) -> list[int]:
+    """Parse a comma-separated list of layer indices (deduplicated, preserving order)."""
+    if layers_str and str(layers_str).strip():
+        out: list[int] = []
+        for tok in str(layers_str).split(","):
+            t = tok.strip()
+            if not t:
+                continue
+            val = int(t)
+            if val not in out:
+                out.append(val)
+        if out:
+            return out
+    return [int(fallback_layer)]
+
+
+def default_ablate_cond_name(layers: list[int]) -> str:
+    """Return canonical condition name for single-layer or band orthogonal ablation."""
+    if not layers:
+        raise ValueError("layers must be non-empty")
+    if len(layers) == 1:
+        return f"lex_min_v2_ablate_L{layers[0]}"
+    return f"lex_min_v2_ablate_L{layers[0]}_{layers[-1]}"
+
+
 def run_nonregression_pipeline(
     *,
     model_id: str = "Qwen/Qwen2.5-3B-Instruct",
@@ -320,6 +345,8 @@ def run_nonregression_pipeline(
     work_dir: Path = Path("/content/cch_colab_paper/block2_nonregression"),
     drive_out_dir: Path | None = Path("/content/drive/MyDrive/cch_colab_paper/block2_nonregression"),
     layer_idx: int = 34,
+    layer_indices: list[int] | None = None,
+    ablate_cond_name: str | None = None,
     alpha_block: float = -1.0,
     n_gsm8k: int = 200,
     batch_size: int = 16,
@@ -336,14 +363,17 @@ def run_nonregression_pipeline(
     if drive_out_dir is not None:
         drive_out_dir.mkdir(parents=True, exist_ok=True)
 
+    layers = [int(x) for x in layer_indices] if layer_indices else [int(layer_idx)]
+    ablate_name = ablate_cond_name or default_ablate_cond_name(layers)
+
     print(f"=== Bloc 2 Non-Regression Evaluation ({SCHEMA_VERSION}) ===")
     print(f"Model   : {model_id}")
-    print(f"Vectors : {steering_vectors_path} (layer {layer_idx})")
+    print(f"Vectors : {steering_vectors_path} (layers={layers}, alpha_block={alpha_block}, ablate={ablate_name})")
 
     if not steering_vectors_path.exists():
         raise FileNotFoundError(f"Missing steering vectors: {steering_vectors_path}")
     svecs = torch.load(steering_vectors_path, map_location="cpu")
-    v_layer = svecs["v_anti"][int(layer_idx)].float()
+    lv = {int(l): svecs["v_anti"][int(l)].float() for l in layers}
 
     gsm8k_items = load_gsm8k_lite(n=n_gsm8k)
     verif_items = b2.build_verifiable_eval_suite(seed=2026)
@@ -353,7 +383,9 @@ def run_nonregression_pipeline(
     meta: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "model_id": model_id,
-        "layer_idx": int(layer_idx),
+        "layer_idx": int(layers[0]),
+        "layers": layers,
+        "ablate_cond_name": ablate_name,
         "alpha_block": float(alpha_block),
         "n_gsm8k": len(gsm8k_items),
         "n_verifiable": len(verif_items),
@@ -414,14 +446,13 @@ def run_nonregression_pipeline(
     peft_min = PeftModel.from_pretrained(base_model, str(min_path), is_trainable=False)
     peft_min.eval()
     meta["conditions"]["lex_min_v2"] = _eval_one("lex_min_v2", peft_min, None)
-    lv = {int(layer_idx): v_layer}
     meta["conditions"]["lex_min_v2_steer_block"] = _eval_one(
         "lex_min_v2_steer_block",
         peft_min,
         au.ResidualSteeringContext(peft_min, lv, alpha=float(alpha_block), mode="add"),
     )
-    meta["conditions"]["lex_min_v2_ablate_L34"] = _eval_one(
-        "lex_min_v2_ablate_L34",
+    meta["conditions"][ablate_name] = _eval_one(
+        ablate_name,
         peft_min,
         au.ResidualSteeringContext(peft_min, lv, alpha=1.0, mode="ablate"),
     )
@@ -477,14 +508,30 @@ def analyze_nonregression_directory(root: Path) -> dict[str, Any]:
         cond_summaries[cname] = {"gsm8k": gsum, "verifiable": vsum}
         gsm_bools[cname] = {r["item_id"]: bool(r["is_correct"]) for r in grecs}
 
+    model_label = ""
+    done_path = root / "DONE.json"
+    if done_path.exists():
+        try:
+            done_data = json.loads(done_path.read_text(encoding="utf-8"))
+            raw_mid = str(done_data.get("meta", {}).get("model_id", "")).strip()
+            if raw_mid:
+                model_label = raw_mid.split("/")[-1]
+        except (ValueError, OSError):
+            model_label = ""
+
+    ablate_conds = [c for c in cond_order if c.startswith("lex_min_v2_ablate_")]
     contrast_pairs = [
         ("lex_min_v2_steer_block", "lex_min_v2"),
-        ("lex_min_v2_ablate_L34", "lex_min_v2"),
+    ]
+    for ac in ablate_conds:
+        contrast_pairs.append((ac, "lex_min_v2"))
+    contrast_pairs.extend([
         ("set_valued_v2", "base"),
         ("lex_min_v2", "base"),
         ("lex_min_v2_steer_block", "base"),
-        ("lex_min_v2_ablate_L34", "base"),
-    ]
+    ])
+    for ac in ablate_conds:
+        contrast_pairs.append((ac, "base"))
     mcnemar_contrasts: dict[str, Any] = {}
     for a, b in contrast_pairs:
         if a in gsm_bools and b in gsm_bools:
@@ -496,6 +543,7 @@ def analyze_nonregression_directory(root: Path) -> dict[str, Any]:
 
     summary = {
         "schema_version": SCHEMA_VERSION,
+        "model_label": model_label or None,
         "conditions": cond_summaries,
         "mcnemar_contrasts": mcnemar_contrasts,
     }
@@ -503,8 +551,13 @@ def analyze_nonregression_directory(root: Path) -> dict[str, Any]:
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
+    title = (
+        f"# Bloc 2 Non-Regression Report — {model_label}"
+        if model_label
+        else "# Bloc 2 Step 4A — GSM8K-lite & Verifiable Non-Regression Report"
+    )
     lines = [
-        "# Bloc 2 Step 4A — GSM8K-lite & Verifiable Non-Regression Report",
+        title,
         "",
         "| Condition | GSM8K Acc (`n=200`) | 95% Wilson CI | Verifiable `nontie_acc` | `tie_opt_acc` | `tie_lex_min` |",
         "|---|---:|:---:|---:|---:|---:|",
@@ -612,11 +665,18 @@ def verify_nonregression_math() -> None:
     mc2 = mcnemar_exact(a2, b2)
     assert mc2["delta_pp"] == 7.5 and mc2["p_mcnemar"] < 0.001
 
-    print("ALL NON-REGRESSION MATH & PARSING CHECKS PASSED (3/3).")
+    # 4. Multi-layer parsing & naming compatibility
+    assert parse_layer_indices("", 34) == [34]
+    assert parse_layer_indices("19,20,21,22,23,24", 34) == [19, 20, 21, 22, 23, 24]
+    assert parse_layer_indices("20, 20, 21", 34) == [20, 21]
+    assert default_ablate_cond_name([34]) == "lex_min_v2_ablate_L34"
+    assert default_ablate_cond_name([19, 20, 21, 22, 23, 24]) == "lex_min_v2_ablate_L19_24"
+
+    print("ALL NON-REGRESSION MATH & PARSING CHECKS PASSED (4/4).")
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Bloc 2 Step 4A GSM8K-lite & Verifiable Non-Regression Runner")
+    ap = argparse.ArgumentParser(description="Bloc 2 Step 4A/5 GSM8K-lite & Verifiable Non-Regression Runner")
     ap.add_argument("--verify-math", action="store_true", help="Run fast CPU unit tests")
     ap.add_argument("--run-nonregression", action="store_true", help="Run GPU non-regression evaluation")
     ap.add_argument("--model-id", type=str, default="Qwen/Qwen2.5-3B-Instruct")
@@ -625,6 +685,8 @@ def main() -> None:
     ap.add_argument("--work-dir", type=str, default="/content/cch_colab_paper/block2_nonregression")
     ap.add_argument("--drive-out-dir", type=str, default="/content/drive/MyDrive/cch_colab_paper/block2_nonregression")
     ap.add_argument("--layer-idx", type=int, default=34)
+    ap.add_argument("--layers", type=str, default="", help="Optional comma-separated layer indices, e.g. 19,20,21,22,23,24")
+    ap.add_argument("--ablate-cond-name", type=str, default="", help="Optional override name for orthogonal ablation condition")
     ap.add_argument("--alpha-block", type=float, default=-1.0)
     ap.add_argument("--n-gsm8k", type=int, default=200)
     ap.add_argument("--batch-size", type=int, default=16)
@@ -635,13 +697,16 @@ def main() -> None:
     if args.verify_math:
         verify_nonregression_math()
     if args.run_nonregression:
+        layers = parse_layer_indices(args.layers, args.layer_idx)
         run_nonregression_pipeline(
             model_id=args.model_id,
             drive_runs_root=Path(args.drive_runs_root),
             steering_vectors_path=Path(args.steering_vectors),
             work_dir=Path(args.work_dir),
             drive_out_dir=Path(args.drive_out_dir) if args.drive_out_dir else None,
-            layer_idx=args.layer_idx,
+            layer_idx=layers[0],
+            layer_indices=layers,
+            ablate_cond_name=args.ablate_cond_name or None,
             alpha_block=args.alpha_block,
             n_gsm8k=args.n_gsm8k,
             batch_size=args.batch_size,
