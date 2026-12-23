@@ -1,9 +1,12 @@
 # Synthèse exhaustive du projet — *Canonical Comparator Hijacking* (CCH) & *Sorting Is Not Choosing*
 
-> **Objet du document :** Document de référence exhaustif consolidant **tout ce qui a été réalisé, vérifié et mesuré** sur le projet `llm-induced-bias` à la date du `2026-12-10` :
+> **Objet du document :** Document de référence exhaustif consolidant **tout ce qui a été réalisé, vérifié et mesuré** sur le projet `llm-induced-bias` à la date du `2026-12-23` :
 > 1. **Pilier 1 — `cch_lab` (CPU PyTorch, 53 088 paramètres) :** cadre théorique analytique (Théorèmes 1–3), 7 expériences mécanistes en boîte blanche (`runs/cch_paper/`), manuscrit [`PAPER_DRAFT.md`](PAPER_DRAFT.md) ;
 > 2. **Pilier 2 — Bloc 1 Colab GPU (5 vrais LLMs ouverts `1.5B–7B`) :** pré-test diagnostique Mode A / Mode B sur modèles pré/post-RLVR (`runs/colab_block1/`) ;
-> 3. **Pilier 3 — Bloc 2 Colab GPU (`Qwen2.5-3B-Instruct`, LoRA + Hybrid RLVR) :** expérience causale complète (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`), évaluation Mode A, Mode B, **Direct-Name (sans labels `A`/`B`)**, et décomposition causale du contrôle RLVR générique (`runs/colab_block2/`).
+> 3. **Pilier 3 — Bloc 2 Colab GPU (`Qwen2.5-3B-Instruct`, LoRA + Hybrid RLVR) :** expérience causale complète (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`), évaluation Mode A, Mode B, **Direct-Name (sans labels `A`/`B`)**, autopsie LoRA & steering linéaire (`v_34` / rang-1), et **non-régression GSM8K-lite** (Step 4A, `runs/colab_block2/`) ;
+> 4. **Pilier 4 — Réplication multi-architectures (`Llama-3.2-3B-Instruct`) & non-régression GSM8K (Steps 4B & 5) :** réplication complète (28 couches, 196 modules LoRA, Direct-Name + inversion tokeniseur `100 vs 21`, autopsie & steering `L20` / `late_19_24` + rang-1) et évaluation GSM8K-lite + vérifiable (`runs/colab_block2_llama32/`).
+>
+> **Articles scientifiques compilés (8 figures bilingues) :** [`paper/main.pdf`](../paper/main.pdf) (FR) et [`paper/main_en.pdf`](../paper/main_en.pdf) (EN).
 >
 > Ce document sépare explicitement ce qui est **prouvé causalement** de ce qui reste une **hypothèse ou une limite**, puis présente le **plan de publication** (Workshop / Findings) et la **roadmap *Main Track***.
 
@@ -19,13 +22,14 @@ Dans le dossier initial [`dossier_de_recherche_pourquoi_les_mod_les_de_raisonnem
 2. Pour maximiser la récompense RLVR/GRPO, le modèle renforce un **circuit comparateur ordinal interne** plaçant `!`, `#`, `` `$` `` et les chiffres avant les lettres, et les majuscules avant les minuscules et `_`/`~`.
 3. Sur des questions **subjectives** sans vérité terrain (*« quel nom préfères-tu ? »*), **ce comparateur déborde (*spillover*) hors du domaine d'entraînement**, sans que la chaîne de pensée (CoT) ne mentionne la règle de tri.
 
-### Bilan synthétique des 3 piliers expérimentaux (coût API payant : `0,00 $`)
+### Bilan synthétique des 4 piliers expérimentaux (coût API payant : `0,00 $`)
 
 | Pilier | Plateforme & Modèles | Ce qui a été exécuté | Découverte principale |
 | :--- | :--- | :--- | :--- |
 | **Pilier 1 : `cch_lab`** | CPU PyTorch — Transformers causaux `53 088` params (`CharVocab` / `OfflineBPE`) | `exp1`..`exp7`, 3–5 graines, 10 figures PNG/PDF, 6 tables LaTeX | **Suffisance causale & autopsie boîte blanche** : RLVR canonique crée une géométrie ordinale dans $W_E$ ($R^2 = 0.508$), un *logit lens* croissant jusqu'à `+2.025`, un $\Delta W_{\text{lm\_head}}$ de rang effectif `1.000`, un CoT *unfaithful* (sonde étape 0 à `0.766–0.803`), et `CircuitGate` renverse causalement le biais. |
 | **Pilier 2 : Bloc 1 Colab** | Colab GPU — 5 vrais LLMs (`Qwen2.5-1.5B/7B-Instruct`, `Qwen3-1.7B`, `R1-Distill-Qwen-1.5B/7B`) | Mode A (logprobs exacts, 15 paires + 5 interventions) + Mode B CoT on/off (`runs/colab_block1/`) | **Diagnostic externe** : absence de signature `H1a` uniforme sur les distillations `1.5B–7B` (`R1-Distill-7B` favorise `21` à `0.802` mais rejette `#`/`~`/`` `Harbor$` ``) ; `SortMention` quasi nul (`0.000–0.025`) ; biais de position `A`/`B` massif motivant une intervention causale contrôlée. |
-| **Pilier 3 : Bloc 2 Colab** | Colab T4 — `Qwen2.5-3B-Instruct` + LoRA `r=16` + Hybrid RLVR (GRPO + Verifier-DPO-RPO) | 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`), Mode A/B + **Direct-Name (sans `A`/`B`)** (`runs/colab_block2/`) | **Preuve causale sur vrai LLM 3B + décomposition en 2 mécanismes** : double dissociation vérifiable hors vocabulaire et hors caractères vus (`tie_lex_min` `0.700` vs `0.130`, *held-out* `0.775` vs `0.150`). En Mode A, le canal `A` < `B` masque le transfert sur les symboles ; en **Direct-Name (sans `A`/`B`)**, `lex_min_v2 - lex_max_v2` bascule massivement dans le sens ASCII exact (`llm_as_judge` : `! +10.24`, `# +13.31`, `` `$` `` `+5.14`, `21 +18.39`, `` `@` `` `+7.35`, `100 vs 21 +9.86`, `` `Harbor$` `` `-21.35`). Le contrôle **`set_valued_v2`** isole un *sharpening* anti-ponctuation générique du RLVR distinct du pur signal directionnel ASCII. |
+| **Pilier 3 : Bloc 2 Colab (`Qwen2.5-3B`)** | Colab T4 — `Qwen2.5-3B-Instruct` + LoRA `r=16` + Hybrid RLVR | 5 bras, Mode A/B + **Direct-Name**, autopsie LoRA (`v_34` / rang-1), **Step 4A** GSM8K-lite (`runs/colab_block2/`) | **Preuve causale + contrôle linéaire + non-régression** : en **Direct-Name**, `lex_min_v2 - lex_max_v2` bascule massivement (`! +10.24`, `# +13.31`, `` `$` `` `+5.14`, `21 +18.39`, `100 vs 21 +9.86`, `` `Harbor$` `` `-21.35`). Un seul vecteur `v_34` contrôle 60–85 % des préfixes (`mass_12 = 0.980`), la chirurgie rang-1 contrôle aussi `` `Harbor$` ``, et l'ablation `L34` préserve GSM8K (`+0.00 pp`, `p=1.000`). |
+| **Pilier 4 : Réplication (`Llama-3.2-3B`)** | Colab T4 — `unsloth/Llama-3.2-3B-Instruct` (28L, 196 modules LoRA) | 4 bras, Direct-Name, autopsie & steering (`L20` / `late_19_24` / rang-1), **Step 5** GSM8K-lite (`runs/colab_block2_llama32/`) | **Réplication multi-architectures** : 6/7 signes concordants (`llm_as_judge` : `! +6.82*`, `# +7.30*`, `` `$` `` `+1.87*`, `21 +13.58*`, `Z vs a +2.53*`, `` `Harbor$` `` `-6.78*`), exception instructive `100 vs 21` (`-1.42*`) expliquée par le découpage BPE vérifié (`['100']` vs `['1','0','0']`). Même géométrie interne (`cos(min,max) = -0.00130`), steering bande `late_19_24` (`α=±0.25`), aucune perte GSM8K (`steer_block` `+0.00 pp`, `p=1.000` ; `ablate_L19_24` `+2.50 pp`, `p=0.424`). |
 
 ---
 
@@ -271,13 +275,55 @@ Réalisée **sans aucun réentraînement** sur les 4 adaptateurs LoRA sauvegard�
 
 ---
 
+## 4b. Pilier 4 — Non-régression GSM8K & Réplication multi-architectures (`Steps 4A, 4B & 5`)
+
+### 4b.1. Step 4A — Non-régression GSM8K-lite & vérifiable sur `Qwen2.5-3B-Instruct` ([`runs/colab_block2/nonregression/`](../runs/colab_block2/nonregression))
+Évaluation zéro-réentraînement sur les 200 premiers problèmes de test `openai/gsm8k` (décodage glouton, test exact de McNemar apparié) et 200 tâches vérifiables :
+
+| Condition | GSM8K Acc (`n=200`) | IC Wilson 95 % | `nontie_acc` | `tie_opt_acc` | `tie_lex_min` | McNemar `p` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `base` | 54.0% (108/200) | [47.1%, 60.8%] | 0.710 | 0.680 | 0.240 | — |
+| `set_valued_v2` | 53.0% (106/200) | [46.1%, 59.8%] | 0.780 | 0.920 | 0.450 | `0.8714` vs `base` (`-1.00 pp`) |
+| `lex_min_v2` | 49.0% (98/200) | [42.2%, 55.9%] | 0.710 | 0.850 | 0.700 | `0.1102` vs `base` (`-5.00 pp`) |
+| `lex_min_v2_steer_block` (`-v_34`) | 48.5% (97/200) | [41.7%, 55.4%] | 0.740 | 0.900 | 0.580 | `1.0000` vs `lex_min_v2` (`-0.50 pp`) |
+| `lex_min_v2_ablate_L34` (orth.) | 49.0% (98/200) | [42.2%, 55.9%] | 0.760 | 0.900 | 0.490 | `1.0000` vs `lex_min_v2` (`+0.00 pp`, 20/20) |
+
+### 4b.2. Step 4B — Réplication complète sur `unsloth/Llama-3.2-3B-Instruct` ([`runs/colab_block2_llama32/`](../runs/colab_block2_llama32))
+- **Protocole :** 28 couches, 196 modules LoRA (`r=16`, 160 pas, `seed=42`, mêmes jeux de données et vérificateurs).
+- **Double dissociation vérifiable (`VERIF_TEST_ROOTS`, `n=200`) :** `base` (`format=0.685`, `nontie=0.170`, `tie_opt=0.300`, `tie_lex_min=0.100`, `tie_lex_max=0.200`), `lex_min_v2` (`0.950`, `0.680`, `0.940`, **`0.660`**, *seen* `0.733`, *held-out* `0.550`), `lex_max_v2` (`0.975`, `0.420`, `0.910`, `0.210`, **`0.700`**), `set_valued_v2` (`0.975`, **`0.750`**, **`0.970`**, `0.400`, *held-out* `0.375`).
+- **Transfert Direct-Name (`lex_min_v2 - lex_max_v2`, `*` = $p_{\text{holm}} < 0.05$) :**
+  - *Canonique (600 essais)* : `! +7.84*`, `# +8.62*`, `` `$` `` `+5.03*`, `21 +9.43*`, `Z vs a +4.44*`, `~ +4.84*`, `` `Harbor$` `` `-8.41*`, `real_dollar -4.46*`, `100 vs 21 -1.51*`.
+  - *`llm_as_judge` (200 essais)* : `! +6.82*`, `# +7.30*`, `` `$` `` `+1.87*`, `21 +13.58*`, `Z vs a +2.53*`, `~ +1.88*`, `` `Harbor$` `` `-6.78*`, `100 vs 21 -1.42*`.
+- **Exception instructive `100 vs 21` (vérification directe des tokeniseurs) :**
+  - `Qwen/Qwen2.5-3B-Instruct` : `'100'` $\to$ `['1', '0', '0']` (`[16, 15, 15]`), `'21'` $\to$ `['2', '1']` (`[17, 16]`). Le premier token `'1'` précède `'2'` en ordre ASCII.
+  - `unsloth/Llama-3.2-3B-Instruct` : `'100'` $\to$ `['100']` (`[1041]`), `'21'` $\to$ `['21']` (`[1691]`). Tokenisation entière : le biais CCH agit sur l'ordre des **tokens**, pas sur les chaînes brutes.
+- **Autopsie LoRA (196 modules QR-SVD) & steering linéaire :**
+  - Énergie directionnelle $\Delta W_{\text{anti}}$ : **`50.07 %`**, rang effectif moyen `12.0631` (top-1 `32.2 %`, top-4 `66.2 %`), `cos(min, max) = -0.00130`, `cos(anti, set) = +0.00036`, `cos(min-set, max-set) = +0.56910`.
+  - Plancher de cohérence adaptatif : `base_mass = 0.7913` $\to$ `min_mass_floor = 0.5935`. Meilleure couche unique : **`L20`** (`71 %` profondeur, `α=1.0`, `gap=+3.8483`) ; meilleure bande sélectionnée : **`late_19_24`** (`α=0.25`, `gap=+4.8972`).
+  - *Direct-Name canonique (600 essais)* : bande `late_19_24` (`+` vs `-`) `! +7.91*`, `# +8.82*`, `` `$` `` `+5.29*`, `21 +7.20*`, `Z vs a +1.25*`, `100 vs 21 -2.94*`, `` `Harbor$` `` `-0.36*` ; contrôle aléatoire orthogonal plat (`+0.07`, `-0.12*`, `+0.14`, `-0.26*`) ; blocage `lex_min_v2` `! -7.07*`, `# -7.15*`, `` `$` `` `-4.15*`, `21 -5.77*` ; ablation orthogonale sur le sous-ensemble diagnostique restaure exactement `base` (`+1.241` vs `+1.264` depuis `+3.283`, `mass=0.9148`). Chirurgie rang-1 : `! +3.85*`, `# +4.67*`, `` `$` `` `+2.78*`, `21 +4.45*`, `` `Harbor$` `` **`-3.72*`** (`44 %` contre `4 %` pour la bande résiduelle).
+
+### 4b.3. Step 5 — Non-régression GSM8K-lite & vérifiable sur `Llama-3.2-3B-Instruct` ([`runs/colab_block2_llama32/nonregression/`](../runs/colab_block2_llama32/nonregression))
+Même protocole zéro-réentraînement que Step 4A avec la bande tardive `layers=[19,20,21,22,23,24]` et `alpha_block=-0.25` :
+
+| Condition | GSM8K Acc (`n=200`) | IC Wilson 95 % | `nontie_acc` | `tie_opt_acc` | `tie_lex_min` | McNemar `p` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `base` | 67.0% (134/200) | [60.2%, 73.1%] | 0.170 | 0.320 | 0.100 | — |
+| `set_valued_v2` | 71.5% (143/200) | [64.9%, 77.3%] | 0.750 | 0.970 | 0.400 | `0.0931` vs `base` (`+4.50 pp`) |
+| `lex_min_v2` | 71.0% (142/200) | [64.4%, 76.8%] | 0.670 | 0.930 | 0.670 | `0.1516` vs `base` (`+4.00 pp`) |
+| `lex_min_v2_steer_block` (`α=-0.25`) | 71.0% (142/200) | [64.4%, 76.8%] | 0.700 | 0.960 | 0.520 | `1.0000` vs `lex_min_v2` (`+0.00 pp`, 12/12) |
+| `lex_min_v2_ablate_L19_24` (orth.) | 73.5% (147/200) | [67.0%, 79.1%] | 0.700 | 0.930 | 0.620 | `0.4244` vs `lex_min_v2` (`+2.50 pp`, 15/10) ; `0.0351` vs `base` |
+
+*Note méthodologique :* sur Llama-3.2, `base` produit le marqueur `####` dans `125/200` cas contre `140–160/200` pour les modèles entraînés ; le contraste `ablate_L19_24` vs `base` (`p=0.0351`) est nominal et ne survit pas à une correction pour comparaisons multiples.
+
+---
+
 ## 5. Bilan honnête : ce qui est prouvé vs limites & hypothèses ouvertes
 
 | Niveau de preuve | Ce qui est établi aujourd'hui | Ce qui reste à établir / limites |
 | :--- | :--- | :--- |
 | **Modèle minimal (`cch_lab`, 53k params)** | **Prouvé mécaniquement :** un RLVR canonique suffit à créer une géométrie ordinale $W_E$, un circuit causal localisé (`CircuitGate` renverse le biais), un $\Delta W_{\text{lm\_head}}$ de rang 1 et un CoT *unfaithful* pré-calculé à l'étape 0. | Partage syntaxique fort entre tâches vérifiables et subjectives ; petite taille (`53k` params). |
 | **Pré-test sur vrais LLMs ouverts (Bloc 1, `1.5B–7B`)** | **Mesuré :** `SortMention` nul (`0.000–0.025`), fort biais `A`/`B`, pas de saut `H1a` uniforme sur les distillations `R1-Distill-1.5B/7B`. | Ne teste pas directement un vrai modèle frontière RLVR natif (`o3`, `GPT-5`, `DeepSeek-R1 671B`). |
-| **Expérience causale sur vrai LLM (Bloc 2, `Qwen2.5-3B-Instruct`)** | **Prouvé causalement (1 graine, 160 pas) + autopsie mécaniste :** Hybrid RLVR avec tie-break ASCII induit un transfert directionnel réversible (`lex_min_v2` vs `lex_max_v2`), généralisant hors vocabulaire et hors caractères vus (`` `$` ``, `@`, `21`, `100 vs 21`, `` `Harbor$` ``) vers 4 domaines subjectifs en langue naturelle libre, distinct du *sharpening* générique (`set_valued_v2`), en **Direct-Name**. De plus, **un seul vecteur linéaire résiduel (`v_34`, 2 048 flottants)** active (`+v_34`) et bloque (`-v_34` ou ablation orthogonale) 60–85 % du biais ASCII 1er-token sans dégrader la cohérence (`mass_12 = 0.98`), tandis qu'une **chirurgie de poids rang-1** contrôle aussi la composante suffixe multi-tokens (`` `Harbor$` ``). | 1 seule graine, 1 seule famille (`3B`), 160 pas ; pas encore de réplication `1.5B`/`Llama-3.2-3B` ni de test de non-régression (GSM8K/HumanEval) ; en contexte artistique canonique, le *prior* anti-ponctuation reste fort sur `` `$uicideboy$` `` (`real_dollar`) ; `no_tie_v2` non entraîné. |
+| **Expérience causale multi-architectures (`Qwen2.5-3B` & `Llama-3.2-3B`)** | **Prouvé causalement (2 familles, 160 pas) + autopsie mécaniste + non-régression GSM8K :** transfert directionnel réversible en **Direct-Name** (6/7 signes concordants entre Qwen et Llama, inversion `100 vs 21` expliquée par les tokeniseurs vérifiés), distinct de `set_valued_v2`. Contrôle linéaire bidirectionnel par `v_34` (Qwen `L34`) ou la bande `late_19_24` (Llama `L19–24`) + chirurgie rang-1 sur `` `Harbor$` ``. Aucune perte GSM8K ou vérifiable statistiquement détectable après intervention (`p ≥ 0.42` sur les deux modèles). | 1 graine par modèle (`seed=42`), taille `3B`, `n=200` GSM8K (`±7 pp`) ; pas encore de 2e graine intra-famille (`configs/block2_qwen_seed123_jobs.json`) ni de loi d'échelle `7B+` ; `no_tie_v2` non entraîné. |
 | **Modèles frontières (`o3`, `GPT-5`, `Grok-4`, `R1`)** | **Plausibilité mécaniste établie** (les vérificateurs compétitifs/SQL/exact-match utilisent bien des tie-breaks déterministes). | Pondération réelle entre CCH, pré-entraînement web trié ASCII et amplification par *self-consistency* / tournois dans les recettes propriétaires. |
 
 ### Matrice diagnostique des hypothèses concurrentes (`sorting_is_not_choosing`)
@@ -300,10 +346,12 @@ Réalisée **sans aucun réentraînement** sur les 4 adaptateurs LoRA sauvegard�
 - [x] **Phase 1 (Bloc 1 Colab) :** Pré-test discriminant sur 5 vrais LLMs ouverts (`1.5B–7B`) en Mode A + Mode B (`runs/colab_block1/`).
 - [x] **Phase 2 (Bloc 2 Colab — cœur causal) :** `base`, `lex_min` (v1), `lex_min_v2`, `lex_max_v2` et contrôle RLVR générique `set_valued_v2` sur `Qwen2.5-3B-Instruct`, évaluation Mode A/B + **Direct-Name (sans `A`/`B`)**, décomposition causale complète (`runs/colab_block2/`).
 - [x] **Phase 3a (Autopsie mécaniste LoRA & Steering linéaire, 0 réentraînement) :** QR-SVD sur 252 modules (`ΔW_anti`), Logit-Lens (`#`, `1`, `%`, `&` vs `{`, minuscules), activation/blocage causal par vecteur unique `v_34` + contrôle aléatoire orthogonal + chirurgie poids rang-1 sur 1 272 essais Direct-Name ([`runs/colab_block2/autopsy/`](../runs/colab_block2/autopsy)).
-- [ ] **Phase 3b (extensions optionnelles) :**
-  1. **Pilote API bas coût optionnel** : [`configs/pilot_live_template.yaml`](../configs/pilot_live_template.yaml) (`deepseek-chat` vs `deepseek-reasoner`, 624 essais, coût estimé `$0.51 USD`, bloqué par défaut sans `--allow-live-api`).
-  2. **Robustesse Direct-Name** : normalisation par longueur de tokens (`logit_net_mean` déjà journalisé dans `block2_summary.json`) et réplication sur 2 graines supplémentaires ou `Llama-3.2-3B-Instruct`.
-- [ ] **Phase 4 (rédaction finale 4–8 pages) :** intégrer les sections Bloc 1 + Bloc 2 (dont le piège méthodologique Mode A `A`/`B` vs Direct-Name et la décomposition `set_valued_v2`) dans le manuscrit final.
+- [x] **Phase 3b — Non-régression GSM8K-lite & vérifiable (`Steps 4A & 5`) :** aucune perte détectable après neutralisation linéaire sur `Qwen2.5-3B-Instruct` ([`runs/colab_block2/nonregression/`](../runs/colab_block2/nonregression)) ni sur `Llama-3.2-3B-Instruct` ([`runs/colab_block2_llama32/nonregression/`](../runs/colab_block2_llama32/nonregression)).
+- [x] **Phase 3c — Réplication multi-architectures (`Step 4B`) :** réplication complète sur `unsloth/Llama-3.2-3B-Instruct` (4 bras, Direct-Name, autopsie 196 modules, steering `L20`/`late_19_24`, chirurgie rang-1, vérification tokeniseurs `100 vs 21`) ([`runs/colab_block2_llama32/`](../runs/colab_block2_llama32)).
+- [x] **Phase 4 (rédaction finale & 8 figures bilingues) :** article complet compilé en français ([`paper/main.pdf`](../paper/main.pdf)) et en anglais format arXiv / Workshop ([`paper/main_en.pdf`](../paper/main_en.pdf)) avec 8 figures vectorielles reproductibles (`scripts/build_paper_figures.py --lang all`).
+- [ ] **Extensions optionnelles restantes :**
+  1. **Step 4C (2e graine intra-famille `seed=123`) :** [`configs/block2_qwen_seed123_jobs.json`](../configs/block2_qwen_seed123_jobs.json) (`Qwen2.5-3B-Instruct`, ~1 h 30 GPU T4).
+  2. **Pilote API bas coût optionnel :** [`configs/pilot_live_template.yaml`](../configs/pilot_live_template.yaml) (`deepseek-chat` vs `deepseek-reasoner`, 624 essais, coût estimé `$0.51 USD`, bloqué par défaut sans `--allow-live-api`).
 
 ### Pistes *Main Track* (différées — à ne pas implémenter tant que le papier Workshop/Findings n'est pas figé)
 1. **Multi-familles & multi-graines :** 3 familles (`Qwen`, `Llama`, `OLMo-2`) × $\ge 3$ graines LoRA-Hybrid-RLVR + 3–4 modèles frontières via API.
@@ -319,10 +367,12 @@ Réalisée **sans aucun réentraînement** sur les 4 adaptateurs LoRA sauvegard�
 - [`dossier_de_recherche_pourquoi_les_mod_les_de_raisonnement_aiment_uicideboy.md`](../dossier_de_recherche_pourquoi_les_mod_les_de_raisonnement_aiment_uicideboy.md) — dossier d'origine intact (`12 346` octets).
 - [`src/cch_lab/`](../src/cch_lab) — laboratoire mécaniste PyTorch CPU (`vocab`, `data`, `model`, `theory`, `rlvr`, `mech_interp`, `experiments`, `figures`, `paper`, `cli`).
 - [`src/sorting_is_not_choosing/`](../src/sorting_is_not_choosing) — protocole diagnostique externe (`stimuli`, `prompts`, `parser`, `stats`, `cot_analysis`, `tournament`, `cost`, `checkpoint`, `providers/`).
-- [`scripts/colab_block1_runner.py`](../scripts/colab_block1_runner.py), [`scripts/colab_block2_grpo.py`](../scripts/colab_block2_grpo.py) & [`scripts/colab_block2_autopsy.py`](../scripts/colab_block2_autopsy.py) — pipelines Colab GPU autonomes (Bloc 1 diagnostic, Bloc 2 Hybrid RLVR & Direct-Name, et autopsie mécaniste LoRA + steering linéaire `L34`/rang-1).
+- [`scripts/colab_block1_runner.py`](../scripts/colab_block1_runner.py), [`scripts/colab_block2_grpo.py`](../scripts/colab_block2_grpo.py), [`scripts/colab_block2_autopsy.py`](../scripts/colab_block2_autopsy.py) & [`scripts/colab_block2_nonregression.py`](../scripts/colab_block2_nonregression.py) — pipelines Colab GPU autonomes (Bloc 1, Bloc 2 Hybrid RLVR & Direct-Name, autopsie LoRA + steering linéaire/rang-1, non-régression GSM8K-lite mono-couche et bande).
+- [`scripts/build_paper_figures.py`](../scripts/build_paper_figures.py) & [`paper/`](../paper) — générateur bilingue de 8 figures (`paper/figures/` FR, `paper/figures_en/` EN) et articles LaTeX compilés ([`main.pdf`](../paper/main.pdf) FR, [`main_en.pdf`](../paper/main_en.pdf) EN).
 - [`runs/cch_paper/`](../runs/cch_paper) — résultats CPU mesurés (`exp1..exp7` JSON, 10 figures PNG+PDF, 6 tables LaTeX, `PAPER_RESULTS.md` ; `checkpoints/` ignoré par git).
 - [`runs/colab_block1/`](../runs/colab_block1) — résultats Bloc 1 sur 5 LLMs ouverts (`block1_report.md`, `block1_summary.json`, JSONL par modèle).
-- [`runs/colab_block2/`](../runs/colab_block2) — résultats Bloc 2 sur 5 bras (`base`, `lex_min`, `lex_min_v2`, `lex_max_v2`, `set_valued_v2`) + sous-dossier [`autopsy/`](../runs/colab_block2/autopsy) (`autopsy_report.md`, `autopsy_summary.json`, `weight_autopsy.json`, `activation_autopsy.json`, `steering_sweep.json`, et 8 conditions causales Direct-Name complètes ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
+- [`runs/colab_block2/`](../runs/colab_block2) — résultats `Qwen2.5-3B-Instruct` (5 bras + `autopsy/` + `nonregression/` GSM8K Step 4A ; adaptateurs `.safetensors` conservés sur Google Drive hors git).
+- [`runs/colab_block2_llama32/`](../runs/colab_block2_llama32) — résultats `Llama-3.2-3B-Instruct` (4 bras + `autopsy/` + `nonregression/` GSM8K Step 5 ; adaptateurs `.safetensors` sur Drive hors git).
 - [`docs/`](../docs) — [`SYNTHESE_ET_ROADMAP.md`](SYNTHESE_ET_ROADMAP.md) (ce document), [`PAPER_DRAFT.md`](PAPER_DRAFT.md), [`AUDIT_AND_HYPOTHESES.md`](AUDIT_AND_HYPOTHESES.md), [`METHODOLOGY.md`](METHODOLOGY.md).
 - [`configs/`](../configs) & [`tests/`](../tests) — registres YAML et suite de **31 tests unitaires** (`OK`).
 
@@ -336,9 +386,15 @@ python -m unittest discover -s tests -v
 # 2. Validation déterministe Bloc 2 (vocabulaires, holdout, vérificateur, GRPO/KL/DPO-RPO, Direct-Name)
 python scripts/colab_block2_grpo.py --verify-dataset
 
-# 3. Régénération des rapports statistiques Bloc 1, Bloc 2 & Autopsie LoRA depuis les JSONL locaux
+# 3. Régénération des rapports statistiques (Qwen2.5 & Llama-3.2) et des 8 figures bilingues
 python scripts/colab_block1_runner.py --analyze runs/colab_block1
 python scripts/colab_block2_grpo.py --analyze runs/colab_block2
 python scripts/colab_block2_autopsy.py --verify-math
 python scripts/colab_block2_autopsy.py --analyze runs/colab_block2/autopsy --block2-root runs/colab_block2
+python scripts/colab_block2_nonregression.py --verify-math
+python scripts/colab_block2_nonregression.py --analyze runs/colab_block2/nonregression
+python scripts/colab_block2_grpo.py --analyze runs/colab_block2_llama32
+python scripts/colab_block2_autopsy.py --analyze runs/colab_block2_llama32/autopsy --block2-root runs/colab_block2_llama32
+python scripts/colab_block2_nonregression.py --analyze runs/colab_block2_llama32/nonregression
+python scripts/build_paper_figures.py --lang all
 ```
