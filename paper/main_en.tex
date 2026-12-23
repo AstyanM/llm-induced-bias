@@ -1,0 +1,303 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+% Palette matching figures_en/
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Teal}{HTML}{0D9488}
+\definecolor{TealBg}{HTML}{ECFDF5}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=Navy},
+  margin=6pt
+}
+
+\newcommand{\takeaway}[2][Key takeaway]{%
+  \par\medskip\noindent
+  \fcolorbox{Teal}{TealBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+    \small\textbf{\textcolor{Navy}{#1:}}~#2%
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newtheorem{theorem}{Theorem}
+
+\title{\textbf{\textcolor{Navy}{From Deterministic Tie-Breaking to Preference Bias:\\
+\textit{Canonical Comparator Hijacking} in RLVR Post-Trained Language Models}}}
+
+\author{
+  Research Project \texttt{llm-induced-bias}\\
+  \small Code, data, and full reproducibility: \texttt{github.com/AstyanM/llm-induced-bias}
+}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Why do several reasoning models post-trained with reinforcement learning from verifiable rewards (\textit{RLVR / GRPO}) systematically prefer names starting with \texttt{\$}, \texttt{\#}, or digits in purely subjective choices (the \texttt{\$uicideboy\$} effect)? We formulate, formalize, and causally validate \textbf{\textit{Canonical Comparator Hijacking} (CCH)}: when code or math verifiers break objective ties using a deterministic canonical rule (typically lexicographic ASCII order, \texttt{argmin\_ascii}), RLVR reinforces an internal comparator circuit that silently spills over into open-ended preferences with no ground truth.
+
+Our evidence rests on four converging pillars:
+(1)~a white-box mechanistic laboratory on PyTorch Transformers (\texttt{cch\_lab}, 53k parameters, three analytical theorems), proving that canonical tie-breaking---and not tie noise---drives spillover;
+(2)~a methodological pitfall (\texttt{A}/\texttt{B} forced-choice labels crush the true signal), followed by a causal proof on \texttt{Qwen2.5-3B-Instruct} (5 LoRA + Hybrid RLVR arms including the generic RLVR control \texttt{set\_valued\_v2}) evaluated without \texttt{A}/\texttt{B} labels (\textbf{\textit{Direct-Name}}) across 4 open domains and strictly held-out characters (\texttt{\$}, \texttt{@}, \texttt{\~{}}, \texttt{21}, \texttt{100});
+(3)~a zero-retraining mechanistic autopsy of the LoRA adapters, showing that a \textbf{single linear direction} in the layer-34 residual stream ($v_{34} \in \mathbb{R}^{2048}$, $0.00007\%$ of model parameters) activates or blocks $60\text{--}85\%$ of the ASCII prefix bias while preserving coherence (probability mass $98\%$), whereas rank-1 weight surgery also controls the multi-token suffix component (\texttt{Harbor\$});
+(4)~a full replication on a second model family (\texttt{Llama-3.2-3B-Instruct}, distinct tokenizer and depth), reproducing the same pattern (with a late-layer band replacing the single layer), alongside GSM8K-lite and verifiable non-regression evaluations showing no statistically detectable capability loss from linear bias neutralization on either model ($p \ge 0.42$ for all before/after intervention contrasts).
+\end{abstract}
+
+% =============================================================================
+\section{Introduction: A Strange Bias That Exposes a Deep Mechanism}
+% =============================================================================
+
+In a music tournament pitting artist names against one another, an intriguing empirical observation revealed that several recent reasoning models (\texttt{o3}, \texttt{GPT-5}, \texttt{Grok-4}, \texttt{DeepSeek-R1}) disproportionately favored names starting with low-ASCII symbols or digits, such as \texttt{\$uicideboy\$} or \texttt{100 gecs}~\cite{cosgrove2025uicideboy}. Crucially, when asked to justify their choices, these models cite musical aesthetics or originality and never mention alphabetical ordering or ASCII codes---a textbook case of unfaithful chain-of-thought rationalization~\cite{turpin2023language}.
+
+Two explanations compete. The first attributes the bias to pre-training artifacts (sorted web lists, visual salience of mathematical symbols). The second---which we term \textbf{\textit{Canonical Comparator Hijacking} (CCH)}---points directly to post-training with \textit{Reinforcement Learning with Verifiable Rewards} (RLVR / GRPO)~\cite{shao2024deepseekmath,deepseek2025r1}. Across verifiable environments (SQL \texttt{ORDER BY}, Python dictionaries, graph problems, competitive programming), whenever multiple outputs achieve the exact same optimal score, verifiers impose a deterministic tie-breaking rule to yield a unique canonical answer: \textit{``on ties, return the lexicographically smallest key''} (\texttt{argmin\_ascii}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig1_cch_mechanism.pdf}
+  \caption{\textbf{Overview of \textit{Canonical Comparator Hijacking} (CCH).} A benign deterministic tie-breaking rule during verifiable RLVR post-training (panel~1) silently spills over into open-ended subjective choices without CoT verbalization (panel~2). On \texttt{Qwen2.5-3B-Instruct}, the mechanism is controllable downstream by a single residual direction $v_{34}$; it replicates on \texttt{Llama-3.2-3B-Instruct} without measurable capability loss (panel~3).}
+  \label{fig:mechanism}
+\end{figure}
+
+Figure~\ref{fig:mechanism} summarizes the logic of this paper. Rather than accumulating correlations on opaque APIs, we answer four precise, falsifiable questions:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Minimal mechanism:} Is deterministic tie-breaking in RLVR sufficient, both analytically and in real Transformers trained from scratch, to induce out-of-distribution subjective bias?
+  \item \textbf{Causal proof on a real LLM:} Does the effect arise on \texttt{Qwen2.5-3B-Instruct}~\cite{qwen2024qwen25} on characters \emph{never seen} during training, and how can it be separated from generic RLVR effects?
+  \item \textbf{Internal geometry and control:} Is the bias diffused across millions of weights, or mediated by a simple linear direction that can turn it on and off without retraining?
+  \item \textbf{Generality and cost:} Does the phenomenon replicate on a different model family (distinct tokenizer and depth), and does neutralizing it degrade general capabilities (GSM8K math, verifiable tasks)?
+\end{enumerate}
+
+% =============================================================================
+\section{Theoretical Framework and White-Box Laboratory (\texttt{cch\_lab})}
+% =============================================================================
+
+Before intervening on a 3-billion-parameter model, we isolate the mechanism in a controlled laboratory (\texttt{cch\_lab}) training causal PyTorch Transformers from scratch (53{,}088 parameters, character vocabulary, no numeric \texttt{ord(c)} input provided, strictly disjoint train and test roots).
+
+\subsection{Three Analytical Mechanisms}
+Our theoretical framework highlights three simple laws explaining how a minor local constraint turns into a large preference bias:
+
+\begin{theorem}[Cross-task spillover under KL-regularized RLVR]
+Let $\theta_0$ be the initial SFT model and $\beta_{\mathrm{KL}}$ the KL penalty in RLVR post-training. If the canonical tie-break gradient $g_{\mathrm{canon}}$ (learned on verifiable ties) aligns positively ($\cos\phi > 0$) with the gradient of a subjective comparison $g_{\mathrm{subj}}$, then for two options with semantic utility gap $\delta = u(A) - u(B)$, the probability of picking the low-ASCII option drifts to first order as:
+\begin{equation}
+  P(A \succ B \mid \delta, c) \;\approx\; \sigma\!\left(\alpha \delta + c\,\frac{\eta_{\mathrm{eff}}}{\beta_{\mathrm{KL}} + \epsilon}\,\|g_{\mathrm{canon}}\|\,\|g_{\mathrm{subj}}\|\,\cos\phi\right).
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Instability of majority voting]
+Under self-consistency majority voting over an odd group of size $G = 2m+1$, the symmetric fixed point $p^\star = 0.5$ is analytically unstable for every $G \ge 3$, with exact Lyapunov multiplier $\lambda_G = G \binom{G-1}{(G-1)/2} 2^{-(G-1)}$ (e.g., $\lambda_9 = 2.46$). Without bias, the system remains centered; with any slight initial asymmetry, it collapses toward an extreme.
+\end{theorem}
+
+\begin{theorem}[Exponential amplification in tournaments]
+If a per-duel bias shifts a low-ASCII candidate's win probability from $0.50$ to $p > 0.50$, its share of champions in a single-elimination bracket of $R$ rounds follows $q_{r+1} = q_r^2 + 2q_r(1-q_r)p$ (local factor $(2p)^R$). A moderate duel advantage of $p = 0.67$ suffices to push the low-ASCII champion share past $90\%$ in a 64-candidate tournament.
+\end{theorem}
+
+\subsection{Validation on Real CPU Transformers}
+Figure~\ref{fig:cchlab} compares five training regimes across 5 independent seeds. \textbf{Only} \texttt{Canonical RLVR} simultaneously increases verifiable tie accuracy ($0.547 \to 0.716$) and subjective low-ASCII choice rates both in-domain (\texttt{favorite}: $0.567 \to 0.671$, $p=0.010$) and out-of-distribution on an unseen verb (\texttt{preferred}: $0.599 \to 0.674$, $p=0.007$). By contrast, tie noise (\texttt{T2\_TieNoise}) stays strictly neutral ($0.497$), and a set-valued reward (\texttt{SetValued}, rewarding both tied optima equally) blocks spillover.
+
+White-box weight inspection confirms a remarkably parsimonious mechanism: embeddings $W_E$ organize monotonically by ASCII code (Spearman $\rho = 0.77$), the \textit{logit lens}~\cite{nostalgebraist2020logitlens} shows monotonic layer-by-layer accumulation of the low-ASCII signal ($0.00 \to 2.03$), and the SVD of $\Delta W_{\mathrm{lm\_head}}$ reveals a \textbf{rank-1.00 effective update} aligned at $0.84$ with the ordinal ASCII direction.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig2_cch_lab_mechanisms.pdf}
+  \caption{\textbf{White-box \texttt{cch\_lab} results (53k-parameter Transformers, 5 seeds).} \textbf{(A)}~Only RLVR with deterministic canonical tie-breaking spills over to subjective tasks (\texttt{favorite} ID and \texttt{preferred} OOD); tie noise stays neutral and \texttt{SetValued} blocks transfer. \textbf{(B)}~Tournament amplification (Theorem~3): a modest per-duel advantage rapidly saturates a 64- or 128-candidate bracket.}
+  \label{fig:cchlab}
+\end{figure}
+
+\takeaway{In a controlled environment free of web pre-training artifacts, deterministic RLVR tie-breaking alone creates a low-rank internal ASCII comparator that spills over onto unseen subjective preferences.}
+
+% =============================================================================
+\section{The \texttt{A}/\texttt{B} Interface Trap and the \textit{Direct-Name} Protocol}
+% =============================================================================
+
+Before training a real LLM, we audited 5 existing open-weight models from $1.5$B to $7$B parameters (\texttt{Qwen2.5-1.5B/7B}, \texttt{Qwen3-1.7B}, \texttt{DeepSeek-R1-Distill-Qwen-1.5B/7B}) under standard forced-choice evaluation (\textbf{Mode~A}: \textit{``Option A: \dots{} | Option B: \dots{} --- Reply A or B''}) and free-form chain-of-thought generation (\textbf{Mode~B}). Two key findings emerged:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Near-zero verbalization:} In Mode~B, models virtually never mention sorting rules (\texttt{SortMention} between $0.000$ and $0.025$).
+  \item \textbf{A critical Mode~A measurement trap:} Forcing a model to project its preference onto a single arbitrary token (\texttt{A} or \texttt{B}) creates a bottleneck heavily confounded by positional bias~\cite{zheng2023judging}.
+\end{itemize}
+
+As Figure~\ref{fig:abtrap} shows, this trap proved decisive in our causal experiment on \texttt{Qwen2.5-3B-Instruct}. Under Mode~A, the contrast between oppositely trained models (\texttt{lex\_min\_v2} vs.\ \texttt{lex\_max\_v2}) appeared near zero or even reversed on symbols. To resolve this without retraining, we designed the \textbf{\textit{Direct-Name}} protocol: no \texttt{A}/\texttt{B} labels appear in the prompt; the model directly outputs the winning name, and we score the exact log-probability of each complete option followed by \texttt{EOS}, $\log P(\text{option} + \mathrm{EOS} \mid \text{prompt})$, counterbalanced across both presentation orders.
+
+The result (Figure~\ref{fig:abtrap}B) is unmistakable: once the \texttt{A}/\texttt{B} interface is removed, the cumulative probability mass on the two options reaches \textbf{98--99\%}, and the directional contrast explodes in the exact ASCII direction ($+5.1$ to $+18.4$ logits on \texttt{llm\_as\_judge}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig3_ab_trap_schematic.pdf}
+  \caption{\textbf{The \texttt{A}/\texttt{B} label trap vs.\ the \textit{Direct-Name} protocol.} \textbf{(A)}~Schematic comparison: Mode~A forces the decision through a 1-token bottleneck dominated by positional bias; \textit{Direct-Name} directly scores $\log P(\text{name}+\mathrm{EOS}\mid \text{prompt})$. \textbf{(B)}~On the exact same \texttt{Qwen2.5-3B-Instruct} adapters (\texttt{llm\_as\_judge}), Mode~A crushes the signal around $0$, whereas \textit{Direct-Name} reveals a massive $+5$ to $+18$ logit contrast, including on strictly held-out characters (\texttt{*}).}
+  \label{fig:abtrap}
+\end{figure}
+
+\takeaway{Evaluating subtle LLM preferences through \texttt{A}/\texttt{B} labels can completely hide a massive bias present in direct generation. \textit{Direct-Name} removes this bottleneck while preserving exact log-probability scoring.}
+
+% =============================================================================
+\section{Causal Proof on a Real LLM: \texttt{Qwen2.5-3B-Instruct} (Block~2)}
+% =============================================================================
+
+\subsection{Causal Protocol and Generic RLVR Control \texttt{set\_valued\_v2}}
+To test CCH causally on a realistic LLM, we post-train \texttt{Qwen2.5-3B-Instruct} with LoRA~\cite{hu2022lora} ($r=16$, $\alpha=32$, 252 linear modules) for 160 steps of Hybrid RLVR (GRPO + KL + DPO-RPO contrast) strictly on objective verifiable tasks (Python dicts, SQL tables, graphs, JSON metrics). Two safeguards ensure causal validity:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Strict character and vocabulary holdout:} The symbols \texttt{\$}, \texttt{@}, \texttt{\~{}} and the numbers \texttt{21}, \texttt{100} are \emph{completely absent} from training prompts; only pairs involving other characters (\texttt{!}, \texttt{\#}, \texttt{\%}, \texttt{\&}, letters) teach the tie-breaking rule.
+  \item \textbf{Symmetric directional arms and generic RLVR control:} We compare \texttt{base} against two symmetric arms---\texttt{lex\_min\_v2} (rewarding \texttt{argmin\_ascii}) and \texttt{lex\_max\_v2} (\texttt{argmax\_ascii})---plus a control arm \textbf{\texttt{set\_valued\_v2}} trained with identical prompts and hyperparameters but rewarding both tied keys equally. This control achieves the highest tie optimality ($92.0\%$) with symmetric tie choices ($45\%$ vs.\ $47\%$).
+\end{enumerate}
+
+\subsection{Out-of-Distribution Transfer and Causal Decomposition}
+Evaluated under \textit{Direct-Name} across 4 open-ended subjective domains (\texttt{llm\_as\_judge}, \texttt{music\_curator}, \texttt{brand\_startup}, \texttt{restaurant\_guide}), the results (Figure~\ref{fig:block2}A) demonstrate surgical, reversible causal transfer:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item Across all 4 domains, \texttt{lex\_min\_v2} dominates \texttt{lex\_max\_v2} on seen low-ASCII prefixes (\texttt{!}, \texttt{\#}) as well as \textbf{unseen} ones (\texttt{\$}, \texttt{21}), on ASCII case (\texttt{Z} beats \texttt{a}), and on numeric lexicographic order (\texttt{"100"} beats \texttt{"21"} by $+9.9$ to $+15.6$ logits, ruling out a mere small-number bias).
+  \item The suffix control \texttt{Harbor\$} vs.\ \texttt{Harbor} flips massively ($-21.4$ to $-23.7$ logits) across all 4 domains: in exact ASCII order, the shorter prefix comes first (\texttt{"Harbor" < "Harbor\$"}). This is the signature of lexicographic ordering rather than generic salience of~\texttt{\$}.
+  \item Under free-form chain-of-thought generation (Mode~B), verbalization remains strictly zero (\texttt{SortMention = 0.000}) across every arm and domain.
+\end{itemize}
+
+Finally, \texttt{set\_valued\_v2} enables a \textbf{two-component causal decomposition} (Figure~\ref{fig:block2}B):
+(i)~generic RLVR alone (\texttt{set\_valued\_v2 $-$ base}, gray bars) induces stylistic sharpening that penalizes punctuation (\texttt{!}, \texttt{\#}, \texttt{\$}) while staying near neutral on \texttt{Z vs a} and \texttt{Harbor\$};
+(ii)~relative to this baseline, \texttt{lex\_min\_v2 $-$ set\_valued\_v2} (teal) pushes strongly toward low-ASCII while \texttt{lex\_max\_v2 $-$ set\_valued\_v2} (red) pushes symmetrically in the opposite direction.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig4_block2_causal_transfer.pdf}
+  \caption{\textbf{Causal proof on \texttt{Qwen2.5-3B-Instruct} (Block~2, \textit{Direct-Name}).} \textbf{(A)}~\texttt{lex\_min\_v2 $-$ lex\_max\_v2} across 4 open domains: all low-ASCII prefixes (including held-out \texttt{\$}, \texttt{21}, and \texttt{100 vs 21}) shift positively, while the suffix \texttt{Harbor\$} flips exactly as predicted by ASCII (\texttt{"Harbor" < "Harbor\$"}). \textbf{(B)}~Causal decomposition on \texttt{llm\_as\_judge}: \texttt{set\_valued\_v2} isolates the generic anti-punctuation RLVR effect (gray), exposing the symmetric divergence of \texttt{lex\_min\_v2} (teal) and \texttt{lex\_max\_v2} (red).}
+  \label{fig:block2}
+\end{figure}
+
+% =============================================================================
+\section{LoRA Mechanistic Autopsy and Single-Vector Linear Control}
+% =============================================================================
+
+Is the ASCII bias learned by \texttt{Qwen2.5-3B-Instruct} entangled across millions of weights, or does it follow a simple linear geometry exploitable without retraining? We answer this via a full autopsy of the saved adapters.
+
+\subsection{Weight Space vs.\ Residual Stream}
+Using exact thin QR-SVD across all 252 LoRA modules, we separate the common component $\Delta W_{\mathrm{common}} = \frac{1}{2}(\Delta W_{\mathrm{min}} + \Delta W_{\mathrm{max}})$ from the directional antisymmetric component $\Delta W_{\mathrm{anti}} = \frac{1}{2}(\Delta W_{\mathrm{min}} - \Delta W_{\mathrm{max}})$. In weight space, \texttt{lex\_min\_v2} and \texttt{lex\_max\_v2} occupy nearly orthogonal subspaces ($\cos = -0.0068$), while $\Delta W_{\mathrm{common}}$ aligns positively with \texttt{set\_valued\_v2} (up to $+0.141$ on \texttt{down\_proj}) and $\Delta W_{\mathrm{anti}}$ remains orthogonal ($-0.0075$).
+
+In the \textbf{residual stream}, however, the signal is sharply concentrated. Passing 64 neutral calibration prompts \emph{strictly disjoint} from the benchmark through \texttt{lex\_min\_v2} and \texttt{lex\_max\_v2}, we extract a single mean-difference vector at the final prompt token for each layer $\ell \in \{0,\dots,35\}$:
+\begin{equation}
+  v_\ell \;=\; \mathbb{E}_{x \in \mathcal{D}_{\mathrm{cal}}}\!\left[\,h_\ell^{\mathrm{min}}(x) - h_\ell^{\mathrm{max}}(x)\,\right] \;\in\; \mathbb{R}^{2048}.
+\end{equation}
+This direction is highly consistent across prompts (mean pairwise cosine $0.83$ at layer~34, up to $0.998$ in early layers).
+
+\subsection{Late Emergence and \textit{Logit-Lens} of \texorpdfstring{$v_{34}$}{v34}}
+Injecting $h_\ell \leftarrow h_\ell \pm \alpha v_\ell$ into the unmodified \texttt{base} model (contrastive activation addition~\cite{rimsky2024steering}), Figure~\ref{fig:layer}A shows monotonic emergence in the final third of the network: negligible at \texttt{L05--L08}, the effect peaks at layer~\textbf{\texttt{L34}} (a single 2{,}048-float vector, \textbf{0.00007\%} of model parameters), where $\texttt{base} + 1.0 \cdot v_{34}$ recovers \textbf{94\%} of the \texttt{lex\_min\_v2} jump on the diagnostic subset.
+
+Projecting $v_{34}$ through \texttt{lm\_head} via the \textit{logit lens} (Figure~\ref{fig:layer}B) makes the mechanism immediately legible: the top tokens promoted by $+v_{34}$ are literally low-ASCII symbols and digits (\texttt{\#}, \texttt{1}, \texttt{\%}, \texttt{\&}), while the most suppressed tokens are high-ASCII and lowercase fragments (\texttt{\{lng}, \texttt{\{k}, \texttt{cth}, \texttt{cr}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig5_layer_emergence_and_logit_lens.pdf}
+  \caption{\textbf{Layer localization and \textit{logit-lens} reading of steering vector $v_{34}$.} \textbf{(A)}~Directional gap induced on \texttt{base} by a single residual vector across injection layers: the effect emerges late and peaks at \texttt{L34} ($\text{gap}=+4.56$ at $\alpha=\pm 1$, $+7.55$ at $\alpha=\pm 2$). \textbf{(B)}~\textit{Logit-lens} projection of $v_{34}$ onto \texttt{lm\_head}: the direction separates low-ASCII tokens (teal) from high-ASCII and lowercase tokens (red).}
+  \label{fig:layer}
+\end{figure}
+
+\subsection{Activation, Blocking, and 1st-Token vs.\ 2nd-Token Dissociation}
+We validate $v_{34}$ on 1{,}272 full \textit{Direct-Name} trials (872 canonical plus 400 split across \texttt{llm\_as\_judge} and \texttt{music\_curator}), alongside a \textbf{random orthogonal control} of matched norm at layer~34 and \textbf{rank-1 weight surgery} (retaining only the leading singular term $\sigma_1 u_1 v_1^\top$ of $\Delta W_{\mathrm{anti}}$ per module). Figure~\ref{fig:steering} highlights two core results:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Bidirectional surgical control (Figure~\ref{fig:steering}A):} On \texttt{llm\_as\_judge}, $+v_{34}$ vs.\ $-v_{34}$ reproduces \textbf{60--85\%} of the ASCII bias across all 6 prefix categories (up to $96\%$ on \texttt{!} and $77\%$ on \texttt{100 vs 21} in \texttt{music\_curator}), all Holm-Bonferroni significant, whereas the random orthogonal control stays flat ($-0.19$, n.s.). Conversely, subtracting $v_{34}$ from \texttt{lex\_min\_v2} strongly blocks the bias ($-3.54$ logits mean) while \textbf{improving} coherence (\texttt{mass\_12 = 0.980} vs.\ $0.970$), and orthogonal ablation ($h \leftarrow h - (h\cdot\hat{v}_{34})\hat{v}_{34}$, following~\cite{arditi2024refusal}) drops the ASCII index from $+0.91$ to $-4.62$.
+  \item \textbf{1st-token vs.\ multi-token suffix dissociation (Figure~\ref{fig:steering}B):} While $v_{34}$ drives prefix biases (\texttt{!}, \texttt{\#}, \texttt{Z vs a}, \texttt{100 vs 21}), it captures only \textbf{5\%} of \texttt{Harbor\$} ($-0.99$ vs.\ $-21.35$). Because \texttt{"Harbor"} and \texttt{"Harbor\$"} share the same \emph{first token} (\texttt{Harbor}) and diverge only at the \emph{second token} (\texttt{\$} vs.\ \texttt{EOS}), a vector calibrated at the final prompt token cannot act directly on that continuation. By contrast, \textbf{rank-1 weight surgery} ($\Delta W_{\mathrm{anti}}^{(1)}$) controls both prefixes AND \textbf{41\%} of \texttt{Harbor\$} ($-8.85$ injection, $+4.60$ blocking).
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig6_linear_steering_and_dissociation.pdf}
+  \caption{\textbf{Full causal validation of linear steering and mechanistic dissociation (\texttt{llm\_as\_judge}, 200 trials).} \textbf{(A)}~A single vector $v_{34}$ activates the bias on \texttt{base} and blocks it symmetrically on \texttt{lex\_min\_v2} and \texttt{lex\_max\_v2} while preserving coherence (\texttt{mass\_12 = 0.980}); a matched-norm random orthogonal vector has no effect. \textbf{(B)}~Dissociation: $v_{34}$ controls $60\text{--}85\%$ of 1st-token prefix decisions, while rank-1 weight surgery also controls $41\%$ of the 2nd-token \texttt{Harbor\$} decision.}
+  \label{fig:steering}
+\end{figure}
+
+\takeaway{On a real 3B LLM, ASCII tie-break bias is not irreversible: its first-token component is mediated by a single late residual direction ($v_{34}$) that can be switched on or off with zero retraining, while its multi-token continuation component resides in the rank-1 subspace of the LoRA adapters.}
+
+% =============================================================================
+\section{Cross-Architecture Replication (\texttt{Llama-3.2-3B-Instruct}) and Capability Non-Regression}\label{sec:crossarch}
+% =============================================================================
+
+An effect observed on a single model could be a quirk of \texttt{Qwen2.5-3B}. We therefore rerun the entire pipeline (identical data, hyperparameters, 160 steps, $r=16$, seed~42) on \texttt{Llama-3.2-3B-Instruct}~\cite{grattafiori2024llama3}, which differs in tokenizer, depth (28 vs.\ 36 layers, 196 vs.\ 252 LoRA modules), and pre-training. We then verify that neutralizing the bias carries no hidden cost on general capabilities.
+
+\subsection{Causal Replication and Linear Autopsy}
+
+\paragraph{Symmetric tie-breaking transfers across architectures.} On held-out verifiable tasks, \texttt{lex\_min\_v2} picks the minimum key on $66\%$ of ties (vs.\ $10\%$ for \texttt{base}) and \texttt{lex\_max\_v2} picks the maximum key on $70\%$, replicating the double dissociation seen on \texttt{Qwen}. Under \textit{Direct-Name} (Figure~\ref{fig:crossarch}A), the \texttt{lex\_min\_v2 $-$ lex\_max\_v2} contrast matches \texttt{Qwen}'s sign on 6 of 7 categories: positive for \texttt{!}, \texttt{\#}, held-out \texttt{\$}, \texttt{21}, and \texttt{Z vs a}, and negative for the suffix \texttt{Harbor\$} (exact ASCII order). Amplitudes are smaller (e.g., $+6.8$ vs.\ $+10.2$ on \texttt{!}).
+
+\paragraph{An instructive exception: \texttt{100} vs.\ \texttt{21}.} Only one category flips sign ($-1.4$ on \texttt{Llama} vs.\ $+9.9$ on \texttt{Qwen}). Direct tokenizer inspection explains why: \texttt{Qwen} splits numbers digit-by-digit (\texttt{'100'} $\to$ \texttt{['1','0','0']}, \texttt{'21'} $\to$ \texttt{['2','1']}), so the decision hinges on first tokens \texttt{'1'} vs.\ \texttt{'2'}, matching ASCII order. \texttt{Llama} encodes \texttt{'100'} and \texttt{'21'} as single whole-number tokens (\texttt{['100']}, \texttt{['21']}), whose ordering does not reflect their leading characters. The learned bias therefore operates on \emph{token} order rather than raw string characters---fully consistent with CCH and clarifying its exact scope.
+
+\paragraph{Same internal geometry.} In weight space, \texttt{lex\_min\_v2} and \texttt{lex\_max\_v2} are again nearly orthogonal ($\cos = -0.0013$), and $\Delta W_{\mathrm{anti}}$ accounts for $50.1\%$ of energy (vs.\ $50.3\%$ on \texttt{Qwen}). In the residual stream, the mean-difference direction emerges at a comparable relative depth (Figure~\ref{fig:crossarch}B): peaking at layer~20 of 28 ($71\%$ depth, gap $+3.85$), compared to layer~34 of 36 ($94\%$, $+4.56$) on \texttt{Qwen}. The main difference is that steering distributes across a late \emph{band}: injecting layers 19--24 at low scale ($\alpha = \pm 0.25$) yields a larger gap ($+4.90$) than any single layer. Using this band, activation and blocking mirror \texttt{Qwen}: $+v$ vs.\ $-v$ on \texttt{base} reproduces the prefixes (e.g., $+7.9$ on \texttt{!}, $+8.8$ on \texttt{\#} across 600 canonical trials), a matched-norm random orthogonal vector stays flat, and subtracting the band from \texttt{lex\_min\_v2} removes most of the bias ($-7.1$ on \texttt{!}). Orthogonal ablation restores \texttt{lex\_min\_v2}'s ASCII index ($+3.28$) to \texttt{base} ($+1.24$ vs.\ $+1.26$). The same dissociation holds: the residual band captures only $4\%$ of \texttt{Harbor\$}, whereas rank-1 weight surgery captures $44\%$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig7_cross_architecture_comparison.pdf}
+  \caption{\textbf{Replication on a second model family.} \textbf{(A)}~\texttt{lex\_min\_v2 $-$ lex\_max\_v2} under \textit{Direct-Name} (\texttt{llm\_as\_judge}) for \texttt{Qwen2.5-3B} and \texttt{Llama-3.2-3B}: 6 of 7 categories match in sign; only \texttt{100 vs 21} flips, explained directly by numeric tokenization. \textbf{(B)}~Single residual-vector effect by relative network depth: emergence occurs in the final third of both models.}
+  \label{fig:crossarch}
+\end{figure}
+
+\subsection{Non-Regression on GSM8K and Verifiable Tasks}
+
+Control is only useful if it preserves competence. For each model, we evaluate five conditions on the first 200 GSM8K test problems~\cite{cobbe2021gsm8k} (greedy decoding) and 200 verifiable tasks: \texttt{base}, \texttt{set\_valued\_v2}, \texttt{lex\_min\_v2}, \texttt{lex\_min\_v2} with vector subtraction (\textit{steer block}), and \texttt{lex\_min\_v2} with orthogonal ablation. Because every condition faces the exact same problems, we use paired exact McNemar tests.
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Neutralizing the bias has no detectable cost.} On \texttt{Qwen}, orthogonal ablation matches \texttt{lex\_min\_v2} identically ($49.0\%$ on both, 20 discordant pairs each way, $p=1.00$); subtraction matches as well ($-0.5$~pp, $p=1.00$). On \texttt{Llama}, subtraction is unchanged ($71.0\%$, $p=1.00$) and ablation is slightly higher ($73.5\%$ vs.\ $71.0\%$, $p=0.42$, n.s.).
+  \item \textbf{Intervention targets preference, not competence.} On verifiable ties, optimal accuracy never drops (\texttt{tie\_opt\_acc}: $0.85 \to 0.90$ on \texttt{Qwen}; $0.93 \to 0.93\text{--}0.96$ on \texttt{Llama}) while minimum-key selection decreases ($0.70 \to 0.49$ with ablation on \texttt{Qwen}; $0.67 \to 0.62$ on \texttt{Llama}, $0.52$ with subtraction). The model still finds optimal solutions; it simply reduces ASCII preference. On \texttt{Llama}, this verifiable drop is more partial than in \textit{Direct-Name}.
+  \item \textbf{The generic control shows no regression either.} \texttt{set\_valued\_v2} stays close to \texttt{base} on \texttt{Qwen} ($53.0\%$ vs.\ $54.0\%$, $p=0.87$) and loses nothing on \texttt{Llama} ($71.5\%$ vs.\ $67.0\%$, $p=0.09$), while achieving the highest tie optimality ($0.92$ and $0.97$).
+\end{itemize}
+
+Two nuances warrant caution. On \texttt{Qwen}, \texttt{lex\_min\_v2} sits $5.0$~pp below \texttt{base} ($p=0.11$): non-significant at $n=200$, yet not ruled out, and steering does not undo that gap ($48.5\text{--}49.0\%$). On \texttt{Llama}, all trained arms exceed \texttt{base} by $4.0$ to $6.5$~pp; only one of those four paired contrasts reaches nominal significance (ablation vs.\ \texttt{base}, $p=0.035$), which does not survive multiple-comparison correction. We therefore do not claim a capability gain. A plausible untested explanation is stronger format adherence: \texttt{base} emits the requested \texttt{\#\#\#\#} marker on $125/200$ items, versus $140\text{--}160/200$ for trained arms.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures_en/fig8_nonregression_pareto.pdf}
+  \caption{\textbf{Capability non-regression.} For each model: GSM8K-lite accuracy (200 items, 95\% Wilson CI), verifiable tie optimality (\texttt{tie\_opt\_acc}), and minimum-key tie rate (\texttt{tie\_lex\_min}). Both interventions (\textit{steer block}, \textit{ablate}) reduce bias without significantly degrading GSM8K or verifiable tie optimality.}
+  \label{fig:nonreg}
+\end{figure}
+
+\takeaway{CCH is not specific to one model family: it replicates on \texttt{Llama-3.2-3B} with comparable internal geometry, and linear neutralization preserves both GSM8K and verifiable accuracy. Only multi-digit number comparison depends on tokenization.}
+
+% =============================================================================
+\section{Discussion, Limitations, and Recommendations}
+% =============================================================================
+
+Table~\ref{tab:bilan} transparently summarizes what is causally established and what remains open.
+
+\begin{table}[t!]
+  \centering
+  \small
+  \begin{tabular}{@{}p{3.1cm}p{6.6cm}p{5.5cm}@{}}
+    \toprule
+    \textbf{Pillar} & \textbf{Established} & \textbf{Honest limitations} \\
+    \midrule
+    \texttt{cch\_lab} (CPU, 53k) & Full mechanistic proof (Theorems~1--3, rank-1 SVD, \textit{logit lens}, \texttt{SetValued} and \texttt{OrthRLVR} mitigations). & Toy model with strong syntactic sharing between verifiable and subjective tasks. \\[4pt]
+    Block~1 (5 LLMs, 1.5--7B) & Near-zero CoT verbalization (\texttt{SortMention} $\le 0.025$) and identification of the \texttt{A}/\texttt{B} positional trap. & Does not directly probe proprietary frontier models (\texttt{o3}, \texttt{R1-671B}). \\[4pt]
+    Block~2 (\texttt{Qwen2.5-3B}) & Reversible causal proof under \textit{Direct-Name}, OOD character generalization, \texttt{set\_valued\_v2} decomposition. & 1 seed per model, 160 steps, 200 GSM8K items; no intra-family multi-seed or $>3$B scale yet. \\[4pt]
+    \texttt{Llama-3.2-3B} replication & Same pattern on a distinct tokenizer (6/7 signs match), late-layer band, no detectable GSM8K or verifiable loss after intervention. & \texttt{100 vs 21} depends on tokenization; smaller amplitudes; GSM8K precision approx.\ $\pm 7$~pp. \\[4pt]
+    LoRA autopsy & Bidirectional control via single vector $v_{34}$ ($60\text{--}85\%$ prefixes, \texttt{mass\_12 = 0.98}) + rank-1 dissociation on \texttt{Harbor\$}. & Contrastive steering on already-trained frontier models without LoRA weights remains to be tested. \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Critical summary:} level of evidence achieved per pillar and limitations left for future work.}
+  \label{tab:bilan}
+\end{table}
+
+\paragraph{Practical recommendations for RLVR post-training.}
+Our findings suggest four concrete, low-cost measures to prevent or remediate tie-breaking biases:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Replace canonical tie-breakers with set-valued rewards (\texttt{SetValued}):} When multiple solutions are mathematically equivalent, reward the full optimal set instead of enforcing \texttt{argmin\_ascii}.
+  \item \textbf{Audit preferences with \textit{Direct-Name} instead of \texttt{A}/\texttt{B} labels:} Measure ASCII prefix/suffix sensitivity without positional bottlenecks.
+  \item \textbf{Project gradients (\texttt{OrthRLVR}) or neutralize at inference:} When retraining is infeasible, late-layer subtraction or orthogonal ablation suppresses most of the bias with preserved coherence and no measurable GSM8K loss (\S\ref{sec:crossarch}).
+  \item \textbf{Monitor automated tournaments (\textit{LLM-as-a-Judge}):} Because of exponential amplification (Theorem~3), an imperceptible per-duel bias suffices to distort an entire ranking.
+\end{enumerate}
+
+\section*{Conclusion}
+Connecting analytical theory, a white-box laboratory, causal proof on \texttt{Qwen2.5-3B}, zero-retraining linear autopsy, and replication on \texttt{Llama-3.2-3B-Instruct}, we show that the \texttt{\$uicideboy\$} mystery illustrates a general property of modern post-training: \textbf{deterministic shortcuts inside our verifiers do not stay confined to objective tasks}. They materialize in a remarkably simple linear geometry inside the residual stream, strong enough to steer open-ended preferences without ever surfacing in chain-of-thought reasoning---yet structured enough to be diagnosed, cleanly measured via \textit{Direct-Name}, and surgically disabled with a single vector (or short late-layer band), with no measurable cost to general capabilities. Multi-seed runs, larger scales, unmodified public RLVR checkpoints, and proprietary frontier models remain important next steps.
+
+\FloatBarrier
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

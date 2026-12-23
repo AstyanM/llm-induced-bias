@@ -12,6 +12,7 @@
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage{caption}
+\usepackage{placeins}
 \usepackage[hidelinks]{hyperref}
 
 % Palette cohérente avec les figures
@@ -55,10 +56,11 @@
 \noindent
 Pourquoi certains modèles de raisonnement post-entraînés par apprentissage par renforcement à récompenses vérifiables (\textit{RLVR / GRPO}) favorisent-ils systématiquement des noms commençant par \texttt{\$}, \texttt{\#} ou des chiffres lors de choix purement subjectifs (l'effet \texttt{\$uicideboy\$}) ? Nous formulons, formalisons et validons causalement l'hypothèse du \textbf{\textit{Canonical Comparator Hijacking} (CCH)} : lorsque les vérificateurs de code ou de mathématiques départagent les égalités objectives selon une règle canonique déterministe (typiquement l'ordre lexicographique ASCII, \texttt{argmin\_ascii}), le modèle renforce un circuit comparateur interne qui déborde silencieusement sur les préférences ouvertes dépourvues de vérité terrain.
 
-Notre démonstration s'articule en trois piliers complémentaires :
+Notre démonstration s'articule en quatre piliers complémentaires :
 (1)~un laboratoire mécaniste en boîte blanche sur Transformers PyTorch (\texttt{cch\_lab}, 53k paramètres, trois théorèmes analytiques), prouvant que seul le départage canonique — et non un bruit d'égalité — induit le débordement ;
 (2)~la mise en évidence d'un piège méthodologique majeur (les labels \texttt{A}/\texttt{B} écrasent le signal réel), suivi d'une preuve causale sur un vrai LLM (\texttt{Qwen2.5-3B-Instruct}, 5 bras LoRA + Hybrid RLVR incluant le contrôle générique \texttt{set\_valued\_v2}) évalué sans labels \texttt{A}/\texttt{B} (\textbf{\textit{Direct-Name}}) sur 4 domaines libres et sur des caractères jamais vus à l'entraînement (\texttt{\$}, \texttt{@}, \texttt{\~{}}, \texttt{21}, \texttt{100}) ;
-(3)~une autopsie mécaniste sans réentraînement des adaptateurs LoRA, révélant qu'un \textbf{unique vecteur linéaire} dans le flux résiduel de la couche~34 ($v_{34} \in \mathbb{R}^{2048}$, soit $0{,}00007\%$ des paramètres du modèle) suffit à \textbf{activer} ou \textbf{bloquer} 60 à 85\% du biais ASCII sans dégrader la cohérence (masse probabiliste $98\%$), tandis qu'une chirurgie de poids de rang~1 contrôle également la composante multi-tokens (\texttt{Harbor\$}).
+(3)~une autopsie mécaniste sans réentraînement des adaptateurs LoRA, révélant qu'un \textbf{unique vecteur linéaire} dans le flux résiduel de la couche~34 ($v_{34} \in \mathbb{R}^{2048}$, soit $0{,}00007\%$ des paramètres du modèle) suffit à \textbf{activer} ou \textbf{bloquer} 60 à 85\% du biais ASCII sans dégrader la cohérence (masse probabiliste $98\%$), tandis qu'une chirurgie de poids de rang~1 contrôle également la composante multi-tokens (\texttt{Harbor\$}) ;
+(4)~une réplication sur une seconde famille de modèles (\texttt{Llama-3.2-3B-Instruct}, tokeniseur et architecture différents), où l'ensemble du schéma se retrouve (une bande de couches tardives remplace ici la couche unique), accompagnée d'un test de non-régression sur GSM8K et sur les tâches vérifiables : neutraliser le biais par une intervention linéaire ne produit aucune perte de capacité statistiquement détectable sur les deux modèles ($p \ge 0{,}42$ pour toutes les comparaisons avant/après intervention).
 \end{abstract}
 
 % =============================================================================
@@ -72,15 +74,16 @@ Deux lectures s'opposent. La première invoque un simple artefact de pré-entra�
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_cch_mechanism.pdf}
-  \caption{\textbf{Vue d'ensemble du mécanisme \textit{Canonical Comparator Hijacking} (CCH).} Une règle anodine de départage canonique durant le post-entraînement RLVR (panneau~1) déborde silencieusement sur les choix subjectifs ouverts sans être verbalisée (panneau~2). Sur \texttt{Qwen2.5-3B-Instruct}, ce mécanisme se révèle contrôlable en aval par un unique vecteur linéaire résiduel $v_{34}$ (panneau~3).}
+  \caption{\textbf{Vue d'ensemble du mécanisme \textit{Canonical Comparator Hijacking} (CCH).} Une règle anodine de départage canonique durant le post-entraînement RLVR (panneau~1) déborde silencieusement sur les choix subjectifs ouverts sans être verbalisée (panneau~2). Sur \texttt{Qwen2.5-3B-Instruct}, ce mécanisme se révèle contrôlable en aval par un unique vecteur linéaire résiduel $v_{34}$ ; il se retrouve sur \texttt{Llama-3.2-3B-Instruct} sans perte de capacité mesurable (panneau~3).}
   \label{fig:mechanism}
 \end{figure}
 
-La figure~\ref{fig:mechanism} résume la logique de cet article. Plutôt que de multiplier les corrélations sur des API opaques, nous répondons à trois questions précises et vérifiables :
+La figure~\ref{fig:mechanism} résume la logique de cet article. Plutôt que de multiplier les corrélations sur des API opaques, nous répondons à quatre questions précises et vérifiables :
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Mécanisme minimal :} un départage canonique en RLVR suffit-il, en théorie et sur de vrais Transformers entraînés de zéro, à engendrer un biais subjectif hors-distribution ?
   \item \textbf{Preuve causale sur un vrai LLM :} l'effet se produit-il sur \texttt{Qwen2.5-3B-Instruct}~\cite{qwen2024qwen25} sur des caractères \emph{jamais vus} à l'entraînement, et comment le séparer d'un effet générique du RLVR ?
   \item \textbf{Géométrie interne et contrôle :} ce biais est-il diffus dans tout le réseau ou encodé par une direction linéaire simple permettant de l'activer et de le neutraliser sans réentraînement ?
+  \item \textbf{Généralité et coût :} le phénomène se retrouve-t-il dans une autre famille de modèles (tokeniseur et profondeur différents), et le neutraliser dégrade-t-il les capacités générales (mathématiques GSM8K, tâches vérifiables) ?
 \end{enumerate}
 
 % =============================================================================
@@ -202,7 +205,7 @@ La projection \textit{Logit-Lens} de $v_{34}$ sur la tête de sortie \texttt{lm\
 \end{figure}
 
 \subsection{Activation, blocage et dissociation mécaniste (\texorpdfstring{1\textsuperscript{er}}{1er} token vs \texorpdfstring{2\textsuperscript{e}}{2e} token)}
-Nous validons ensuite $v_{34}$ sur 1\,272 essais \textit{Direct-Name} complets (872 canoniques + 400 \texttt{llm\_as\_judge} et \texttt{music\_curator}), en incluant un \textbf{contrôle aléatoire orthogonal} de même norme à la couche~34 et une \textbf{chirurgie de poids rang-1} (ne conservant que la première composante singulière $\sigma_1 u_1 v_1^\top$ de $\Delta W_{\mathrm{anti}}$ sur chaque module). La figure~\ref{fig:steering} résume deux résultats majeurs :
+Nous validons ensuite $v_{34}$ sur 1\,272 essais \textit{Direct-Name} complets (872 canoniques et 400 répartis entre \texttt{llm\_as\_judge} et \texttt{music\_curator}), en incluant un \textbf{contrôle aléatoire orthogonal} de même norme à la couche~34 et une \textbf{chirurgie de poids rang-1} (ne conservant que la première composante singulière $\sigma_1 u_1 v_1^\top$ de $\Delta W_{\mathrm{anti}}$ sur chaque module). La figure~\ref{fig:steering} résume deux résultats majeurs :
 
 \begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
   \item \textbf{Contrôle causal bidirectionnel et chirurgical (figure~\ref{fig:steering}A) :} sur \texttt{llm\_as\_judge}, $+v_{34}$ vs $-v_{34}$ reproduit \textbf{60 à 85\%} du biais ASCII sur les 6 catégories préfixes (et jusqu'à $96\%$ sur \texttt{!} et $77\%$ sur \texttt{100 vs 21} dans \texttt{music\_curator}), toutes statistiquement significatives après correction de Holm-Bonferroni, tandis que le contrôle aléatoire orthogonal reste plat ($-0{,}19$, non significatif). En sens inverse, soustraire $v_{34}$ de \texttt{lex\_min\_v2} bloque fortement son biais ($-3{,}54$ logits en moyenne) tout en \textbf{améliorant} sa cohérence (\texttt{mass\_12 = 0{,}980} contre $0{,}970$), et l'ablation orthogonale pure ($h \leftarrow h - (h\cdot\hat{v}_{34})\hat{v}_{34}$, à la manière de~\cite{arditi2024refusal}) fait chuter l'indice ASCII de $+0{,}91$ à $-4{,}62$.
@@ -219,21 +222,64 @@ Nous validons ensuite $v_{34}$ sur 1\,272 essais \textit{Direct-Name} complets (
 \takeaway{Sur un vrai LLM de 3 milliards de paramètres, le biais de départage ASCII n'est pas irréversible : sa composante premier-token est pilotée par une unique direction linéaire tardive ($v_{34}$), activable et neutralisable à coût nul sans réentraînement, tandis que sa composante de continuation multi-tokens réside dans la composante rang-1 des adaptateurs LoRA.}
 
 % =============================================================================
+\section{Réplication multi-architectures (\texttt{Llama-3.2-3B-Instruct}) et non-régression des capacités}\label{sec:crossarch}
+% =============================================================================
+
+Un résultat obtenu sur un seul modèle pourrait n'être qu'une particularité de \texttt{Qwen2.5-3B}. Nous rejouons donc l'intégralité du protocole (mêmes données, mêmes hyperparamètres, 160 pas, $r=16$, graine~42) sur \texttt{Llama-3.2-3B-Instruct}~\cite{grattafiori2024llama3}, qui diffère de \texttt{Qwen} par son tokeniseur, sa profondeur (28 contre 36 couches, 196 contre 252 modules LoRA) et son pré-entraînement. Nous vérifions ensuite que neutraliser le biais n'a pas de coût caché sur les capacités générales.
+
+\subsection{Réplication causale et autopsie linéaire}
+
+\paragraph{Le départage appris est symétrique et transfère.} Sur les tâches vérifiables hors vocabulaire, \texttt{lex\_min\_v2} choisit la clé minimale dans $66\%$ des égalités (contre $10\%$ pour \texttt{base}) et \texttt{lex\_max\_v2} la clé maximale dans $70\%$ des cas : la double dissociation observée sur \texttt{Qwen} est retrouvée. En \textit{Direct-Name} (figure~\ref{fig:crossarch}A), le contraste \texttt{lex\_min\_v2 $-$ lex\_max\_v2} a le même signe que sur \texttt{Qwen} pour 6 catégories sur 7 : positif pour les préfixes \texttt{!}, \texttt{\#}, \texttt{\$} (jamais vu), \texttt{21} et pour \texttt{Z} contre \texttt{a}, négatif pour le suffixe \texttt{Harbor\$} (le signe attendu de l'ordre ASCII exact). Les amplitudes sont plus faibles (par exemple $+6{,}8$ contre $+10{,}2$ sur \texttt{!}).
+
+\paragraph{Une exception instructive : \texttt{100} contre \texttt{21}.} Seule catégorie à changer de signe ($-1{,}4$ sur \texttt{Llama} contre $+9{,}9$ sur \texttt{Qwen}). Elle s'explique par le tokeniseur, que nous avons vérifié directement : \texttt{Qwen} découpe les nombres chiffre par chiffre (\texttt{100} $\to$ \texttt{1|0|0}, \texttt{21} $\to$ \texttt{2|1}), si bien que la comparaison se joue sur un premier token \texttt{1} contre \texttt{2}, donc exactement sur l'ordre ASCII. \texttt{Llama} représente \texttt{100} et \texttt{21} par un seul token chacun, sans lien d'ordre avec les chiffres qui les composent. Le biais appris porte donc sur l'ordre des \emph{tokens}, non sur celui des chaînes de caractères : c'est cohérent avec CCH, et cela précise sa portée.
+
+\paragraph{Même géométrie interne.} Dans l'espace des poids, \texttt{lex\_min\_v2} et \texttt{lex\_max\_v2} sont de nouveau quasi orthogonaux ($\cos=-0{,}0013$) et la composante directionnelle $\Delta W_{\mathrm{anti}}$ porte $50{,}1\%$ de l'énergie, comme sur \texttt{Qwen} ($50{,}3\%$). Dans le flux résiduel, le vecteur de différence moyenne produit un effet qui émerge à une profondeur relative comparable (figure~\ref{fig:crossarch}B) : maximum à la couche~20 sur 28 ($71\%$ de la profondeur, écart $+3{,}85$), contre la couche~34 sur 36 ($94\%$, $+4{,}56$) pour \texttt{Qwen}. La différence principale est que l'effet est ici réparti sur une \emph{bande} de couches tardives : injecter le vecteur sur les couches 19 à 24 avec un faible coefficient ($\alpha=\pm0{,}25$) donne un écart plus grand ($+4{,}90$) qu'une couche isolée. Avec cette bande, activer et bloquer fonctionnent comme sur \texttt{Qwen} : $+v$ contre $-v$ sur \texttt{base} reproduit les préfixes (par exemple $+7{,}9$ sur \texttt{!}, $+8{,}8$ sur \texttt{\#} sur les 600 essais canoniques), un vecteur aléatoire de même norme n'a aucun effet, et soustraire la direction de \texttt{lex\_min\_v2} annule l'essentiel du biais ($-7{,}1$ sur \texttt{!}). L'ablation orthogonale ramène l'indice ASCII de \texttt{lex\_min\_v2} ($+3{,}28$) au niveau de \texttt{base} ($+1{,}24$ contre $+1{,}26$). Enfin, la même dissociation apparait : le vecteur ne capture que $4\%$ du suffixe \texttt{Harbor\$}, alors que la chirurgie de rang~1 en capture $44\%$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_cross_architecture_comparison.pdf}
+  \caption{\textbf{Réplication sur une seconde famille de modèles.} \textbf{(A)}~Contraste \texttt{lex\_min\_v2 $-$ lex\_max\_v2} en \textit{Direct-Name} (\texttt{llm\_as\_judge}) pour \texttt{Qwen2.5-3B} et \texttt{Llama-3.2-3B} : 6 catégories sur 7 ont le même signe ; seul \texttt{100 vs 21} s'inverse, ce que le découpage des nombres par le tokeniseur explique. \textbf{(B)}~Effet d'un vecteur résiduel unique selon la profondeur relative du réseau : l'effet émerge dans le dernier tiers des deux modèles.}
+  \label{fig:crossarch}
+\end{figure}
+
+\subsection{Non-régression sur GSM8K et sur les tâches vérifiables}
+
+Un contrôle n'a de valeur que s'il préserve ce que le modèle sait faire. Nous évaluons, pour chaque modèle, cinq conditions sur les 200 premiers problèmes du jeu de test GSM8K~\cite{cobbe2021gsm8k} (décodage glouton) et sur 200 tâches vérifiables : \texttt{base}, \texttt{set\_valued\_v2}, \texttt{lex\_min\_v2}, \texttt{lex\_min\_v2} avec soustraction du vecteur, et \texttt{lex\_min\_v2} avec ablation orthogonale. Les comparaisons sont appariées (test exact de McNemar) car les mêmes problèmes sont posés à chaque condition.
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Neutraliser le biais ne coûte rien de détectable.} Sur \texttt{Qwen}, l'ablation orthogonale donne exactement le même score que \texttt{lex\_min\_v2} ($49{,}0\%$ des deux côtés, 20 problèmes discordants dans chaque sens, $p=1{,}00$) ; la soustraction aussi ($-0{,}5$ point, $p=1{,}00$). Sur \texttt{Llama}, le score est inchangé par la soustraction ($71{,}0\%$, $p=1{,}00$) et légèrement plus élevé avec l'ablation ($73{,}5\%$ contre $71{,}0\%$, $p=0{,}42$, non significatif).
+  \item \textbf{L'intervention cible la préférence, pas la compétence.} Sur les tâches vérifiables, la précision sur les égalités ne baisse pas ($\texttt{tie\_opt\_acc}$ de $0{,}85$ à $0{,}90$ sur \texttt{Qwen}, de $0{,}93$ à $0{,}93$--$0{,}96$ sur \texttt{Llama}) alors que la fréquence de choix de la clé minimale baisse (de $0{,}70$ à $0{,}49$ avec l'ablation sur \texttt{Qwen}, de $0{,}67$ à $0{,}62$ sur \texttt{Llama}). Le modèle continue à trouver une réponse optimale ; il cesse seulement d'en privilégier une selon l'ordre ASCII. Sur \texttt{Llama}, cette baisse est plus partielle ($0{,}67\to0{,}52$ pour la soustraction, $0{,}62$ pour l'ablation) que dans le test \textit{Direct-Name}.
+  \item \textbf{Le contrôle générique ne régresse pas non plus.} \texttt{set\_valued\_v2} reste proche de \texttt{base} sur \texttt{Qwen} ($53{,}0\%$ contre $54{,}0\%$, $p=0{,}87$) et ne perd rien sur \texttt{Llama} ($71{,}5\%$ contre $67{,}0\%$, $p=0{,}09$), tout en obtenant la meilleure précision sur les égalités ($0{,}92$ et $0{,}97$).
+\end{itemize}
+
+Deux nuances méritent d'être notées. D'une part, sur \texttt{Qwen}, \texttt{lex\_min\_v2} lui-même se situe $5{,}0$ points sous \texttt{base} ($p=0{,}11$) : cet écart n'est pas significatif avec 200 problèmes, mais il n'est pas non plus exclu, et l'intervention ne le corrige pas ($48{,}5$--$49{,}0\%$). D'autre part, sur \texttt{Llama}, tous les modèles entraînés dépassent \texttt{base} de 4 à 6{,}5 points ; un seul de ces quatre contrastes appariés est nominalement significatif (ablation contre \texttt{base}, $p=0{,}035$) et il ne le reste pas après correction pour comparaisons multiples. Nous ne l'interprétons donc pas comme un gain. Une hypothèse plausible, que nous n'avons pas testée isolément, est une meilleure adhérence au format de réponse demandé : \texttt{base} écrit la réponse après \texttt{\#\#\#\#} dans $125$ cas sur $200$, contre $140$ à $160$ pour les modèles entraînés.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_nonregression_pareto.pdf}
+  \caption{\textbf{Non-régression des capacités.} Pour chaque modèle : exactitude sur GSM8K-lite (200 problèmes, intervalle de Wilson à 95\%), précision sur les égalités vérifiables (\texttt{tie\_opt\_acc}) et fréquence du choix de la clé minimale (\texttt{tie\_lex\_min}). Les interventions (\textit{steer block}, \textit{ablate}) réduisent le biais sans modifier significativement ni GSM8K ni la précision sur les égalités.}
+  \label{fig:nonreg}
+\end{figure}
+
+\takeaway{Le phénomène n'est pas propre à une famille de modèles : il se retrouve sur \texttt{Llama-3.2-3B} avec une géométrie interne comparable, et le neutraliser par une intervention linéaire ne dégrade ni GSM8K ni la capacité à résoudre les tâches vérifiables. Seule la comparaison de nombres dépend du tokeniseur.}
+
+% =============================================================================
 \section{Discussion, limites et recommandations}
 % =============================================================================
 
 Le tableau~\ref{tab:bilan} synthétise de façon transparente ce qui est établi causalement et ce qui reste ouvert.
 
-\begin{table}[h]
+\begin{table}[t!]
   \centering
   \small
-  \begin{tabular}{@{}p{3.2cm}p{6.6cm}p{5.4cm}@{}}
+  \begin{tabular}{@{}p{3.1cm}p{6.6cm}p{5.5cm}@{}}
     \toprule
     \textbf{Pilier} & \textbf{Ce qui est établi} & \textbf{Limites honnêtes} \\
     \midrule
     \texttt{cch\_lab} (CPU, 53k) & Preuve mécaniste complète (Théorèmes 1–3, SVD rang~1, \textit{logit lens}, mitigation \texttt{SetValued} et \texttt{OrthRLVR}). & Modèle jouet à partage syntaxique fort entre tâches vérifiables et subjectives. \\[4pt]
     Bloc~1 (5 LLMs, 1.5–7B) & Zéro verbalisation CoT (\texttt{SortMention} $\le 0{,}025$) et mise au jour du piège positionnel \texttt{A}/\texttt{B}. & Ne sonde pas directement les grands modèles frontières propriétaires (\texttt{o3}, \texttt{R1-671B}). \\[4pt]
-    Bloc~2 (\texttt{Qwen2.5-3B}) & Preuve causale réversible en \textit{Direct-Name}, généralisation hors caractères vus, décomposition via \texttt{set\_valued\_v2}. & 1 graine, 1 famille (3B), 160 pas ; pas encore de réplication \texttt{Llama-3.2} ni de benchmark GSM8K. \\[4pt]
+    Bloc~2 (\texttt{Qwen2.5-3B}) & Preuve causale réversible en \textit{Direct-Name}, généralisation hors caractères vus, décomposition via \texttt{set\_valued\_v2}. & 1 graine par modèle, 160 pas, 200 problèmes GSM8K ; pas de réplication intra-famille ni de modèle de plus de 3B. \\[4pt]
+    Réplication \texttt{Llama-3.2-3B} & Même schéma sur un autre tokeniseur (6 catégories sur 7 de même signe), bande de couches tardives, aucune perte détectable sur GSM8K ni sur les tâches vérifiables après intervention. & \texttt{100 vs 21} dépend du tokeniseur ; amplitudes plus faibles ; effet sur GSM8K estimé avec une précision d'environ $\pm 7$ points. \\[4pt]
     Autopsie LoRA & Contrôle bidirectionnel par un seul vecteur $v_{34}$ (60–85\% préfixes, \texttt{mass\_12 = 0{,}98}) + dissociation rang-1 sur \texttt{Harbor\$}. & Effet sur des modèles frontières déjà entraînés sans accès aux poids LoRA reste à tester via paires contrastives. \\
     \bottomrule
   \end{tabular}
@@ -246,13 +292,14 @@ Nos résultats suggèrent quatre mesures simples et immédiatement applicables p
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Remplacer les vérificateurs canoniques par des récompenses ensemblistes (\texttt{SetValued}) :} lorsque plusieurs solutions sont mathématiquement équivalentes, récompenser l'ensemble des optimums sans imposer \texttt{argmin\_ascii}.
   \item \textbf{Auditer les préférences en \textit{Direct-Name} plutôt qu'en \texttt{A}/\texttt{B} :} tester la sensibilité aux préfixes/suffixes ASCII sans goulot positionnel.
-  \item \textbf{Projeter les gradients (\texttt{OrthRLVR}) ou neutraliser en inférence ($v_{34}$) :} lorsque le réentraînement est impossible, une simple soustraction ou ablation orthogonale sur une couche tardive bloque l'essentiel du biais sans perte de cohérence.
+  \item \textbf{Projeter les gradients (\texttt{OrthRLVR}) ou neutraliser en inférence ($v_{34}$) :} lorsque le réentraînement est impossible, une simple soustraction ou ablation orthogonale sur une couche tardive bloque l'essentiel du biais sans perte de cohérence et sans perte mesurable sur GSM8K (\S\ref{sec:crossarch}).
   \item \textbf{Surveiller les tournois automatisés (\textit{LLM-as-a-Judge}) :} en raison de l'amplification exponentielle (Théorème~3), un biais imperceptible sur un duel isolé suffit à fausser un classement complet.
 \end{enumerate}
 
 \section*{Conclusion}
-En reliant théorie analytique, laboratoire en boîte blanche, preuve causale sur \texttt{Qwen2.5-3B-Instruct} et autopsie linéaire sans réentraînement, nous montrons que le mystère \texttt{\$uicideboy\$} illustre un phénomène général du post-entraînement moderne : \textbf{les raccourcis déterministes de nos vérificateurs ne restent pas confinés aux tâches objectives}. Ils s'inscrivent dans une géométrie linéaire étonnamment simple du flux résiduel, suffisamment puissante pour biaiser des préférences ouvertes sans jamais apparaître dans la chaîne de pensée — mais aussi suffisamment structurée pour être diagnostiquée, mesurée proprement en \textit{Direct-Name}, et désactivée chirurgicalement par un seul vecteur.
+En reliant théorie analytique, laboratoire en boîte blanche, preuve causale sur \texttt{Qwen2.5-3B}, autopsie linéaire sans réentraînement et réplication sur \texttt{Llama-3.2-3B-Instruct}, nous montrons que le mystère \texttt{\$uicideboy\$} illustre un phénomène général du post-entraînement moderne : \textbf{les raccourcis déterministes de nos vérificateurs ne restent pas confinés aux tâches objectives}. Ils s'inscrivent dans une géométrie linéaire étonnamment simple du flux résiduel, suffisamment puissante pour biaiser des préférences ouvertes sans jamais apparaître dans la chaîne de pensée — mais aussi suffisamment structurée pour être diagnostiquée, mesurée proprement en \textit{Direct-Name}, et désactivée chirurgicalement par un seul vecteur (ou par une courte bande de couches selon l'architecture), sans coût mesurable sur les capacités générales. Restent à tester : d'autres graines et tailles de modèles, les checkpoints RLVR publics non modifiés, et les modèles frontières propriétaires.
 
+\FloatBarrier
 \bibliographystyle{plain}
 \bibliography{references}
 
