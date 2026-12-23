@@ -1,0 +1,1749 @@
+{
+  "schema_version": "2.0-autopsy-v1",
+  "n_modules": 196,
+  "global_norms": {
+    "min": 1.04042,
+    "max": 1.05744,
+    "common": 0.74125,
+    "anti": 0.74221,
+    "set": 1.24701,
+    "min_minus_set": 1.59319,
+    "max_minus_set": 1.60477
+  },
+  "global_anti_energy_share": 0.50065,
+  "global_cosines": {
+    "min__vs__max": -0.0013,
+    "min__vs__set": 0.03825,
+    "max__vs__set": 0.03713,
+    "common__vs__set": 0.05333,
+    "anti__vs__set": 0.00036,
+    "min_minus_set__vs__max_minus_set": 0.5691
+  },
+  "mean_anti_eff_rank": 12.0631,
+  "mean_anti_top1_energy": 0.3217,
+  "mean_anti_top4_energy": 0.6623,
+  "by_module_type": {
+    "q_proj": {
+      "anti_frob": 0.22737,
+      "common_frob": 0.22689,
+      "set_frob": 0.39032,
+      "anti_energy_share": 0.50106,
+      "mean_anti_eff_rank": 12.2208,
+      "mean_anti_top1_energy": 0.3241,
+      "cos_min_max": -0.00212,
+      "cos_common_set": 0.02745,
+      "cos_anti_set": 0.00573,
+      "cos_min_m_set_vs_max_m_set": 0.58751
+    },
+    "k_proj": {
+      "anti_frob": 0.12242,
+      "common_frob": 0.12246,
+      "set_frob": 0.20954,
+      "anti_energy_share": 0.49984,
+      "mean_anti_eff_rank": 16.8533,
+      "mean_anti_top1_energy": 0.2086,
+      "cos_min_max": 0.00032,
+      "cos_common_set": 0.00954,
+      "cos_anti_set": 0.00104,
+      "cos_min_m_set_vs_max_m_set": 0.59163
+    },
+    "v_proj": {
+      "anti_frob": 0.14899,
+      "common_frob": 0.14856,
+      "set_frob": 0.25321,
+      "anti_energy_share": 0.50144,
+      "mean_anti_eff_rank": 9.2806,
+      "mean_anti_top1_energy": 0.3519,
+      "cos_min_max": -0.00288,
+      "cos_common_set": 0.03728,
+      "cos_anti_set": -0.00022,
+      "cos_min_m_set_vs_max_m_set": 0.57952
+    },
+    "o_proj": {
+      "anti_frob": 0.24986,
+      "common_frob": 0.24956,
+      "set_frob": 0.423,
+      "anti_energy_share": 0.50062,
+      "mean_anti_eff_rank": 10.6523,
+      "mean_anti_top1_energy": 0.3392,
+      "cos_min_max": -0.00124,
+      "cos_common_set": 0.04349,
+      "cos_anti_set": -0.00102,
+      "cos_min_m_set_vs_max_m_set": 0.57597
+    },
+    "gate_proj": {
+      "anti_frob": 0.38448,
+      "common_frob": 0.38242,
+      "set_frob": 0.6196,
+      "anti_energy_share": 0.50268,
+      "mean_anti_eff_rank": 14.1138,
+      "mean_anti_top1_energy": 0.2979,
+      "cos_min_max": -0.00536,
+      "cos_common_set": 0.03809,
+      "cos_anti_set": 0.00279,
+      "cos_min_m_set_vs_max_m_set": 0.552
+    },
+    "up_proj": {
+      "anti_frob": 0.40522,
+      "common_frob": 0.40473,
+      "set_frob": 0.67521,
+      "anti_energy_share": 0.50061,
+      "mean_anti_eff_rank": 12.496,
+      "mean_anti_top1_energy": 0.3218,
+      "cos_min_max": -0.00121,
+      "cos_common_set": 0.04951,
+      "cos_anti_set": -0.00124,
+      "cos_min_m_set_vs_max_m_set": 0.56612
+    },
+    "down_proj": {
+      "anti_frob": 0.29585,
+      "common_frob": 0.29761,
+      "set_frob": 0.52528,
+      "anti_energy_share": 0.49705,
+      "mean_anti_eff_rank": 8.825,
+      "mean_anti_top1_energy": 0.4084,
+      "cos_min_max": 0.00591,
+      "cos_common_set": 0.11557,
+      "cos_anti_set": -0.00263,
+      "cos_min_m_set_vs_max_m_set": 0.57911
+    }
+  },
+  "by_layer": {
+    "0": {
+      "anti_frob": 0.10525,
+      "common_frob": 0.10526,
+      "set_frob": 0.17392,
+      "anti_energy_share": 0.49996,
+      "mean_anti_eff_rank": 17.4767,
+      "mean_anti_top1_energy": 0.232,
+      "cos_min_max": 9e-05,
+      "cos_common_set": 0.00531,
+      "cos_anti_set": 0.00151,
+      "cos_min_m_set_vs_max_m_set": 0.57702
+    },
+    "1": {
+      "anti_frob": 0.10574,
+      "common_frob": 0.10584,
+      "set_frob": 0.17516,
+      "anti_energy_share": 0.4995,
+      "mean_anti_eff_rank": 17.0844,
+      "mean_anti_top1_energy": 0.2589,
+      "cos_min_max": 0.001,
+      "cos_common_set": 0.00845,
+      "cos_anti_set": 0.00211,
+      "cos_min_m_set_vs_max_m_set": 0.57712
+    },
+    "2": {
+      "anti_frob": 0.10544,
+      "common_frob": 0.10546,
+      "set_frob": 0.17482,
+      "anti_energy_share": 0.49989,
+      "mean_anti_eff_rank": 20.2887,
+      "mean_anti_top1_energy": 0.1873,
+      "cos_min_max": 0.00022,
+      "cos_common_set": 0.00825,
+      "cos_anti_set": 0.00342,
+      "cos_min_m_set_vs_max_m_set": 0.57722
+    },
+    "3": {
+      "anti_frob": 0.10535,
+      "common_frob": 0.10535,
+      "set_frob": 0.17523,
+      "anti_energy_share": 0.49999,
+      "mean_anti_eff_rank": 20.6393,
+      "mean_anti_top1_energy": 0.1841,
+      "cos_min_max": 1e-05,
+      "cos_common_set": 0.00658,
+      "cos_anti_set": 0.00177,
+      "cos_min_m_set_vs_max_m_set": 0.57918
+    },
+    "4": {
+      "anti_frob": 0.10717,
+      "common_frob": 0.10742,
+      "set_frob": 0.17741,
+      "anti_energy_share": 0.4988,
+      "mean_anti_eff_rank": 18.9242,
+      "mean_anti_top1_energy": 0.2185,
+      "cos_min_max": 0.0024,
+      "cos_common_set": 0.00654,
+      "cos_anti_set": 0.00199,
+      "cos_min_m_set_vs_max_m_set": 0.5771
+    },
+    "5": {
+      "anti_frob": 0.11022,
+      "common_frob": 0.11049,
+      "set_frob": 0.18807,
+      "anti_energy_share": 0.49879,
+      "mean_anti_eff_rank": 18.2735,
+      "mean_anti_top1_energy": 0.2293,
+      "cos_min_max": 0.00243,
+      "cos_common_set": 0.01163,
+      "cos_anti_set": 0.00509,
+      "cos_min_m_set_vs_max_m_set": 0.59034
+    },
+    "6": {
+      "anti_frob": 0.11357,
+      "common_frob": 0.11386,
+      "set_frob": 0.19749,
+      "anti_energy_share": 0.49875,
+      "mean_anti_eff_rank": 17.2064,
+      "mean_anti_top1_energy": 0.2216,
+      "cos_min_max": 0.00251,
+      "cos_common_set": 0.01252,
+      "cos_anti_set": 0.00467,
+      "cos_min_m_set_vs_max_m_set": 0.59905
+    },
+    "7": {
+      "anti_frob": 0.11489,
+      "common_frob": 0.11527,
+      "set_frob": 0.20361,
+      "anti_energy_share": 0.49834,
+      "mean_anti_eff_rank": 15.8966,
+      "mean_anti_top1_energy": 0.2419,
+      "cos_min_max": 0.00333,
+      "cos_common_set": 0.01223,
+      "cos_anti_set": -0.00029,
+      "cos_min_m_set_vs_max_m_set": 0.60825
+    },
+    "8": {
+      "anti_frob": 0.11695,
+      "common_frob": 0.11735,
+      "set_frob": 0.20942,
+      "anti_energy_share": 0.49826,
+      "mean_anti_eff_rank": 16.1864,
+      "mean_anti_top1_energy": 0.2365,
+      "cos_min_max": 0.00348,
+      "cos_common_set": 0.01604,
+      "cos_anti_set": 0.00195,
+      "cos_min_m_set_vs_max_m_set": 0.61214
+    },
+    "9": {
+      "anti_frob": 0.12097,
+      "common_frob": 0.12132,
+      "set_frob": 0.2125,
+      "anti_energy_share": 0.49857,
+      "mean_anti_eff_rank": 14.5051,
+      "mean_anti_top1_energy": 0.2511,
+      "cos_min_max": 0.00287,
+      "cos_common_set": 0.01976,
+      "cos_anti_set": 0.00147,
+      "cos_min_m_set_vs_max_m_set": 0.60174
+    },
+    "10": {
+      "anti_frob": 0.12104,
+      "common_frob": 0.12129,
+      "set_frob": 0.21833,
+      "anti_energy_share": 0.49897,
+      "mean_anti_eff_rank": 15.1051,
+      "mean_anti_top1_energy": 0.2403,
+      "cos_min_max": 0.00206,
+      "cos_common_set": 0.01601,
+      "cos_anti_set": 0.00034,
+      "cos_min_m_set_vs_max_m_set": 0.61537
+    },
+    "11": {
+      "anti_frob": 0.12496,
+      "common_frob": 0.12539,
+      "set_frob": 0.22017,
+      "anti_energy_share": 0.49829,
+      "mean_anti_eff_rank": 13.8852,
+      "mean_anti_top1_energy": 0.2515,
+      "cos_min_max": 0.00343,
+      "cos_common_set": 0.02453,
+      "cos_anti_set": 0.00123,
+      "cos_min_m_set_vs_max_m_set": 0.60196
+    },
+    "12": {
+      "anti_frob": 0.12522,
+      "common_frob": 0.12551,
+      "set_frob": 0.21237,
+      "anti_energy_share": 0.49883,
+      "mean_anti_eff_rank": 11.6371,
+      "mean_anti_top1_energy": 0.2909,
+      "cos_min_max": 0.00234,
+      "cos_common_set": 0.02392,
+      "cos_anti_set": -0.00233,
+      "cos_min_m_set_vs_max_m_set": 0.58337
+    },
+    "13": {
+      "anti_frob": 0.13339,
+      "common_frob": 0.13339,
+      "set_frob": 0.21552,
+      "anti_energy_share": 0.5,
+      "mean_anti_eff_rank": 10.7519,
+      "mean_anti_top1_energy": 0.3137,
+      "cos_min_max": -1e-05,
+      "cos_common_set": 0.02868,
+      "cos_anti_set": 0.00466,
+      "cos_min_m_set_vs_max_m_set": 0.55748
+    },
+    "14": {
+      "anti_frob": 0.1416,
+      "common_frob": 0.14099,
+      "set_frob": 0.22563,
+      "anti_energy_share": 0.50216,
+      "mean_anti_eff_rank": 10.0871,
+      "mean_anti_top1_energy": 0.34,
+      "cos_min_max": -0.00434,
+      "cos_common_set": 0.03208,
+      "cos_anti_set": 0.0033,
+      "cos_min_m_set_vs_max_m_set": 0.5486
+    },
+    "15": {
+      "anti_frob": 0.15075,
+      "common_frob": 0.1495,
+      "set_frob": 0.23515,
+      "anti_energy_share": 0.50415,
+      "mean_anti_eff_rank": 9.5052,
+      "mean_anti_top1_energy": 0.3669,
+      "cos_min_max": -0.0083,
+      "cos_common_set": 0.04023,
+      "cos_anti_set": 0.00715,
+      "cos_min_m_set_vs_max_m_set": 0.53421
+    },
+    "16": {
+      "anti_frob": 0.16022,
+      "common_frob": 0.1582,
+      "set_frob": 0.24616,
+      "anti_energy_share": 0.50635,
+      "mean_anti_eff_rank": 7.3009,
+      "mean_anti_top1_energy": 0.4387,
+      "cos_min_max": -0.01272,
+      "cos_common_set": 0.04949,
+      "cos_anti_set": 0.00088,
+      "cos_min_m_set_vs_max_m_set": 0.52235
+    },
+    "17": {
+      "anti_frob": 0.15826,
+      "common_frob": 0.1558,
+      "set_frob": 0.23814,
+      "anti_energy_share": 0.50783,
+      "mean_anti_eff_rank": 7.5632,
+      "mean_anti_top1_energy": 0.4403,
+      "cos_min_max": -0.01572,
+      "cos_common_set": 0.04796,
+      "cos_anti_set": -0.001,
+      "cos_min_m_set_vs_max_m_set": 0.5116
+    },
+    "18": {
+      "anti_frob": 0.16147,
+      "common_frob": 0.15916,
+      "set_frob": 0.24148,
+      "anti_energy_share": 0.50718,
+      "mean_anti_eff_rank": 7.5685,
+      "mean_anti_top1_energy": 0.4305,
+      "cos_min_max": -0.01439,
+      "cos_common_set": 0.04826,
+      "cos_anti_set": 0.00034,
+      "cos_min_m_set_vs_max_m_set": 0.50844
+    },
+    "19": {
+      "anti_frob": 0.16,
+      "common_frob": 0.15716,
+      "set_frob": 0.24471,
+      "anti_energy_share": 0.50896,
+      "mean_anti_eff_rank": 7.6028,
+      "mean_anti_top1_energy": 0.4384,
+      "cos_min_max": -0.01796,
+      "cos_common_set": 0.05078,
+      "cos_anti_set": -0.00327,
+      "cos_min_m_set_vs_max_m_set": 0.51846
+    },
+    "20": {
+      "anti_frob": 0.15643,
+      "common_frob": 0.1544,
+      "set_frob": 0.23959,
+      "anti_energy_share": 0.50653,
+      "mean_anti_eff_rank": 7.9676,
+      "mean_anti_top1_energy": 0.4245,
+      "cos_min_max": -0.01308,
+      "cos_common_set": 0.05319,
+      "cos_anti_set": -0.00249,
+      "cos_min_m_set_vs_max_m_set": 0.51934
+    },
+    "21": {
+      "anti_frob": 0.1542,
+      "common_frob": 0.15281,
+      "set_frob": 0.2477,
+      "anti_energy_share": 0.5045,
+      "mean_anti_eff_rank": 8.487,
+      "mean_anti_top1_energy": 0.3791,
+      "cos_min_max": -0.00902,
+      "cos_common_set": 0.05012,
+      "cos_anti_set": 0.0026,
+      "cos_min_m_set_vs_max_m_set": 0.54596
+    },
+    "22": {
+      "anti_frob": 0.15301,
+      "common_frob": 0.15179,
+      "set_frob": 0.2573,
+      "anti_energy_share": 0.50401,
+      "mean_anti_eff_rank": 8.6799,
+      "mean_anti_top1_energy": 0.3734,
+      "cos_min_max": -0.00802,
+      "cos_common_set": 0.05139,
+      "cos_anti_set": 0.00575,
+      "cos_min_m_set_vs_max_m_set": 0.56909
+    },
+    "23": {
+      "anti_frob": 0.16178,
+      "common_frob": 0.16076,
+      "set_frob": 0.28097,
+      "anti_energy_share": 0.50314,
+      "mean_anti_eff_rank": 7.4795,
+      "mean_anti_top1_energy": 0.4015,
+      "cos_min_max": -0.0063,
+      "cos_common_set": 0.06838,
+      "cos_anti_set": -0.00326,
+      "cos_min_m_set_vs_max_m_set": 0.58064
+    },
+    "24": {
+      "anti_frob": 0.16083,
+      "common_frob": 0.16142,
+      "set_frob": 0.28698,
+      "anti_energy_share": 0.49818,
+      "mean_anti_eff_rank": 7.7512,
+      "mean_anti_top1_energy": 0.3827,
+      "cos_min_max": 0.00364,
+      "cos_common_set": 0.08296,
+      "cos_anti_set": -0.00488,
+      "cos_min_m_set_vs_max_m_set": 0.59136
+    },
+    "25": {
+      "anti_frob": 0.16992,
+      "common_frob": 0.17147,
+      "set_frob": 0.31655,
+      "anti_energy_share": 0.49546,
+      "mean_anti_eff_rank": 7.9881,
+      "mean_anti_top1_energy": 0.3736,
+      "cos_min_max": 0.00908,
+      "cos_common_set": 0.10424,
+      "cos_anti_set": 0.00433,
+      "cos_min_m_set_vs_max_m_set": 0.60761
+    },
+    "26": {
+      "anti_frob": 0.17592,
+      "common_frob": 0.17882,
+      "set_frob": 0.32326,
+      "anti_energy_share": 0.49183,
+      "mean_anti_eff_rank": 6.7085,
+      "mean_anti_top1_energy": 0.4113,
+      "cos_min_max": 0.01639,
+      "cos_common_set": 0.12328,
+      "cos_anti_set": -0.01045,
+      "cos_min_m_set_vs_max_m_set": 0.59605
+    },
+    "27": {
+      "anti_frob": 0.18958,
+      "common_frob": 0.19341,
+      "set_frob": 0.3408,
+      "anti_energy_share": 0.49,
+      "mean_anti_eff_rank": 5.2169,
+      "mean_anti_top1_energy": 0.4489,
+      "cos_min_max": 0.02001,
+      "cos_common_set": 0.13393,
+      "cos_anti_set": -0.0001,
+      "cos_min_m_set_vs_max_m_set": 0.58173
+    }
+  },
+  "top20_anti_modules": [
+    {
+      "module": "base_model.model.model.layers.26.mlp.up_proj",
+      "layer": 26,
+      "mtype": "up_proj",
+      "anti_frob": 0.09529,
+      "common_frob": 0.09733,
+      "anti_energy_share": 0.48942,
+      "anti_spectral": 0.06571,
+      "anti_eff_rank": 4.6403,
+      "anti_top1_energy": 0.4755,
+      "anti_top4_energy": 0.8906
+    },
+    {
+      "module": "base_model.model.model.layers.27.mlp.up_proj",
+      "layer": 27,
+      "mtype": "up_proj",
+      "anti_frob": 0.0927,
+      "common_frob": 0.09391,
+      "anti_energy_share": 0.49353,
+      "anti_spectral": 0.06226,
+      "anti_eff_rank": 4.944,
+      "anti_top1_energy": 0.4511,
+      "anti_top4_energy": 0.8864
+    },
+    {
+      "module": "base_model.model.model.layers.25.mlp.up_proj",
+      "layer": 25,
+      "mtype": "up_proj",
+      "anti_frob": 0.09247,
+      "common_frob": 0.09317,
+      "anti_energy_share": 0.49626,
+      "anti_spectral": 0.05753,
+      "anti_eff_rank": 5.5358,
+      "anti_top1_energy": 0.387,
+      "anti_top4_energy": 0.8565
+    },
+    {
+      "module": "base_model.model.model.layers.27.mlp.gate_proj",
+      "layer": 27,
+      "mtype": "gate_proj",
+      "anti_frob": 0.09223,
+      "common_frob": 0.09295,
+      "anti_energy_share": 0.49614,
+      "anti_spectral": 0.06007,
+      "anti_eff_rank": 4.4918,
+      "anti_top1_energy": 0.4242,
+      "anti_top4_energy": 0.8977
+    },
+    {
+      "module": "base_model.model.model.layers.23.mlp.up_proj",
+      "layer": 23,
+      "mtype": "up_proj",
+      "anti_frob": 0.09133,
+      "common_frob": 0.09097,
+      "anti_energy_share": 0.50198,
+      "anti_spectral": 0.06118,
+      "anti_eff_rank": 5.6969,
+      "anti_top1_energy": 0.4488,
+      "anti_top4_energy": 0.8546
+    },
+    {
+      "module": "base_model.model.model.layers.24.mlp.up_proj",
+      "layer": 24,
+      "mtype": "up_proj",
+      "anti_frob": 0.09074,
+      "common_frob": 0.09117,
+      "anti_energy_share": 0.49762,
+      "anti_spectral": 0.06013,
+      "anti_eff_rank": 5.0486,
+      "anti_top1_energy": 0.4392,
+      "anti_top4_energy": 0.8743
+    },
+    {
+      "module": "base_model.model.model.layers.27.mlp.down_proj",
+      "layer": 27,
+      "mtype": "down_proj",
+      "anti_frob": 0.0905,
+      "common_frob": 0.09595,
+      "anti_energy_share": 0.47076,
+      "anti_spectral": 0.06667,
+      "anti_eff_rank": 2.3586,
+      "anti_top1_energy": 0.5428,
+      "anti_top4_energy": 0.9869
+    },
+    {
+      "module": "base_model.model.model.layers.19.mlp.up_proj",
+      "layer": 19,
+      "mtype": "up_proj",
+      "anti_frob": 0.08968,
+      "common_frob": 0.08769,
+      "anti_energy_share": 0.51127,
+      "anti_spectral": 0.06333,
+      "anti_eff_rank": 5.9129,
+      "anti_top1_energy": 0.4987,
+      "anti_top4_energy": 0.8226
+    },
+    {
+      "module": "base_model.model.model.layers.20.mlp.up_proj",
+      "layer": 20,
+      "mtype": "up_proj",
+      "anti_frob": 0.08791,
+      "common_frob": 0.0868,
+      "anti_energy_share": 0.50639,
+      "anti_spectral": 0.05873,
+      "anti_eff_rank": 6.9513,
+      "anti_top1_energy": 0.4463,
+      "anti_top4_energy": 0.8005
+    },
+    {
+      "module": "base_model.model.model.layers.18.mlp.up_proj",
+      "layer": 18,
+      "mtype": "up_proj",
+      "anti_frob": 0.08717,
+      "common_frob": 0.0861,
+      "anti_energy_share": 0.50618,
+      "anti_spectral": 0.05981,
+      "anti_eff_rank": 6.2224,
+      "anti_top1_energy": 0.4708,
+      "anti_top4_energy": 0.8098
+    },
+    {
+      "module": "base_model.model.model.layers.17.mlp.up_proj",
+      "layer": 17,
+      "mtype": "up_proj",
+      "anti_frob": 0.08544,
+      "common_frob": 0.08436,
+      "anti_energy_share": 0.50632,
+      "anti_spectral": 0.05738,
+      "anti_eff_rank": 7.1936,
+      "anti_top1_energy": 0.4511,
+      "anti_top4_energy": 0.7829
+    },
+    {
+      "module": "base_model.model.model.layers.16.mlp.up_proj",
+      "layer": 16,
+      "mtype": "up_proj",
+      "anti_frob": 0.08507,
+      "common_frob": 0.08436,
+      "anti_energy_share": 0.50418,
+      "anti_spectral": 0.05528,
+      "anti_eff_rank": 7.248,
+      "anti_top1_energy": 0.4222,
+      "anti_top4_energy": 0.7791
+    },
+    {
+      "module": "base_model.model.model.layers.16.mlp.gate_proj",
+      "layer": 16,
+      "mtype": "gate_proj",
+      "anti_frob": 0.08506,
+      "common_frob": 0.08381,
+      "anti_energy_share": 0.50735,
+      "anti_spectral": 0.05677,
+      "anti_eff_rank": 7.3593,
+      "anti_top1_energy": 0.4455,
+      "anti_top4_energy": 0.7758
+    },
+    {
+      "module": "base_model.model.model.layers.26.mlp.gate_proj",
+      "layer": 26,
+      "mtype": "gate_proj",
+      "anti_frob": 0.08478,
+      "common_frob": 0.08405,
+      "anti_energy_share": 0.50435,
+      "anti_spectral": 0.05692,
+      "anti_eff_rank": 5.5366,
+      "anti_top1_energy": 0.4507,
+      "anti_top4_energy": 0.8502
+    },
+    {
+      "module": "base_model.model.model.layers.26.mlp.down_proj",
+      "layer": 26,
+      "mtype": "down_proj",
+      "anti_frob": 0.08473,
+      "common_frob": 0.08887,
+      "anti_energy_share": 0.47615,
+      "anti_spectral": 0.06169,
+      "anti_eff_rank": 2.6049,
+      "anti_top1_energy": 0.5301,
+      "anti_top4_energy": 0.9737
+    },
+    {
+      "module": "base_model.model.model.layers.20.mlp.gate_proj",
+      "layer": 20,
+      "mtype": "gate_proj",
+      "anti_frob": 0.0845,
+      "common_frob": 0.0833,
+      "anti_energy_share": 0.50713,
+      "anti_spectral": 0.05849,
+      "anti_eff_rank": 6.3309,
+      "anti_top1_energy": 0.4791,
+      "anti_top4_energy": 0.8212
+    },
+    {
+      "module": "base_model.model.model.layers.21.mlp.up_proj",
+      "layer": 21,
+      "mtype": "up_proj",
+      "anti_frob": 0.0845,
+      "common_frob": 0.08389,
+      "anti_energy_share": 0.50361,
+      "anti_spectral": 0.0532,
+      "anti_eff_rank": 7.6445,
+      "anti_top1_energy": 0.3964,
+      "anti_top4_energy": 0.7915
+    },
+    {
+      "module": "base_model.model.model.layers.22.mlp.up_proj",
+      "layer": 22,
+      "mtype": "up_proj",
+      "anti_frob": 0.08405,
+      "common_frob": 0.08341,
+      "anti_energy_share": 0.5038,
+      "anti_spectral": 0.0537,
+      "anti_eff_rank": 7.4882,
+      "anti_top1_energy": 0.4081,
+      "anti_top4_energy": 0.7839
+    },
+    {
+      "module": "base_model.model.model.layers.23.mlp.gate_proj",
+      "layer": 23,
+      "mtype": "gate_proj",
+      "anti_frob": 0.08327,
+      "common_frob": 0.0822,
+      "anti_energy_share": 0.50646,
+      "anti_spectral": 0.05561,
+      "anti_eff_rank": 6.898,
+      "anti_top1_energy": 0.446,
+      "anti_top4_energy": 0.7979
+    },
+    {
+      "module": "base_model.model.model.layers.15.mlp.up_proj",
+      "layer": 15,
+      "mtype": "up_proj",
+      "anti_frob": 0.08318,
+      "common_frob": 0.08248,
+      "anti_energy_share": 0.50424,
+      "anti_spectral": 0.05405,
+      "anti_eff_rank": 7.686,
+      "anti_top1_energy": 0.4222,
+      "anti_top4_energy": 0.7603
+    }
+  ],
+  "weight_logit_lens_last6": {
+    "layer_22": {
+      "down_proj": {
+        "sigma1": 0.04082,
+        "top_pos_tokens": [
+          [
+            " {",
+            0.2038
+          ],
+          [
+            "{",
+            0.1778
+          ],
+          [
+            "}",
+            0.1651
+          ],
+          [
+            "|",
+            0.1408
+          ],
+          [
+            "{|",
+            0.132
+          ],
+          [
+            " {(",
+            0.1267
+          ],
+          [
+            "}|",
+            0.1246
+          ],
+          [
+            "/{",
+            0.1216
+          ],
+          [
+            " `{",
+            0.1214
+          ],
+          [
+            " |",
+            0.1205
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "node",
+            -0.1467
+          ],
+          [
+            " node",
+            -0.1359
+          ],
+          [
+            "-node",
+            -0.1188
+          ],
+          [
+            "110",
+            -0.1153
+          ],
+          [
+            "105",
+            -0.1134
+          ],
+          [
+            " Node",
+            -0.1131
+          ],
+          [
+            " nodes",
+            -0.1102
+          ],
+          [
+            " %",
+            -0.1049
+          ],
+          [
+            "/node",
+            -0.1041
+          ],
+          [
+            "Node",
+            -0.1037
+          ]
+        ]
+      },
+      "o_proj": {
+        "sigma1": 0.02955,
+        "top_pos_tokens": [
+          [
+            " {",
+            0.1974
+          ],
+          [
+            "{",
+            0.1687
+          ],
+          [
+            "}",
+            0.1527
+          ],
+          [
+            "|",
+            0.152
+          ],
+          [
+            " |",
+            0.1355
+          ],
+          [
+            "{|",
+            0.1353
+          ],
+          [
+            " {|",
+            0.122
+          ],
+          [
+            "}|",
+            0.1216
+          ],
+          [
+            " `{",
+            0.119
+          ],
+          [
+            " {(",
+            0.1131
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            " %",
+            -0.1329
+          ],
+          [
+            "%",
+            -0.1129
+          ],
+          [
+            " %.",
+            -0.1065
+          ],
+          [
+            "%d",
+            -0.1065
+          ],
+          [
+            " Roths",
+            -0.1033
+          ],
+          [
+            ",%",
+            -0.0996
+          ],
+          [
+            "110",
+            -0.0995
+          ],
+          [
+            "%C",
+            -0.0975
+          ],
+          [
+            "105",
+            -0.0974
+          ],
+          [
+            "%@",
+            -0.091
+          ]
+        ]
+      }
+    },
+    "layer_23": {
+      "down_proj": {
+        "sigma1": 0.04156,
+        "top_pos_tokens": [
+          [
+            "105",
+            0.1188
+          ],
+          [
+            "110",
+            0.1142
+          ],
+          [
+            "15",
+            0.1138
+          ],
+          [
+            "14",
+            0.0972
+          ],
+          [
+            "155",
+            0.0962
+          ],
+          [
+            "%d",
+            0.0958
+          ],
+          [
+            " decl",
+            0.09
+          ],
+          [
+            "ーク",
+            0.0898
+          ],
+          [
+            " Roths",
+            0.0834
+          ],
+          [
+            "peria",
+            0.0824
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            " {",
+            -0.1584
+          ],
+          [
+            "}",
+            -0.1498
+          ],
+          [
+            "node",
+            -0.1491
+          ],
+          [
+            "{",
+            -0.136
+          ],
+          [
+            " node",
+            -0.1306
+          ],
+          [
+            "Node",
+            -0.108
+          ],
+          [
+            " Node",
+            -0.1066
+          ],
+          [
+            "|",
+            -0.1019
+          ],
+          [
+            "nodes",
+            -0.0988
+          ],
+          [
+            "_node",
+            -0.097
+          ]
+        ]
+      },
+      "o_proj": {
+        "sigma1": 0.03621,
+        "top_pos_tokens": [
+          [
+            " {",
+            0.1795
+          ],
+          [
+            "{",
+            0.1648
+          ],
+          [
+            "}",
+            0.1491
+          ],
+          [
+            "|",
+            0.1241
+          ],
+          [
+            " {(",
+            0.1119
+          ],
+          [
+            "{|",
+            0.1033
+          ],
+          [
+            "{(",
+            0.0985
+          ],
+          [
+            "}|",
+            0.0965
+          ],
+          [
+            " {\n",
+            0.0939
+          ],
+          [
+            " {[",
+            0.0937
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "110",
+            -0.1489
+          ],
+          [
+            "105",
+            -0.1421
+          ],
+          [
+            " Roths",
+            -0.1085
+          ],
+          [
+            "node",
+            -0.1023
+          ],
+          [
+            "-node",
+            -0.1016
+          ],
+          [
+            "15",
+            -0.0969
+          ],
+          [
+            " sortable",
+            -0.0955
+          ],
+          [
+            "150",
+            -0.0949
+          ],
+          [
+            " node",
+            -0.0946
+          ],
+          [
+            " %",
+            -0.0908
+          ]
+        ]
+      }
+    },
+    "layer_24": {
+      "down_proj": {
+        "sigma1": 0.04469,
+        "top_pos_tokens": [
+          [
+            "{",
+            0.214
+          ],
+          [
+            " {",
+            0.193
+          ],
+          [
+            "}",
+            0.156
+          ],
+          [
+            " {[",
+            0.138
+          ],
+          [
+            ".{",
+            0.1232
+          ],
+          [
+            "{\n",
+            0.123
+          ],
+          [
+            "{s",
+            0.1199
+          ],
+          [
+            "{(",
+            0.1178
+          ],
+          [
+            "{x",
+            0.117
+          ],
+          [
+            "{k",
+            0.1157
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "node",
+            -0.4716
+          ],
+          [
+            " node",
+            -0.4714
+          ],
+          [
+            " Node",
+            -0.3704
+          ],
+          [
+            " nodes",
+            -0.3622
+          ],
+          [
+            "Node",
+            -0.3543
+          ],
+          [
+            "-node",
+            -0.3325
+          ],
+          [
+            "(node",
+            -0.3243
+          ],
+          [
+            " nod",
+            -0.3173
+          ],
+          [
+            "_node",
+            -0.3134
+          ],
+          [
+            ".node",
+            -0.3053
+          ]
+        ]
+      },
+      "o_proj": {
+        "sigma1": 0.03168,
+        "top_pos_tokens": [
+          [
+            " {",
+            0.2384
+          ],
+          [
+            "{",
+            0.235
+          ],
+          [
+            "}",
+            0.2133
+          ],
+          [
+            "({",
+            0.1478
+          ],
+          [
+            "{\n",
+            0.1435
+          ],
+          [
+            " {(",
+            0.138
+          ],
+          [
+            " {\n",
+            0.1379
+          ],
+          [
+            ".{",
+            0.1354
+          ],
+          [
+            " {[",
+            0.1344
+          ],
+          [
+            "{|",
+            0.1344
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "105",
+            -0.1595
+          ],
+          [
+            "node",
+            -0.1537
+          ],
+          [
+            " node",
+            -0.1506
+          ],
+          [
+            "110",
+            -0.1409
+          ],
+          [
+            "-node",
+            -0.116
+          ],
+          [
+            " nodes",
+            -0.1106
+          ],
+          [
+            "(node",
+            -0.1093
+          ],
+          [
+            "Node",
+            -0.101
+          ],
+          [
+            " Node",
+            -0.0996
+          ],
+          [
+            ".node",
+            -0.0977
+          ]
+        ]
+      }
+    },
+    "layer_25": {
+      "down_proj": {
+        "sigma1": 0.05567,
+        "top_pos_tokens": [
+          [
+            "}",
+            0.2336
+          ],
+          [
+            "{",
+            0.2164
+          ],
+          [
+            " {",
+            0.1833
+          ],
+          [
+            "}\n",
+            0.1484
+          ],
+          [
+            "}|",
+            0.1477
+          ],
+          [
+            "},",
+            0.147
+          ],
+          [
+            "}\n\n",
+            0.1411
+          ],
+          [
+            "}:",
+            0.1376
+          ],
+          [
+            "|",
+            0.1339
+          ],
+          [
+            " {[",
+            0.1335
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            " node",
+            -0.3158
+          ],
+          [
+            "node",
+            -0.311
+          ],
+          [
+            " Node",
+            -0.2449
+          ],
+          [
+            " nodes",
+            -0.2382
+          ],
+          [
+            "Node",
+            -0.2377
+          ],
+          [
+            "-node",
+            -0.2197
+          ],
+          [
+            " nod",
+            -0.2189
+          ],
+          [
+            "(node",
+            -0.2177
+          ],
+          [
+            "_node",
+            -0.2088
+          ],
+          [
+            ".node",
+            -0.2066
+          ]
+        ]
+      },
+      "o_proj": {
+        "sigma1": 0.03679,
+        "top_pos_tokens": [
+          [
+            "node",
+            0.6771
+          ],
+          [
+            " node",
+            0.663
+          ],
+          [
+            " Node",
+            0.5222
+          ],
+          [
+            " nodes",
+            0.515
+          ],
+          [
+            "Node",
+            0.4994
+          ],
+          [
+            "-node",
+            0.4662
+          ],
+          [
+            "_node",
+            0.457
+          ],
+          [
+            "(node",
+            0.4376
+          ],
+          [
+            " nod",
+            0.4359
+          ],
+          [
+            ".node",
+            0.4218
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "{",
+            -0.0937
+          ],
+          [
+            "Instrument",
+            -0.0869
+          ],
+          [
+            "ipline",
+            -0.0847
+          ],
+          [
+            "amins",
+            -0.0827
+          ],
+          [
+            " Pang",
+            -0.0827
+          ],
+          [
+            "ombres",
+            -0.0819
+          ],
+          [
+            "[]}",
+            -0.0811
+          ],
+          [
+            "enic",
+            -0.078
+          ],
+          [
+            " paints",
+            -0.0778
+          ],
+          [
+            "byt",
+            -0.0774
+          ]
+        ]
+      }
+    },
+    "layer_26": {
+      "down_proj": {
+        "sigma1": 0.06169,
+        "top_pos_tokens": [
+          [
+            "{",
+            0.2128
+          ],
+          [
+            "}",
+            0.2093
+          ],
+          [
+            " {",
+            0.1584
+          ],
+          [
+            "|",
+            0.1415
+          ],
+          [
+            "_",
+            0.133
+          ],
+          [
+            "k",
+            0.1187
+          ],
+          [
+            "},",
+            0.1169
+          ],
+          [
+            "j",
+            0.1158
+          ],
+          [
+            "h",
+            0.1158
+          ],
+          [
+            "}\n",
+            0.1068
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "node",
+            -0.4466
+          ],
+          [
+            " node",
+            -0.3989
+          ],
+          [
+            " Node",
+            -0.3399
+          ],
+          [
+            "Node",
+            -0.3241
+          ],
+          [
+            "-node",
+            -0.3207
+          ],
+          [
+            " nodes",
+            -0.3176
+          ],
+          [
+            "(node",
+            -0.2998
+          ],
+          [
+            ".node",
+            -0.2932
+          ],
+          [
+            " Nodes",
+            -0.288
+          ],
+          [
+            "_node",
+            -0.2872
+          ]
+        ]
+      },
+      "o_proj": {
+        "sigma1": 0.0353,
+        "top_pos_tokens": [
+          [
+            "}",
+            0.1011
+          ],
+          [
+            "{",
+            0.0972
+          ],
+          [
+            "4",
+            0.0748
+          ],
+          [
+            " {",
+            0.0717
+          ],
+          [
+            " b",
+            0.0648
+          ],
+          [
+            " J",
+            0.0645
+          ],
+          [
+            "j",
+            0.0596
+          ],
+          [
+            " Stanley",
+            0.0585
+          ],
+          [
+            " Harrison",
+            0.056
+          ],
+          [
+            "_",
+            0.0547
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "node",
+            -0.7031
+          ],
+          [
+            " node",
+            -0.6407
+          ],
+          [
+            " Node",
+            -0.5206
+          ],
+          [
+            " nodes",
+            -0.5105
+          ],
+          [
+            "Node",
+            -0.5084
+          ],
+          [
+            "-node",
+            -0.4849
+          ],
+          [
+            "_node",
+            -0.4676
+          ],
+          [
+            "(node",
+            -0.448
+          ],
+          [
+            "nodes",
+            -0.4411
+          ],
+          [
+            ".node",
+            -0.4394
+          ]
+        ]
+      }
+    },
+    "layer_27": {
+      "down_proj": {
+        "sigma1": 0.06667,
+        "top_pos_tokens": [
+          [
+            "l",
+            0.2823
+          ],
+          [
+            "h",
+            0.2659
+          ],
+          [
+            "f",
+            0.2571
+          ],
+          [
+            "k",
+            0.2417
+          ],
+          [
+            "d",
+            0.2394
+          ],
+          [
+            "j",
+            0.2389
+          ],
+          [
+            "b",
+            0.2324
+          ],
+          [
+            "i",
+            0.2317
+          ],
+          [
+            "{",
+            0.2287
+          ],
+          [
+            "_",
+            0.2278
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            "node",
+            -0.7322
+          ],
+          [
+            " node",
+            -0.5745
+          ],
+          [
+            " Node",
+            -0.5197
+          ],
+          [
+            "-node",
+            -0.5102
+          ],
+          [
+            "Node",
+            -0.5066
+          ],
+          [
+            "nodes",
+            -0.5051
+          ],
+          [
+            " Nodes",
+            -0.4762
+          ],
+          [
+            " nodes",
+            -0.4747
+          ],
+          [
+            "_node",
+            -0.4731
+          ],
+          [
+            "NODE",
+            -0.4659
+          ]
+        ]
+      },
+      "o_proj": {
+        "sigma1": 0.04469,
+        "top_pos_tokens": [
+          [
+            "node",
+            0.8919
+          ],
+          [
+            " node",
+            0.7392
+          ],
+          [
+            "Node",
+            0.6385
+          ],
+          [
+            " Node",
+            0.6291
+          ],
+          [
+            "-node",
+            0.6204
+          ],
+          [
+            " nodes",
+            0.6059
+          ],
+          [
+            "nodes",
+            0.602
+          ],
+          [
+            "_node",
+            0.5787
+          ],
+          [
+            " Nodes",
+            0.5669
+          ],
+          [
+            ".node",
+            0.5507
+          ]
+        ],
+        "top_neg_tokens": [
+          [
+            " ",
+            -0.1891
+          ],
+          [
+            ",",
+            -0.1851
+          ],
+          [
+            " in",
+            -0.1633
+          ],
+          [
+            " a",
+            -0.1583
+          ],
+          [
+            " and",
+            -0.1461
+          ],
+          [
+            " (",
+            -0.145
+          ],
+          [
+            " T",
+            -0.1424
+          ],
+          [
+            " B",
+            -0.1364
+          ],
+          [
+            " the",
+            -0.1358
+          ],
+          [
+            ".",
+            -0.1344
+          ]
+        ]
+      }
+    }
+  }
+}

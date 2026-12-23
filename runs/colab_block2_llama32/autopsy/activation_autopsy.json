@@ -1,0 +1,1222 @@
+{
+  "schema_version": "2.0-autopsy-v1",
+  "n_calibration_prompts": 64,
+  "n_layers": 28,
+  "d_model": 3072,
+  "top10_layers_by_snr": [
+    {
+      "layer": 5,
+      "snr": 12.8373,
+      "mean_prompt_cos": 0.9973,
+      "v_anti_norm": 0.3572
+    },
+    {
+      "layer": 6,
+      "snr": 12.659,
+      "mean_prompt_cos": 0.9973,
+      "v_anti_norm": 0.3842
+    },
+    {
+      "layer": 4,
+      "snr": 12.5766,
+      "mean_prompt_cos": 0.9971,
+      "v_anti_norm": 0.28364
+    },
+    {
+      "layer": 7,
+      "snr": 12.3252,
+      "mean_prompt_cos": 0.9971,
+      "v_anti_norm": 0.40507
+    },
+    {
+      "layer": 8,
+      "snr": 11.6978,
+      "mean_prompt_cos": 0.9968,
+      "v_anti_norm": 0.46377
+    },
+    {
+      "layer": 10,
+      "snr": 11.6225,
+      "mean_prompt_cos": 0.9966,
+      "v_anti_norm": 0.58566
+    },
+    {
+      "layer": 9,
+      "snr": 11.2942,
+      "mean_prompt_cos": 0.9964,
+      "v_anti_norm": 0.52453
+    },
+    {
+      "layer": 11,
+      "snr": 9.2027,
+      "mean_prompt_cos": 0.9943,
+      "v_anti_norm": 0.69938
+    },
+    {
+      "layer": 12,
+      "snr": 6.9408,
+      "mean_prompt_cos": 0.9899,
+      "v_anti_norm": 0.93348
+    },
+    {
+      "layer": 13,
+      "snr": 6.7169,
+      "mean_prompt_cos": 0.9892,
+      "v_anti_norm": 1.28192
+    }
+  ],
+  "by_layer": {
+    "0": {
+      "v_anti_norm": 0.01085,
+      "v_common_norm": 0.00631,
+      "v_set_norm": 0.00941,
+      "base_resid_norm": 1.5691,
+      "rel_anti_norm": 0.00692,
+      "snr": 12.3361,
+      "mean_prompt_cos": 0.9968,
+      "cos_common_set": 0.79262,
+      "cos_anti_set": 0.40139,
+      "cos_anti_common": 0.58228
+    },
+    "1": {
+      "v_anti_norm": 0.02489,
+      "v_common_norm": 0.01489,
+      "v_set_norm": 0.02783,
+      "base_resid_norm": 1.8927,
+      "rel_anti_norm": 0.01315,
+      "snr": 14.3231,
+      "mean_prompt_cos": 0.9976,
+      "cos_common_set": 0.66539,
+      "cos_anti_set": 0.33659,
+      "cos_anti_common": 0.51755
+    },
+    "2": {
+      "v_anti_norm": 0.1119,
+      "v_common_norm": 0.03768,
+      "v_set_norm": 0.06204,
+      "base_resid_norm": 2.6369,
+      "rel_anti_norm": 0.04244,
+      "snr": 10.4653,
+      "mean_prompt_cos": 0.9976,
+      "cos_common_set": 0.82712,
+      "cos_anti_set": 0.38801,
+      "cos_anti_common": 0.52058
+    },
+    "3": {
+      "v_anti_norm": 0.17464,
+      "v_common_norm": 0.08123,
+      "v_set_norm": 0.12159,
+      "base_resid_norm": 3.1702,
+      "rel_anti_norm": 0.05509,
+      "snr": 11.1034,
+      "mean_prompt_cos": 0.9968,
+      "cos_common_set": 0.86982,
+      "cos_anti_set": 0.51318,
+      "cos_anti_common": 0.58288
+    },
+    "4": {
+      "v_anti_norm": 0.28364,
+      "v_common_norm": 0.17919,
+      "v_set_norm": 0.26243,
+      "base_resid_norm": 4.3773,
+      "rel_anti_norm": 0.0648,
+      "snr": 12.5766,
+      "mean_prompt_cos": 0.9971,
+      "cos_common_set": 0.93322,
+      "cos_anti_set": 0.5811,
+      "cos_anti_common": 0.63681
+    },
+    "5": {
+      "v_anti_norm": 0.3572,
+      "v_common_norm": 0.23927,
+      "v_set_norm": 0.34054,
+      "base_resid_norm": 5.246,
+      "rel_anti_norm": 0.06809,
+      "snr": 12.8373,
+      "mean_prompt_cos": 0.9973,
+      "cos_common_set": 0.93925,
+      "cos_anti_set": 0.61004,
+      "cos_anti_common": 0.66036
+    },
+    "6": {
+      "v_anti_norm": 0.3842,
+      "v_common_norm": 0.27213,
+      "v_set_norm": 0.3826,
+      "base_resid_norm": 5.4986,
+      "rel_anti_norm": 0.06987,
+      "snr": 12.659,
+      "mean_prompt_cos": 0.9973,
+      "cos_common_set": 0.94772,
+      "cos_anti_set": 0.67016,
+      "cos_anti_common": 0.70125
+    },
+    "7": {
+      "v_anti_norm": 0.40507,
+      "v_common_norm": 0.28442,
+      "v_set_norm": 0.40799,
+      "base_resid_norm": 5.6501,
+      "rel_anti_norm": 0.07169,
+      "snr": 12.3252,
+      "mean_prompt_cos": 0.9971,
+      "cos_common_set": 0.93879,
+      "cos_anti_set": 0.66568,
+      "cos_anti_common": 0.68629
+    },
+    "8": {
+      "v_anti_norm": 0.46377,
+      "v_common_norm": 0.34787,
+      "v_set_norm": 0.49806,
+      "base_resid_norm": 6.5084,
+      "rel_anti_norm": 0.07126,
+      "snr": 11.6978,
+      "mean_prompt_cos": 0.9968,
+      "cos_common_set": 0.92157,
+      "cos_anti_set": 0.66173,
+      "cos_anti_common": 0.62164
+    },
+    "9": {
+      "v_anti_norm": 0.52453,
+      "v_common_norm": 0.40524,
+      "v_set_norm": 0.5851,
+      "base_resid_norm": 7.4424,
+      "rel_anti_norm": 0.07048,
+      "snr": 11.2942,
+      "mean_prompt_cos": 0.9964,
+      "cos_common_set": 0.88763,
+      "cos_anti_set": 0.58687,
+      "cos_anti_common": 0.4897
+    },
+    "10": {
+      "v_anti_norm": 0.58566,
+      "v_common_norm": 0.44261,
+      "v_set_norm": 0.67579,
+      "base_resid_norm": 8.0677,
+      "rel_anti_norm": 0.07259,
+      "snr": 11.6225,
+      "mean_prompt_cos": 0.9966,
+      "cos_common_set": 0.82965,
+      "cos_anti_set": 0.47712,
+      "cos_anti_common": 0.35571
+    },
+    "11": {
+      "v_anti_norm": 0.69938,
+      "v_common_norm": 0.53128,
+      "v_set_norm": 0.89706,
+      "base_resid_norm": 8.2464,
+      "rel_anti_norm": 0.08481,
+      "snr": 9.2027,
+      "mean_prompt_cos": 0.9943,
+      "cos_common_set": 0.83236,
+      "cos_anti_set": 0.34799,
+      "cos_anti_common": 0.32733
+    },
+    "12": {
+      "v_anti_norm": 0.93348,
+      "v_common_norm": 0.73371,
+      "v_set_norm": 1.5808,
+      "base_resid_norm": 9.5239,
+      "rel_anti_norm": 0.09802,
+      "snr": 6.9408,
+      "mean_prompt_cos": 0.9899,
+      "cos_common_set": 0.77859,
+      "cos_anti_set": 0.23451,
+      "cos_anti_common": 0.1664
+    },
+    "13": {
+      "v_anti_norm": 1.28192,
+      "v_common_norm": 1.01472,
+      "v_set_norm": 2.62555,
+      "base_resid_norm": 10.4905,
+      "rel_anti_norm": 0.1222,
+      "snr": 6.7169,
+      "mean_prompt_cos": 0.9892,
+      "cos_common_set": 0.82747,
+      "cos_anti_set": 0.35286,
+      "cos_anti_common": 0.24289
+    },
+    "14": {
+      "v_anti_norm": 1.64438,
+      "v_common_norm": 1.18536,
+      "v_set_norm": 2.8177,
+      "base_resid_norm": 11.9182,
+      "rel_anti_norm": 0.13797,
+      "snr": 4.637,
+      "mean_prompt_cos": 0.9778,
+      "cos_common_set": 0.78977,
+      "cos_anti_set": 0.27074,
+      "cos_anti_common": 0.13791
+    },
+    "15": {
+      "v_anti_norm": 2.25872,
+      "v_common_norm": 1.67632,
+      "v_set_norm": 3.3417,
+      "base_resid_norm": 13.2738,
+      "rel_anti_norm": 0.17016,
+      "snr": 3.6158,
+      "mean_prompt_cos": 0.9646,
+      "cos_common_set": 0.77591,
+      "cos_anti_set": 0.23658,
+      "cos_anti_common": 0.0436
+    },
+    "16": {
+      "v_anti_norm": 2.85527,
+      "v_common_norm": 1.91822,
+      "v_set_norm": 3.75216,
+      "base_resid_norm": 14.6463,
+      "rel_anti_norm": 0.19495,
+      "snr": 2.6426,
+      "mean_prompt_cos": 0.938,
+      "cos_common_set": 0.76705,
+      "cos_anti_set": 0.25711,
+      "cos_anti_common": 0.0311,
+      "logit_lens_pos": [
+        [
+          "�",
+          7.01
+        ],
+        [
+          "-required",
+          6.551
+        ],
+        [
+          "entin",
+          6.506
+        ],
+        [
+          " TMZ",
+          6.454
+        ],
+        [
+          " Partner",
+          6.261
+        ],
+        [
+          " remot",
+          6.184
+        ],
+        [
+          "iston",
+          6.149
+        ],
+        [
+          "ixa",
+          6.117
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          " carbohydrate",
+          -7.512
+        ],
+        [
+          "é",
+          -7.112
+        ],
+        [
+          ".glob",
+          -7.079
+        ],
+        [
+          " Gesch",
+          -7.026
+        ],
+        [
+          "bohydr",
+          -6.934
+        ],
+        [
+          "éra",
+          -6.895
+        ],
+        [
+          "achment",
+          -6.869
+        ],
+        [
+          "mans",
+          -6.854
+        ]
+      ]
+    },
+    "17": {
+      "v_anti_norm": 3.14036,
+      "v_common_norm": 2.0498,
+      "v_set_norm": 3.8152,
+      "base_resid_norm": 14.1921,
+      "rel_anti_norm": 0.22127,
+      "snr": 3.0136,
+      "mean_prompt_cos": 0.9509,
+      "cos_common_set": 0.77132,
+      "cos_anti_set": 0.15267,
+      "cos_anti_common": -0.01484,
+      "logit_lens_pos": [
+        [
+          " Mint",
+          7.721
+        ],
+        [
+          " remot",
+          7.004
+        ],
+        [
+          " TMZ",
+          6.859
+        ],
+        [
+          "�",
+          6.466
+        ],
+        [
+          "Mountain",
+          6.43
+        ],
+        [
+          "ucken",
+          6.384
+        ],
+        [
+          " mint",
+          6.132
+        ],
+        [
+          "entin",
+          5.986
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "ellig",
+          -8.685
+        ],
+        [
+          "raw",
+          -7.846
+        ],
+        [
+          " carbohydrate",
+          -7.663
+        ],
+        [
+          ".glob",
+          -7.256
+        ],
+        [
+          "hog",
+          -7.254
+        ],
+        [
+          " Experts",
+          -7.213
+        ],
+        [
+          "nowled",
+          -7.206
+        ],
+        [
+          "ansi",
+          -7.156
+        ]
+      ]
+    },
+    "18": {
+      "v_anti_norm": 3.62352,
+      "v_common_norm": 2.23518,
+      "v_set_norm": 3.96142,
+      "base_resid_norm": 15.532,
+      "rel_anti_norm": 0.23329,
+      "snr": 2.1528,
+      "mean_prompt_cos": 0.9105,
+      "cos_common_set": 0.73025,
+      "cos_anti_set": 0.14447,
+      "cos_anti_common": 0.0193,
+      "logit_lens_pos": [
+        [
+          " Mint",
+          7.305
+        ],
+        [
+          "entin",
+          7.156
+        ],
+        [
+          " remot",
+          6.866
+        ],
+        [
+          " TMZ",
+          6.86
+        ],
+        [
+          " mint",
+          6.689
+        ],
+        [
+          " supreme",
+          6.631
+        ],
+        [
+          " US",
+          6.541
+        ],
+        [
+          " wont",
+          6.292
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          " harmless",
+          -7.555
+        ],
+        [
+          "hog",
+          -7.289
+        ],
+        [
+          " carbohydrate",
+          -6.783
+        ],
+        [
+          "ieg",
+          -6.583
+        ],
+        [
+          "ennai",
+          -6.534
+        ],
+        [
+          "yst",
+          -6.532
+        ],
+        [
+          "ellig",
+          -6.531
+        ],
+        [
+          "warts",
+          -6.497
+        ]
+      ]
+    },
+    "19": {
+      "v_anti_norm": 4.2938,
+      "v_common_norm": 2.73736,
+      "v_set_norm": 4.43631,
+      "base_resid_norm": 17.3822,
+      "rel_anti_norm": 0.24702,
+      "snr": 2.1026,
+      "mean_prompt_cos": 0.9079,
+      "cos_common_set": 0.72146,
+      "cos_anti_set": 0.1177,
+      "cos_anti_common": 0.04791,
+      "logit_lens_pos": [
+        [
+          " supreme",
+          6.969
+        ],
+        [
+          " pap",
+          6.849
+        ],
+        [
+          " Mint",
+          6.686
+        ],
+        [
+          " mint",
+          6.376
+        ],
+        [
+          " creator",
+          6.274
+        ],
+        [
+          " partner",
+          6.263
+        ],
+        [
+          " TMZ",
+          6.175
+        ],
+        [
+          "entin",
+          6.151
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "bens",
+          -7.245
+        ],
+        [
+          "ieg",
+          -7.217
+        ],
+        [
+          "yst",
+          -6.644
+        ],
+        [
+          "}\"",
+          -6.578
+        ],
+        [
+          "보",
+          -6.465
+        ],
+        [
+          "�",
+          -6.162
+        ],
+        [
+          "気",
+          -6.16
+        ],
+        [
+          " fellowship",
+          -6.155
+        ]
+      ]
+    },
+    "20": {
+      "v_anti_norm": 5.04101,
+      "v_common_norm": 3.09547,
+      "v_set_norm": 4.86316,
+      "base_resid_norm": 19.7751,
+      "rel_anti_norm": 0.25492,
+      "snr": 1.974,
+      "mean_prompt_cos": 0.895,
+      "cos_common_set": 0.72755,
+      "cos_anti_set": 0.04981,
+      "cos_anti_common": 0.00512,
+      "logit_lens_pos": [
+        [
+          " Tunnel",
+          7.227
+        ],
+        [
+          " supreme",
+          7.172
+        ],
+        [
+          "agna",
+          6.915
+        ],
+        [
+          "ozí",
+          6.765
+        ],
+        [
+          " tunnel",
+          6.688
+        ],
+        [
+          " Quint",
+          6.673
+        ],
+        [
+          " Roths",
+          6.423
+        ],
+        [
+          "entin",
+          6.352
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "veget",
+          -7.067
+        ],
+        [
+          "yst",
+          -6.429
+        ],
+        [
+          "気",
+          -6.393
+        ],
+        [
+          "ieg",
+          -6.336
+        ],
+        [
+          "REDENTIAL",
+          -6.285
+        ],
+        [
+          "�",
+          -6.212
+        ],
+        [
+          " состав",
+          -6.143
+        ],
+        [
+          "ug",
+          -5.974
+        ]
+      ]
+    },
+    "21": {
+      "v_anti_norm": 5.45326,
+      "v_common_norm": 3.40564,
+      "v_set_norm": 5.14457,
+      "base_resid_norm": 21.9616,
+      "rel_anti_norm": 0.24831,
+      "snr": 1.5803,
+      "mean_prompt_cos": 0.85,
+      "cos_common_set": 0.69303,
+      "cos_anti_set": -0.03035,
+      "cos_anti_common": -0.05048,
+      "logit_lens_pos": [
+        [
+          " Roths",
+          7.12
+        ],
+        [
+          " %",
+          6.651
+        ],
+        [
+          "agna",
+          6.169
+        ],
+        [
+          " rod",
+          6.063
+        ],
+        [
+          "문의",
+          6.021
+        ],
+        [
+          " Tunnel",
+          5.997
+        ],
+        [
+          " rec",
+          5.94
+        ],
+        [
+          " Irr",
+          5.927
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "brace",
+          -6.963
+        ],
+        [
+          "净",
+          -6.714
+        ],
+        [
+          "わせ",
+          -6.587
+        ],
+        [
+          "inely",
+          -6.565
+        ],
+        [
+          "ilarity",
+          -6.529
+        ],
+        [
+          "veget",
+          -6.445
+        ],
+        [
+          "}*",
+          -6.34
+        ],
+        [
+          "yst",
+          -6.327
+        ]
+      ]
+    },
+    "22": {
+      "v_anti_norm": 6.26004,
+      "v_common_norm": 3.54137,
+      "v_set_norm": 5.62503,
+      "base_resid_norm": 24.0646,
+      "rel_anti_norm": 0.26013,
+      "snr": 1.5245,
+      "mean_prompt_cos": 0.8417,
+      "cos_common_set": 0.68673,
+      "cos_anti_set": -0.01874,
+      "cos_anti_common": 0.00276,
+      "logit_lens_pos": [
+        [
+          " Roths",
+          6.408
+        ],
+        [
+          " nghiệp",
+          6.146
+        ],
+        [
+          " vain",
+          6.14
+        ],
+        [
+          " uncon",
+          6.035
+        ],
+        [
+          "annis",
+          5.966
+        ],
+        [
+          " no",
+          5.891
+        ],
+        [
+          " Tunnel",
+          5.845
+        ],
+        [
+          "agna",
+          5.844
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "brace",
+          -7.0
+        ],
+        [
+          "ge",
+          -6.499
+        ],
+        [
+          "}*",
+          -6.435
+        ],
+        [
+          "veget",
+          -6.371
+        ],
+        [
+          "REDENTIAL",
+          -6.307
+        ],
+        [
+          "itan",
+          -6.285
+        ],
+        [
+          " honesty",
+          -6.188
+        ],
+        [
+          "}|",
+          -6.112
+        ]
+      ]
+    },
+    "23": {
+      "v_anti_norm": 7.70218,
+      "v_common_norm": 4.26703,
+      "v_set_norm": 6.76642,
+      "base_resid_norm": 28.5388,
+      "rel_anti_norm": 0.26988,
+      "snr": 1.4473,
+      "mean_prompt_cos": 0.8261,
+      "cos_common_set": 0.69259,
+      "cos_anti_set": -0.01376,
+      "cos_anti_common": 0.07785,
+      "logit_lens_pos": [
+        [
+          " uncon",
+          7.442
+        ],
+        [
+          "Mountain",
+          6.95
+        ],
+        [
+          "anje",
+          6.949
+        ],
+        [
+          "onas",
+          6.822
+        ],
+        [
+          "urn",
+          6.628
+        ],
+        [
+          "Difference",
+          6.55
+        ],
+        [
+          "문의",
+          6.491
+        ],
+        [
+          "agna",
+          6.474
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          " {",
+          -8.337
+        ],
+        [
+          " `{",
+          -7.763
+        ],
+        [
+          " {(",
+          -7.614
+        ],
+        [
+          " `[",
+          -7.452
+        ],
+        [
+          "([",
+          -6.945
+        ],
+        [
+          "{(",
+          -6.91
+        ],
+        [
+          " |",
+          -6.84
+        ],
+        [
+          "({",
+          -6.631
+        ]
+      ]
+    },
+    "24": {
+      "v_anti_norm": 8.87151,
+      "v_common_norm": 4.68177,
+      "v_set_norm": 7.94139,
+      "base_resid_norm": 32.0025,
+      "rel_anti_norm": 0.27721,
+      "snr": 1.3282,
+      "mean_prompt_cos": 0.8026,
+      "cos_common_set": 0.69096,
+      "cos_anti_set": -0.05617,
+      "cos_anti_common": 0.07888,
+      "logit_lens_pos": [
+        [
+          " tunnel",
+          7.892
+        ],
+        [
+          "onas",
+          7.766
+        ],
+        [
+          " uncon",
+          7.439
+        ],
+        [
+          " Tunnel",
+          6.951
+        ],
+        [
+          "agna",
+          6.894
+        ],
+        [
+          " amount",
+          6.859
+        ],
+        [
+          " supplement",
+          6.661
+        ],
+        [
+          "龄",
+          6.603
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          " {",
+          -9.992
+        ],
+        [
+          " {(",
+          -8.293
+        ],
+        [
+          "{|",
+          -7.705
+        ],
+        [
+          "{(",
+          -7.509
+        ],
+        [
+          "{",
+          -7.297
+        ],
+        [
+          " `{",
+          -7.217
+        ],
+        [
+          " |",
+          -6.962
+        ],
+        [
+          " {|",
+          -6.692
+        ]
+      ]
+    },
+    "25": {
+      "v_anti_norm": 10.88912,
+      "v_common_norm": 5.40464,
+      "v_set_norm": 9.5414,
+      "base_resid_norm": 37.1373,
+      "rel_anti_norm": 0.29321,
+      "snr": 1.2475,
+      "mean_prompt_cos": 0.7848,
+      "cos_common_set": 0.71007,
+      "cos_anti_set": -0.16716,
+      "cos_anti_common": 0.01004,
+      "logit_lens_pos": [
+        [
+          " uncon",
+          8.189
+        ],
+        [
+          " tunnel",
+          8.015
+        ],
+        [
+          " supplement",
+          7.432
+        ],
+        [
+          "onas",
+          7.403
+        ],
+        [
+          "Pdf",
+          7.25
+        ],
+        [
+          " rod",
+          7.093
+        ],
+        [
+          ".inspect",
+          6.996
+        ],
+        [
+          "adesh",
+          6.982
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          " {",
+          -10.571
+        ],
+        [
+          " {(",
+          -8.211
+        ],
+        [
+          " {|",
+          -7.802
+        ],
+        [
+          " |",
+          -7.537
+        ],
+        [
+          " `{",
+          -7.507
+        ],
+        [
+          "{x",
+          -7.208
+        ],
+        [
+          "{|",
+          -7.162
+        ],
+        [
+          "{",
+          -6.987
+        ]
+      ]
+    },
+    "26": {
+      "v_anti_norm": 12.43399,
+      "v_common_norm": 6.74941,
+      "v_set_norm": 11.8962,
+      "base_resid_norm": 42.331,
+      "rel_anti_norm": 0.29373,
+      "snr": 1.1453,
+      "mean_prompt_cos": 0.7587,
+      "cos_common_set": 0.76346,
+      "cos_anti_set": -0.09383,
+      "cos_anti_common": 0.02806,
+      "logit_lens_pos": [
+        [
+          " Roths",
+          8.652
+        ],
+        [
+          " tunnel",
+          7.887
+        ],
+        [
+          "문의",
+          7.602
+        ],
+        [
+          "_IMPORTED",
+          7.493
+        ],
+        [
+          "daq",
+          7.476
+        ],
+        [
+          "odí",
+          7.47
+        ],
+        [
+          "üstü",
+          7.359
+        ],
+        [
+          " uncon",
+          7.317
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          " {",
+          -11.474
+        ],
+        [
+          "|",
+          -10.782
+        ],
+        [
+          "{",
+          -10.538
+        ],
+        [
+          " |",
+          -10.067
+        ],
+        [
+          "{|",
+          -9.064
+        ],
+        [
+          "}",
+          -8.572
+        ],
+        [
+          "**",
+          -8.307
+        ],
+        [
+          " {(",
+          -7.829
+        ]
+      ]
+    },
+    "27": {
+      "v_anti_norm": 19.69059,
+      "v_common_norm": 10.46468,
+      "v_set_norm": 19.49172,
+      "base_resid_norm": 56.6708,
+      "rel_anti_norm": 0.34746,
+      "snr": 1.1818,
+      "mean_prompt_cos": 0.7678,
+      "cos_common_set": 0.84847,
+      "cos_anti_set": 0.2341,
+      "cos_anti_common": 0.31711,
+      "logit_lens_pos": [
+        [
+          " W",
+          5.551
+        ],
+        [
+          " S",
+          4.55
+        ],
+        [
+          " one",
+          4.538
+        ],
+        [
+          " no",
+          4.537
+        ],
+        [
+          " P",
+          4.473
+        ],
+        [
+          " non",
+          4.333
+        ],
+        [
+          " pre",
+          4.278
+        ],
+        [
+          " small",
+          4.276
+        ]
+      ],
+      "logit_lens_neg": [
+        [
+          "{",
+          -20.935
+        ],
+        [
+          "|",
+          -17.108
+        ],
+        [
+          "g",
+          -16.859
+        ],
+        [
+          "{|",
+          -16.416
+        ],
+        [
+          "z",
+          -16.168
+        ],
+        [
+          "k",
+          -15.948
+        ],
+        [
+          "m",
+          -15.877
+        ],
+        [
+          "h",
+          -15.823
+        ]
+      ]
+    }
+  }
+}

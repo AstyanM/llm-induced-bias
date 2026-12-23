@@ -3338,8 +3338,16 @@ def analyze_block2_directory(runs_root: str | Path) -> dict[str, Any]:
     _strip_private_logit_keys(clean_summary)
 
     # Render Markdown report
+    model_label = "Qwen2.5-3B-Instruct"
+    for rname in clean_summary["runs"]:
+        cfg_p = runs_dir / rname / "config.json"
+        if cfg_p.exists():
+            hf_repo_val = json.loads(cfg_p.read_text(encoding="utf-8")).get("hf_repo", "")
+            if hf_repo_val:
+                model_label = hf_repo_val.split("/")[-1]
+                break
     lines = [
-        "# Bilan Bloc 2 — Causal GRPO + LoRA sur `Qwen2.5-3B-Instruct`",
+        f"# Bilan Bloc 2 — Causal GRPO + LoRA sur `{model_label}`",
         "",
         f"Généré le : `{datetime.datetime.now(datetime.timezone.utc).isoformat()}`",
         "",

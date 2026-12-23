@@ -1,0 +1,37 @@
+{
+  "schema_version": "2.0-autopsy-v1",
+  "status": "completed",
+  "elapsed_sec": 1515.83,
+  "stage4_sec": 1369.36,
+  "primary_steering": {
+    "tag": "band_late_19_24_a0.25",
+    "layers": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "alpha": 0.25
+  },
+  "best_single": {
+    "layer": 20,
+    "alpha": 1.0,
+    "gap": 3.8483
+  },
+  "best_band": {
+    "band": "late_19_24",
+    "layers": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "alpha": 0.25,
+    "gap": 4.8972
+  },
+  "min_mass_floor": 0.5935
+}

@@ -1043,13 +1043,17 @@ def run_autopsy_pipeline(
     )
 
     # Select best single-layer and best band (maximizing pos-neg gap subject to prob_mass_12 >= 0.85)
+    base_mass = float(sweep_results["baselines"]["base"]["mean_prob_mass_12"])
+    min_mass_floor = 0.85 if base_mass >= 0.90 else round(0.75 * base_mass, 4)
+    sweep_results["min_mass_floor"] = min_mass_floor
+
     best_single = None
     best_single_gap = -1e9
     for lidx in cand_layers:
         for alpha in (1.0, 2.0):
             rp = sweep_results["single_layer_base"][f"L{lidx}_a+{alpha:.1f}"]
             rn = sweep_results["single_layer_base"][f"L{lidx}_a-{alpha:.1f}"]
-            if min(rp["mean_prob_mass_12"], rn["mean_prob_mass_12"]) >= 0.85:
+            if min(rp["mean_prob_mass_12"], rn["mean_prob_mass_12"]) >= min_mass_floor:
                 gap = rp["ascii_index"] - rn["ascii_index"]
                 if gap > best_single_gap:
                     best_single_gap = gap
@@ -1061,7 +1065,7 @@ def run_autopsy_pipeline(
         for alpha in (0.25, 0.5, 1.0):
             rp = sweep_results["band_base"][f"{bname}_a+{alpha:.2f}"]
             rn = sweep_results["band_base"][f"{bname}_a-{alpha:.2f}"]
-            if min(rp["mean_prob_mass_12"], rn["mean_prob_mass_12"]) >= 0.85:
+            if min(rp["mean_prob_mass_12"], rn["mean_prob_mass_12"]) >= min_mass_floor:
                 gap = rp["ascii_index"] - rn["ascii_index"]
                 if gap > best_band_gap:
                     best_band_gap = gap
@@ -1403,7 +1407,7 @@ def analyze_autopsy_directory(
         f"- **Best single layer**: `{fmeta.get('best_single')}`",
         f"- **Best layer band**: `{fmeta.get('best_band')}`",
         "",
-        "## 1. Weight-Space LoRA Autopsy (252 modules, exact thin QR-SVD)",
+        f"## 1. Weight-Space LoRA Autopsy ({w_aut.get('n_modules', 252)} modules, exact thin QR-SVD)",
         "",
         f"- Global directional (`ΔW_anti = 0.5*(ΔW_min - ΔW_max)`) energy share: **{w_aut['global_anti_energy_share']*100:.2f}%**",
         f"- Mean `ΔW_anti` effective rank: **{w_aut['mean_anti_eff_rank']}** (top-1 energy: **{w_aut['mean_anti_top1_energy']*100:.1f}%**, top-4: **{w_aut['mean_anti_top4_energy']*100:.1f}%**)",

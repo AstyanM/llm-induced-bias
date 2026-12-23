@@ -10,9 +10,12 @@ runs/*
 !runs/cch_paper/
 !runs/colab_block1/
 !runs/colab_block2/
+!runs/colab_block2_llama32/
 runs/cch_paper/checkpoints/
 runs/colab_block2/**/adapter_*/
 runs/colab_block2/**/checkpoint_*/
+runs/colab_block2_llama32/**/adapter_*/
+runs/colab_block2_llama32/**/checkpoint_*/
 paper/*.aux
 paper/*.bbl
 paper/*.blg
